@@ -1,0 +1,133 @@
+{
+  "The certificate %@ presents has changed since you trusted it. If you renewed it, sign in again to check the new fingerprint. If you didn't, someone may be intercepting the connection.": {
+    "ar": "تغيّرت الشهادة التي يقدّمها %@ منذ أن وثقت بها. إن كنت قد جدّدتها، فسجّل الدخول مجددًا لتتحقق من البصمة الجديدة. وإن لم تفعل، فقد يكون أحدهم يعترض الاتصال.",
+    "de": "Das Zertifikat, das %@ vorlegt, hat sich geändert, seit du ihm vertraut hast. Hast du es erneuert, melde dich erneut an, um den neuen Fingerabdruck zu prüfen. Wenn nicht, fängt womöglich jemand die Verbindung ab.",
+    "es": "El certificado que presenta %@ ha cambiado desde que confiaste en él. Si lo renovaste, vuelve a iniciar sesión para comprobar la nueva huella. Si no, puede que alguien esté interceptando la conexión.",
+    "fr": "Le certificat présenté par %@ a changé depuis que vous l’avez approuvé. Si vous l’avez renouvelé, reconnectez-vous pour vérifier la nouvelle empreinte. Sinon, quelqu’un intercepte peut-être la connexion.",
+    "it": "Il certificato presentato da %@ è cambiato da quando lo hai considerato attendibile. Se lo hai rinnovato, accedi di nuovo per verificare la nuova impronta. Altrimenti qualcuno potrebbe intercettare la connessione.",
+    "nl": "Het certificaat dat %@ toont, is veranderd sinds je het vertrouwde. Heb je het vernieuwd, meld je dan opnieuw aan om de nieuwe vingerafdruk te controleren. Zo niet, dan onderschept iemand mogelijk de verbinding.",
+    "pt-BR": "O certificado apresentado por %@ mudou desde que você confiou nele. Se você o renovou, entre de novo para conferir a nova impressão digital. Se não, alguém pode estar interceptando a conexão.",
+    "tr": "%@ tarafından sunulan sertifika, ona güvendiğinizden bu yana değişti. Yenilediyseniz yeni parmak izini denetlemek için yeniden oturum açın. Yenilemediyseniz biri bağlantıyı dinliyor olabilir."
+  },
+  "This connection isn't encrypted": {
+    "ar": "هذا الاتصال غير مشفّر",
+    "de": "Diese Verbindung ist nicht verschlüsselt",
+    "es": "Esta conexión no está cifrada",
+    "fr": "Cette connexion n’est pas chiffrée",
+    "it": "Questa connessione non è cifrata",
+    "nl": "Deze verbinding is niet versleuteld",
+    "pt-BR": "Esta conexão não é criptografada",
+    "tr": "Bu bağlantı şifreli değil"
+  },
+  "Encrypted only if this is Tailscale": {
+    "ar": "مشفّر فقط إن كان هذا Tailscale",
+    "de": "Nur verschlüsselt, wenn das Tailscale ist",
+    "es": "Cifrada solo si es Tailscale",
+    "fr": "Chiffrée uniquement s’il s’agit de Tailscale",
+    "it": "Cifrata solo se è Tailscale",
+    "nl": "Alleen versleuteld als dit Tailscale is",
+    "pt-BR": "Criptografada só se for Tailscale",
+    "tr": "Yalnızca Tailscale ise şifreli"
+  },
+  "%@ was entered as http://, and it isn't a local address. Your password and everything you listen to would cross the internet in the clear. Use https:// if your server has a certificate.": {
+    "ar": "أُدخل %@ بصيغة http://، وهو ليس عنوانًا محليًا. ستعبر كلمة المرور وكل ما تستمع إليه الإنترنت دون تشفير. استخدم https:// إن كان لخادمك شهادة.",
+    "de": "%@ wurde mit http:// eingegeben und ist keine lokale Adresse. Dein Passwort und alles, was du hörst, gingen unverschlüsselt durchs Internet. Verwende https://, wenn dein Server ein Zertifikat hat.",
+    "es": "%@ se escribió con http:// y no es una dirección local. Tu contraseña y todo lo que escuchas cruzarían internet sin cifrar. Usa https:// si tu servidor tiene un certificado.",
+    "fr": "%@ a été saisi avec http:// et n’est pas une adresse locale. Votre mot de passe et tout ce que vous écoutez traverseraient internet en clair. Utilisez https:// si votre serveur a un certificat.",
+    "it": "%@ è stato inserito con http:// e non è un indirizzo locale. La tua password e tutto ciò che ascolti attraverserebbero internet in chiaro. Usa https:// se il tuo server ha un certificato.",
+    "nl": "%@ is ingevoerd als http:// en is geen lokaal adres. Je wachtwoord en alles wat je luistert zouden onversleuteld over het internet gaan. Gebruik https:// als je server een certificaat heeft.",
+    "pt-BR": "%@ foi digitado como http:// e não é um endereço local. Sua senha e tudo o que você ouve cruzariam a internet sem criptografia. Use https:// se o seu servidor tiver um certificado.",
+    "tr": "%@ http:// olarak girildi ve yerel bir adres değil. Parolanız ve dinlediğiniz her şey internette şifresiz dolaşır. Sunucunuzun bir sertifikası varsa https:// kullanın."
+  },
+  "%@ was entered as http://, so nothing is encrypted between this device and your server. On your own network that is usually acceptable; anyone else on it can read your password.": {
+    "ar": "أُدخل %@ بصيغة http://، لذا لا يُشفَّر شيء بين هذا الجهاز وخادمك. على شبكتك الخاصة يكون هذا مقبولًا عادةً؛ لكن أي شخص آخر عليها يمكنه قراءة كلمة المرور.",
+    "de": "%@ wurde mit http:// eingegeben, also ist zwischen diesem Gerät und deinem Server nichts verschlüsselt. Im eigenen Netzwerk ist das meist in Ordnung; jeder andere darin kann aber dein Passwort mitlesen.",
+    "es": "%@ se escribió con http://, así que nada va cifrado entre este dispositivo y tu servidor. En tu propia red suele ser aceptable; cualquier otra persona en ella puede leer tu contraseña.",
+    "fr": "%@ a été saisi avec http://, donc rien n’est chiffré entre cet appareil et votre serveur. Sur votre propre réseau, c’est généralement acceptable ; toute autre personne qui s’y trouve peut lire votre mot de passe.",
+    "it": "%@ è stato inserito con http://, quindi nulla è cifrato tra questo dispositivo e il tuo server. Sulla tua rete di solito va bene; chiunque altro vi sia collegato può leggere la tua password.",
+    "nl": "%@ is ingevoerd als http://, dus niets is versleuteld tussen dit apparaat en je server. Op je eigen netwerk is dat meestal aanvaardbaar; iedereen anders erop kan je wachtwoord lezen.",
+    "pt-BR": "%@ foi digitado como http://, então nada é criptografado entre este dispositivo e o seu servidor. Na sua própria rede isso costuma ser aceitável; qualquer outra pessoa nela pode ler a sua senha.",
+    "tr": "%@ http:// olarak girildi; bu aygıtla sunucunuz arasında hiçbir şey şifrelenmiyor. Kendi ağınızda bu genellikle kabul edilebilir; ama ağdaki başka biri parolanızı okuyabilir."
+  },
+  "%@ was entered as http://. If it's a Tailscale address, Tailscale encrypts everything between your devices. If it isn't, nothing is encrypted between this device and your server.": {
+    "ar": "أُدخل %@ بصيغة http://. إن كان عنوان Tailscale، فإن Tailscale يشفّر كل شيء بين أجهزتك. وإن لم يكن، فلا يُشفَّر شيء بين هذا الجهاز وخادمك.",
+    "de": "%@ wurde mit http:// eingegeben. Ist das eine Tailscale-Adresse, verschlüsselt Tailscale alles zwischen deinen Geräten. Wenn nicht, ist zwischen diesem Gerät und deinem Server nichts verschlüsselt.",
+    "es": "%@ se escribió con http://. Si es una dirección de Tailscale, Tailscale cifra todo entre tus dispositivos. Si no lo es, nada va cifrado entre este dispositivo y tu servidor.",
+    "fr": "%@ a été saisi avec http://. S’il s’agit d’une adresse Tailscale, Tailscale chiffre tout entre vos appareils. Sinon, rien n’est chiffré entre cet appareil et votre serveur.",
+    "it": "%@ è stato inserito con http://. Se è un indirizzo Tailscale, Tailscale cifra tutto tra i tuoi dispositivi. Altrimenti nulla è cifrato tra questo dispositivo e il tuo server.",
+    "nl": "%@ is ingevoerd als http://. Als het een Tailscale-adres is, versleutelt Tailscale alles tussen je apparaten. Zo niet, dan is niets versleuteld tussen dit apparaat en je server.",
+    "pt-BR": "%@ foi digitado como http://. Se for um endereço do Tailscale, o Tailscale criptografa tudo entre os seus dispositivos. Se não for, nada é criptografado entre este dispositivo e o seu servidor.",
+    "tr": "%@ http:// olarak girildi. Bu bir Tailscale adresiyse Tailscale aygıtlarınız arasındaki her şeyi şifreler. Değilse bu aygıtla sunucunuz arasında hiçbir şey şifrelenmez."
+  },
+  "This server only answers over HTTPS. Enter its address with https:// at the start.": {
+    "ar": "هذا الخادم لا يستجيب إلا عبر HTTPS. أدخل عنوانه مع https:// في بدايته.",
+    "de": "Dieser Server antwortet nur über HTTPS. Gib seine Adresse mit https:// am Anfang ein.",
+    "es": "Este servidor solo responde por HTTPS. Escribe su dirección con https:// al principio.",
+    "fr": "Ce serveur ne répond qu’en HTTPS. Saisissez son adresse en commençant par https://.",
+    "it": "Questo server risponde solo tramite HTTPS. Inserisci il suo indirizzo con https:// all’inizio.",
+    "nl": "Deze server antwoordt alleen via HTTPS. Voer het adres in met https:// aan het begin.",
+    "pt-BR": "Este servidor só responde por HTTPS. Digite o endereço dele com https:// no início.",
+    "tr": "Bu sunucu yalnızca HTTPS üzerinden yanıt veriyor. Adresini başına https:// ekleyerek girin."
+  },
+  "Your server's address answered with a web page instead of the server: usually the sign-in page of an access gateway such as Authelia, Authentik or Cloudflare Access, or a Wi-Fi network's own sign-in. QuietCast can't sign in there: let QuietCast's paths through, or connect by an address that skips it.": {
+    "ar": "استجاب عنوان خادمك بصفحة ويب بدلًا من الخادم: غالبًا صفحة تسجيل دخول لبوابة وصول مثل Authelia أو Authentik أو Cloudflare Access، أو صفحة تسجيل دخول خاصة بشبكة Wi-Fi. لا يستطيع QuietCast تسجيل الدخول هناك: اسمح لمسارات QuietCast بالمرور، أو اتصل بعنوان يتجاوزها.",
+    "de": "Die Adresse deines Servers hat mit einer Webseite statt mit dem Server geantwortet: meist die Anmeldeseite eines Zugangs-Gateways wie Authelia, Authentik oder Cloudflare Access, oder die Anmeldung eines WLANs. Dort kann sich QuietCast nicht anmelden: Lass die Pfade von QuietCast durch, oder verbinde dich über eine Adresse, die das Gateway umgeht.",
+    "es": "La dirección de tu servidor respondió con una página web en lugar del servidor: normalmente la página de inicio de sesión de una pasarela de acceso como Authelia, Authentik o Cloudflare Access, o la de una red Wi-Fi. QuietCast no puede iniciar sesión ahí: deja pasar las rutas de QuietCast o conéctate por una dirección que la evite.",
+    "fr": "L’adresse de votre serveur a répondu par une page web au lieu du serveur : généralement la page de connexion d’une passerelle d’accès comme Authelia, Authentik ou Cloudflare Access, ou celle d’un réseau Wi-Fi. QuietCast ne peut pas s’y connecter : laissez passer les chemins de QuietCast, ou connectez-vous par une adresse qui la contourne.",
+    "it": "L’indirizzo del tuo server ha risposto con una pagina web invece del server: di solito la pagina di accesso di un gateway come Authelia, Authentik o Cloudflare Access, o quella di una rete Wi-Fi. QuietCast non può accedere lì: lascia passare i percorsi di QuietCast, oppure connettiti con un indirizzo che la aggira.",
+    "nl": "Het adres van je server antwoordde met een webpagina in plaats van de server: meestal de inlogpagina van een toegangsgateway zoals Authelia, Authentik of Cloudflare Access, of die van een wifinetwerk. QuietCast kan daar niet inloggen: laat de paden van QuietCast door, of verbind via een adres dat het omzeilt.",
+    "pt-BR": "O endereço do seu servidor respondeu com uma página da web em vez do servidor: geralmente a página de login de um gateway de acesso como Authelia, Authentik ou Cloudflare Access, ou o login de uma rede Wi-Fi. O QuietCast não consegue entrar ali: deixe os caminhos do QuietCast passarem ou conecte por um endereço que o contorne.",
+    "tr": "Sunucunuzun adresi sunucu yerine bir web sayfasıyla yanıt verdi: genellikle Authelia, Authentik ya da Cloudflare Access gibi bir erişim ağ geçidinin oturum açma sayfası veya bir Wi-Fi ağının kendi oturum açma sayfası. QuietCast orada oturum açamaz: QuietCast’in yollarının geçmesine izin verin ya da onu atlayan bir adresle bağlanın."
+  },
+  "Something in front of your server refused QuietCast (HTTP %lld): a reverse proxy, a firewall or an access gateway, not the server's own sign-in. Check that its rules let this device through.": {
+    "ar": "رفض شيء أمام خادمك QuietCast (HTTP %lld): وكيل عكسي أو جدار حماية أو بوابة وصول، وليس تسجيل الدخول الخاص بالخادم. تحقق من أن قواعده تسمح لهذا الجهاز بالمرور.",
+    "de": "Etwas vor deinem Server hat QuietCast abgewiesen (HTTP %lld): ein Reverse Proxy, eine Firewall oder ein Zugangs-Gateway, nicht die Anmeldung des Servers selbst. Prüfe, ob seine Regeln dieses Gerät durchlassen.",
+    "es": "Algo delante de tu servidor rechazó a QuietCast (HTTP %lld): un proxy inverso, un cortafuegos o una pasarela de acceso, no el inicio de sesión del propio servidor. Comprueba que sus reglas dejen pasar este dispositivo.",
+    "fr": "Quelque chose devant votre serveur a refusé QuietCast (HTTP %lld) : un proxy inverse, un pare-feu ou une passerelle d’accès, pas la connexion du serveur lui-même. Vérifiez que ses règles laissent passer cet appareil.",
+    "it": "Qualcosa davanti al tuo server ha rifiutato QuietCast (HTTP %lld): un reverse proxy, un firewall o un gateway di accesso, non l’accesso del server stesso. Verifica che le sue regole lascino passare questo dispositivo.",
+    "nl": "Iets vóór je server weigerde QuietCast (HTTP %lld): een reverse proxy, een firewall of een toegangsgateway, niet het inloggen van de server zelf. Controleer of de regels ervan dit apparaat doorlaten.",
+    "pt-BR": "Algo na frente do seu servidor recusou o QuietCast (HTTP %lld): um proxy reverso, um firewall ou um gateway de acesso, não o login do próprio servidor. Verifique se as regras dele deixam este dispositivo passar.",
+    "tr": "Sunucunuzun önündeki bir şey QuietCast’i reddetti (HTTP %lld): sunucunun kendi oturum açması değil, bir ters vekil sunucu, güvenlik duvarı ya da erişim ağ geçidi. Kurallarının bu aygıtın geçmesine izin verdiğini denetleyin."
+  },
+  "iOS won't connect to this over http://": {
+    "ar": "لن يتصل iOS بهذا عبر http://",
+    "de": "iOS verbindet sich damit nicht über http://",
+    "es": "iOS no se conectará a esto por http://",
+    "fr": "iOS refuse de s’y connecter en http://",
+    "it": "iOS non si connetterà a questo tramite http://",
+    "nl": "iOS maakt hiermee geen verbinding via http://",
+    "pt-BR": "O iOS não vai se conectar a isto por http://",
+    "tr": "iOS buna http:// üzerinden bağlanmaz"
+  },
+  "%@ isn't on your own network as far as iOS is concerned, so iOS won't connect to it over plain http://. Use https://, for example through a reverse proxy or Tailscale's own HTTPS certificates, or your server's local IP address, such as 192.168.1.10.": {
+    "ar": "لا يعدّ iOS العنوان %@ جزءًا من شبكتك الخاصة، لذا لن يتصل به عبر http:// غير المشفّر. استخدم https://، مثلًا عبر وكيل عكسي أو شهادات HTTPS الخاصة بـ Tailscale، أو عنوان IP المحلي لخادمك، مثل 192.168.1.10.",
+    "de": "Für iOS liegt %@ nicht in deinem eigenen Netzwerk, deshalb verbindet sich iOS nicht über einfaches http:// damit. Verwende https://, etwa über einen Reverse Proxy oder die HTTPS-Zertifikate von Tailscale, oder die lokale IP-Adresse deines Servers, zum Beispiel 192.168.1.10.",
+    "es": "Para iOS, %@ no está en tu propia red, así que no se conectará a él por http:// sin cifrar. Usa https://, por ejemplo mediante un proxy inverso o los certificados HTTPS de Tailscale, o la dirección IP local de tu servidor, como 192.168.1.10.",
+    "fr": "Pour iOS, %@ n’est pas sur votre propre réseau : iOS refuse donc de s’y connecter en simple http://. Utilisez https://, par exemple via un proxy inverse ou les certificats HTTPS de Tailscale, ou l’adresse IP locale de votre serveur, comme 192.168.1.10.",
+    "it": "Per iOS, %@ non è sulla tua rete, quindi iOS non vi si connetterà tramite semplice http://. Usa https://, ad esempio con un reverse proxy o i certificati HTTPS di Tailscale, oppure l’indirizzo IP locale del tuo server, come 192.168.1.10.",
+    "nl": "Voor iOS staat %@ niet op je eigen netwerk, dus maakt iOS er geen verbinding mee via gewoon http://. Gebruik https://, bijvoorbeeld via een reverse proxy of de HTTPS-certificaten van Tailscale, of het lokale IP-adres van je server, zoals 192.168.1.10.",
+    "pt-BR": "Para o iOS, %@ não está na sua própria rede, então o iOS não vai se conectar a ele por http:// simples. Use https://, por exemplo por um proxy reverso ou pelos certificados HTTPS do Tailscale, ou o endereço IP local do seu servidor, como 192.168.1.10.",
+    "tr": "iOS’a göre %@ kendi ağınızda değil; bu yüzden iOS ona düz http:// üzerinden bağlanmaz. https:// kullanın (örneğin bir ters vekil sunucu ya da Tailscale’in kendi HTTPS sertifikalarıyla) veya sunucunuzun 192.168.1.10 gibi yerel IP adresini kullanın."
+  },
+  "Your server doesn't allow this account to download.": {
+    "ar": "لا يسمح خادمك لهذا الحساب بالتنزيل.",
+    "de": "Dein Server erlaubt diesem Konto keine Downloads.",
+    "es": "Tu servidor no permite descargar a esta cuenta.",
+    "fr": "Votre serveur n’autorise pas ce compte à télécharger.",
+    "it": "Il tuo server non consente download a questo account.",
+    "nl": "Je server staat dit account niet toe te downloaden.",
+    "pt-BR": "Seu servidor não permite que esta conta baixe arquivos.",
+    "tr": "Sunucunuz bu hesabın indirme yapmasına izin vermiyor."
+  },
+  "Where you are in a book or an episode goes back to the server it came from, with how long you listened, so another device can pick up where you left off. Starring something and finishing a track are sent too, if your server keeps favourites or play counts. Every request also says it comes from QuietCast, and which version.": {
+    "en-US": "Where you are in a book or an episode goes back to the server it came from, with how long you listened, so another device can pick up where you left off. Starring something and finishing a track are sent too, if your server keeps favorites or play counts. Every request also says it comes from QuietCast, and which version.",
+    "ar": "يعود موضعك في كتاب أو حلقة إلى الخادم الذي جاء منه، مع مدة استماعك، ليتمكن جهاز آخر من المتابعة من حيث توقفت. كما تُرسل إضافة نجمة إلى شيء وإنهاء مقطع، إن كان خادمك يحتفظ بالمفضلات أو عدد مرات التشغيل. ويذكر كل طلب أيضًا أنه من QuietCast، وأي إصدار منه.",
+    "de": "Deine Position in einem Buch oder einer Folge geht zurück an den Server, von dem sie stammt, zusammen mit deiner Hörzeit, damit ein anderes Gerät dort weitermachen kann. Ein Stern und das Beenden eines Titels werden ebenfalls gesendet, sofern dein Server Favoriten oder Wiedergabezähler führt. Jede Anfrage nennt außerdem QuietCast und die Version.",
+    "es": "Tu punto en un libro o un episodio vuelve al servidor del que vino, junto con cuánto has escuchado, para que otro dispositivo pueda continuar donde lo dejaste. Marcar algo con estrella y terminar una pista también se envían, si tu servidor guarda favoritos o recuentos de reproducción. Cada petición indica además que viene de QuietCast, y de qué versión.",
+    "fr": "Votre position dans un livre ou un épisode repart vers le serveur d’origine, avec votre temps d’écoute, pour qu’un autre appareil puisse reprendre où vous en étiez. Marquer d’une étoile et terminer un morceau sont aussi envoyés, si votre serveur tient des favoris ou des compteurs de lecture. Chaque requête indique aussi qu’elle vient de QuietCast, et de quelle version.",
+    "it": "Il tuo punto in un libro o in un episodio torna al server da cui proviene, insieme a quanto hai ascoltato, così un altro dispositivo può riprendere da dove eri. Anche mettere una stella e finire un brano vengono inviati, se il tuo server tiene preferiti o conteggi di ascolto. Ogni richiesta dice anche che viene da QuietCast, e quale versione.",
+    "nl": "Waar je bent in een boek of aflevering gaat terug naar de server waar het vandaan komt, met hoe lang je hebt geluisterd, zodat een ander apparaat verder kan waar je gebleven was. Iets een ster geven en een nummer uitluisteren worden ook verstuurd, als je server favorieten of afspeeltellers bijhoudt. Elk verzoek vermeldt ook dat het van QuietCast komt, en welke versie.",
+    "pt-BR": "O seu ponto em um livro ou episódio volta para o servidor de onde veio, junto com quanto você ouviu, para que outro dispositivo possa continuar de onde você parou. Marcar algo com estrela e terminar uma faixa também são enviados, se o seu servidor guarda favoritos ou contagens de reprodução. Cada pedido também informa que vem do QuietCast, e de qual versão.",
+    "tr": "Bir kitaptaki ya da bölümdeki yeriniz, ne kadar dinlediğinizle birlikte geldiği sunucuya geri gider; böylece başka bir aygıt kaldığınız yerden devam edebilir. Sunucunuz favorileri ya da dinlenme sayılarını tutuyorsa, bir şeyi yıldızlamanız ve bir parçayı bitirmeniz de gönderilir. Her istek ayrıca QuietCast’ten geldiğini ve hangi sürüm olduğunu belirtir."
+  }
+}

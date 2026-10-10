@@ -1,0 +1,628 @@
+import Foundation
+
+/// What CarPlay shows, decided here rather than in the template code.
+///
+/// The rules that matter in a car are not layout rules — how long a row's text
+/// may be, how many rows a driver may be shown, what is reachable with no
+/// signal — and none of them are testable once they are tangled up in
+/// `CPListTemplate`. So the templates render what this decides and nothing else.
+///
+/// Replaces `CarPlayDataProvider`, which was built on the RSS-era `PodcastShow`
+/// and `LibraryStore` and could not see a server library at all.
+public enum CarPlayTab: String, CaseIterable, Identifiable, Sendable {
+    /// What you were part way through. First, because it is what almost every
+    /// drive starts with.
+    case resume
+    /// Not a tab any more — see `CarPlayContent.availableTabs`. The case remains
+    /// because the "Downloaded" list a browse tab pushes is rendered with these
+    /// rules: its title, its symbol, and above all its empty message, which is
+    /// the one screen that has to say something useful with no signal.
+    case downloads
+    case books
+    case podcasts
+    case music
+
+    public var id: String { rawValue }
+
+    public var title: String {
+        switch self {
+        case .resume: CoreStrings.text("Resume")
+        case .downloads: CoreStrings.text("Downloads")
+        case .books: CoreStrings.text("Books")
+        case .podcasts: CoreStrings.text("Podcasts")
+        case .music: CoreStrings.text("Music")
+        }
+    }
+
+    /// SF Symbol for the tab bar.
+    public var symbolName: String {
+        switch self {
+        case .resume: "play.circle"
+        case .downloads: "arrow.down.circle"
+        case .books: "book.closed"
+        case .podcasts: "headphones"
+        case .music: "music.note"
+        }
+    }
+
+    /// The kind whose server must be connected for this tab to have anything
+    /// to say. `nil` where the tab works offline.
+    public var requiredKind: MediaKind? {
+        switch self {
+        case .resume, .downloads: nil
+        case .books: .audiobook
+        case .podcasts: .podcast
+        case .music: .music
+        }
+    }
+
+    /// The Library tab this browses.
+    ///
+    /// CarPlay reuses `LibraryTab` and `LibraryFilter` rather than defining its
+    /// own categories, so the car and the phone cannot come to disagree about
+    /// what "Albums" asks the server for. It is also the reason the car gets
+    /// Authors and Series for free.
+    public var libraryTab: LibraryTab? {
+        switch self {
+        case .music: .music
+        case .books: .audiobooks
+        case .podcasts: .podcasts
+        case .resume, .downloads: nil
+        }
+    }
+
+    public var emptyMessage: String {
+        switch self {
+        case .resume: CoreStrings.text("Nothing started yet")
+        case .downloads: CoreStrings.text("No downloads on this device")
+        case .books: CoreStrings.text("No books")
+        case .podcasts: CoreStrings.text("No episodes")
+        case .music: CoreStrings.text("No albums")
+        }
+    }
+}
+
+/// A choice on a browse tab's first screen.
+///
+/// Not simply `LibraryFilter`, because "Downloaded" is not a way of slicing the
+/// server's library — it is a different source entirely, answerable with no
+/// network at all.
+public enum CarPlayCategory: Identifiable, Equatable, Sendable {
+    /// Everything on this device for the tab's kind.
+    case downloaded
+    case filter(LibraryFilter)
+
+    public var id: String {
+        switch self {
+        case .downloaded: "downloaded"
+        case let .filter(filter): filter.rawValue
+        }
+    }
+
+    public var title: String {
+        switch self {
+        case .downloaded: CoreStrings.text("Downloaded")
+        case let .filter(filter): filter.title
+        }
+    }
+
+    /// A symbol for every row, not only Downloaded. With one row carrying an
+    /// image and the rest none, the car drew an empty dark circle on that row
+    /// and set it in from all the others (developer's photos, 2026-09-27).
+    public var symbolName: String {
+        switch self {
+        case .downloaded: "arrow.down.circle"
+        case let .filter(filter): filter.symbolName
+        }
+    }
+}
+
+/// A whole-list action, offered above the rows it acts on.
+///
+/// A playlist of 279 tracks opened as 279 rows and nothing else, so the only way
+/// to start it was to pick a track — which means reading a list at the wheel to
+/// answer a question ("just play it") that needs no reading at all. This is the
+/// row Apple Music puts at the top of the same screen.
+public enum CarPlayListAction: String, Identifiable, CaseIterable, Sendable {
+    case playAll
+    case shuffle
+
+    public var id: String { rawValue }
+
+    public var title: String {
+        switch self {
+        case .playAll: CoreStrings.text("Play all")
+        case .shuffle: CoreStrings.text("Shuffle")
+        }
+    }
+
+    public var symbolName: String {
+        switch self {
+        case .playAll: "play.fill"
+        case .shuffle: "shuffle"
+        }
+    }
+}
+
+/// One row in a CarPlay list.
+public struct CarPlayRow: Identifiable, Equatable, Sendable {
+    public let id: MediaID
+    public let title: String
+    public let subtitle: String?
+    /// Whether choosing this starts audio or opens another list.
+    ///
+    /// **A book plays here, and opens on the phone.** That divergence is
+    /// deliberate, not an oversight to be tidied up later. On the phone a book
+    /// opens onto its chapters because looking before committing twenty hours is
+    /// worth a screen; in a car the driver is driving, and every extra tap
+    /// between them and the audio is time spent not looking at the road.
+    public let isPlayable: Bool
+    public let isDownloaded: Bool
+    /// Where the cover comes from. Carried rather than resolved here because
+    /// Subsonic addresses art by an opaque token that only its adapter can turn
+    /// into a URL, and Core must not hold images.
+    public let artwork: ArtworkRef
+
+    public init(
+        id: MediaID,
+        title: String,
+        subtitle: String?,
+        isPlayable: Bool,
+        isDownloaded: Bool,
+        artwork: ArtworkRef = .none
+    ) {
+        self.id = id
+        self.title = title
+        self.subtitle = subtitle
+        self.isPlayable = isPlayable
+        self.isDownloaded = isDownloaded
+        self.artwork = artwork
+    }
+}
+
+/// One row on the car's "Downloaded" screen, with the downloads behind it.
+///
+/// A downloaded album or playlist is many manifests — one per track, because
+/// that is how music is fetched — and listing them flat is what left a driver
+/// with 40 track rows and no way to say "play the playlist". So the rows are
+/// built from `DownloadGrouping`, the same grouping the phone's Downloads tab
+/// uses, and a group of more than one carries its members here rather than
+/// being flattened away.
+public struct CarPlayDownloadRow: Identifiable, Sendable {
+    public let row: CarPlayRow
+    /// Everything this row stands for: one download, or every track of an
+    /// album, every episode of a show.
+    public let manifests: [DownloadManifest]
+
+    /// The row's own id, which for a collection is its **first member's**.
+    ///
+    /// Deliberately a real `MediaID` rather than a synthetic one: a manifest
+    /// belongs to exactly one group, so this is unique across the screen, and it
+    /// keeps `CarPlayRow` a single simple shape. The ambiguity it looks like it
+    /// creates — the same id naming both a collection and a track — is resolved
+    /// by `row.isPlayable`, which is false for a collection and true for the
+    /// track inside it.
+    public var id: MediaID { row.id }
+
+    /// Whether choosing this opens a list rather than starting audio.
+    public var isCollection: Bool { manifests.count > 1 }
+}
+
+public enum CarPlayContent {
+
+    /// The most rows a driver is shown.
+    ///
+    /// CarPlay enforces its own ceiling, which varies by vehicle, and a template
+    /// that exceeds it is truncated by the system anyway. Choosing a number here
+    /// means the truncation is ours and predictable rather than the head unit's.
+    ///
+    /// **This is a reading limit and nothing else.** It used to be the playback
+    /// limit too, because `didSelect(action:rows:in:)` handed `playAll` the
+    /// *rows* — so "Play all" on a playlist queued 24 tracks and stopped, and
+    /// "Shuffle" chose its starting index from the same 24. A driver cannot see
+    /// that happen: the list simply ends and the audio simply stops. What a
+    /// driver reads and what a queue holds are different questions, and
+    /// `maximumPlayableEntries` is the answer to the second.
+    public static let maximumRows = 24
+
+    /// The most entries a whole-list action may queue.
+    ///
+    /// Far above `maximumRows`, because nothing here is read — it is the queue
+    /// behind one tap on *Play all*. Bounded rather than unbounded for the
+    /// reason `MediaServer.fullBrowse` is: this answers a single tap, and
+    /// a server that keeps saying `hasMore` must not be able to hold it open.
+    /// 500 covers every album and every sane playlist; beyond it the queue
+    /// simply ends earlier than the collection does, which is the same
+    /// concession `PlaybackSnapshot.maximumEntries` already makes.
+    public static let maximumPlayableEntries = 500
+
+    /// What a whole-list action actually queues.
+    ///
+    /// In Core, and separate from `rows(for:)`, because those two answer
+    /// different questions and conflating them was the bug: the coordinator
+    /// resolved *rows* back into entries, and rows are capped at
+    /// `maximumRows` for reading. This is capped at `maximumPlayableEntries`
+    /// instead, which is the only limit a queue has a reason to obey.
+    public static func playableEntries(from entries: [MediaEntry]) -> [MediaEntry] {
+        Array(entries.filter(\.isPlayable).prefix(maximumPlayableEntries))
+    }
+
+    /// Whether the car should offer a Resume tab at all, decided from **local
+    /// state only**.
+    ///
+    /// `availableTabs` takes `connectedKinds` from `configuredKinds` precisely
+    /// so the tab bar cannot change shape under a driver once the servers
+    /// reply — and then `hasResumable` was answered from a list that, at
+    /// `setRoot()` time, could only see items that were *downloaded*. So a
+    /// listener eight hours into a **streamed** audiobook got no Resume tab on
+    /// the first draw, and `loadAll()` then found one and called
+    /// `setRootTemplate` again, replacing the whole tab bar and discarding
+    /// whichever tab they had selected. The fix for one input was never applied
+    /// to the other.
+    ///
+    /// Both sources here are on disk before any network: `PlaybackSnapshotStore`
+    /// decodes in `init`, and `ProgressStore` is read by
+    /// `ProgressCoordinator.loadLocalPositions()` during `prepare()`.
+    ///
+    /// - Parameter startedThreshold: how far in something must be to count.
+    ///   Defaulted to the phone's own number rather than a second copy of it —
+    ///   the car used a hardcoded 30 while Home used 5, so an episode dipped
+    ///   into for twenty seconds appeared on one and not the other.
+    public static func hasSomethingToResume(
+        snapshots: [PlaybackSnapshot],
+        progress: [MediaID: LocalProgress],
+        startedThreshold: TimeInterval = HomeStore.startedThreshold
+    ) -> Bool {
+        if snapshots.contains(where: \.isUsable) { return true }
+        return progress.values.contains { position in
+            position.id.kind.resumesPosition
+                && !position.isFinished
+                && position.position > startedThreshold
+        }
+    }
+
+    /// What a list with no rows should say.
+    ///
+    /// Three states, and telling them apart is the whole point. A driver cannot
+    /// investigate anything, so "No albums" over a library that is merely
+    /// unreachable is worse than useless — it is a statement about the library
+    /// made when the truth is a statement about the connection.
+    ///
+    /// In Core rather than in the template code because it is a decision, and
+    /// `CPListTemplate` cannot be built in a test.
+    public static func placeholderMessage(
+        for tab: CarPlayTab,
+        isLoading: Bool,
+        isReachable: Bool
+    ) -> String {
+        if isLoading { return CoreStrings.text("Loading…") }
+        // Checked after loading: a tab that is still fetching has not yet
+        // discovered anything about the connection.
+        if !isReachable { return CoreStrings.text("Can't reach your server") }
+        return tab.emptyMessage
+    }
+
+    /// The deepest an audio app's template stack may go, the root included.
+    /// CarPlay Developer Guide (June 2026): audio apps "are limited to a depth
+    /// of 5 templates". Pushing past it fails, and without a completion
+    /// handler it throws.
+    public static let maximumTemplateDepth = 5
+
+    /// How many templates to keep before pushing Now Playing, so that Up Next
+    /// can still be pushed on top of it.
+    ///
+    /// Two places are reserved, one each for Now Playing and Up Next. Only
+    /// music's artist path is deep enough to need it: pushed from an album
+    /// reached through an artist, the album is popped first, so going back from
+    /// Now Playing lands on the artist. That is the smaller loss than an Up
+    /// Next button that silently does nothing.
+    public static func depthToKeepBeforeNowPlaying(currentDepth: Int) -> Int {
+        max(1, min(currentDepth, maximumTemplateDepth - 2))
+    }
+
+    /// What the car says when there is nothing to show at all: no server set
+    /// up and nothing on the device.
+    ///
+    /// Its own sentence, because the only honest one. The empty root used to be
+    /// drawn as the Downloads tab, a tab the car no longer has, and so said "No
+    /// downloads on this device" to someone who had simply not connected a
+    /// server yet, which is true and useless. There is nothing a driver can do
+    /// about it in the car, so it says where the fix is.
+    ///
+    /// **A statement, not an instruction.** It read "Connect a server in
+    /// QuietCast on your iPhone.", and CarPlay's guidelines for audio apps
+    /// are specific: a message may say what the condition is, and must not
+    /// include wording that asks the driver to do something on the phone.
+    public static var nothingSetUpMessage: String {
+        CoreStrings.text("No server is connected yet")
+    }
+
+    /// What a free listener is told where the browse tabs would be.
+    ///
+    /// Carrying on with whatever was playing is free, in the car as on the
+    /// phone; browsing the whole library from the car is part of QuietCast
+    /// Pro (`ProFeature.carPlayLibrary`). Said as a fact, for the same reason
+    /// as the message above, and short enough to read in a glance.
+    public static var libraryLockedMessage: String {
+        CoreStrings.text("Library browsing is part of QuietCast Pro")
+    }
+
+    /// What the car's empty screen says, for a listener with nothing to
+    /// resume. Three different truths, and only one of them is about money.
+    public static func emptyRootMessage(hasServer: Bool, browsingUnlocked: Bool) -> String {
+        guard hasServer else { return nothingSetUpMessage }
+        return browsingUnlocked ? CarPlayTab.resume.emptyMessage : libraryLockedMessage
+    }
+
+    /// The longest a row's text may be before it is cut.
+    ///
+    /// A driver reads a row in a glance, and a full podcast episode title is a
+    /// sentence. Cutting is kinder than wrapping into something unreadable.
+    public static let maximumTitleLength = 48
+
+    /// Builds the rows for a list of entries.
+    ///
+    /// - Parameters:
+    ///   - progress: for the "x left" line, which is the single most useful
+    ///     thing to know about a book you are returning to.
+    ///   - isDownloaded: marks what will play with no signal — the difference
+    ///     between a tunnel being fine and being silent.
+    public static func rows(
+        for entries: [MediaEntry],
+        progress: (MediaID) -> LocalProgress? = { _ in nil },
+        isDownloaded: (MediaID) -> Bool = { _ in false },
+        limit: Int = maximumRows
+    ) -> [CarPlayRow] {
+        entries.prefix(limit).map { entry in
+            CarPlayRow(
+                id: entry.id,
+                title: trimmed(entry.title),
+                subtitle: subtitle(
+                    for: entry,
+                    progress: progress(entry.id),
+                    isDownloaded: isDownloaded(entry.id)
+                ),
+                isPlayable: entry.isPlayable,
+                isDownloaded: isDownloaded(entry.id),
+                artwork: entry.artwork
+            )
+        }
+    }
+
+    /// What the car's "Downloaded" screen shows for one kind.
+    ///
+    /// Grouped, not flat. Music is downloaded a track at a time, so a playlist
+    /// of forty tracks arrived as forty rows with nothing above them — the
+    /// driver could play any one track and could not play the playlist, which
+    /// is the one thing they opened the screen to do. `DownloadGrouping` already
+    /// knows how to put those back together (it is what the phone's Downloads
+    /// tab draws), and `DownloadManifest.groupID` is the playlist's or album's
+    /// own id, captured when the download was started.
+    ///
+    /// - Parameters:
+    ///   - kind: the tab's own kind, or `nil` for everything on the device.
+    ///   - progress: for the "x left" line on a single downloaded book or
+    ///     episode.
+    public static func downloaded(
+        from manifests: [DownloadManifest],
+        kind: MediaKind?,
+        progress: (MediaID) -> LocalProgress? = { _ in nil },
+        limit: Int = maximumRows
+    ) -> [CarPlayDownloadRow] {
+        let playable = manifests.filter { manifest in
+            manifest.state.isPlayableOffline && (kind == nil || manifest.id.kind == kind)
+        }
+
+        return DownloadGrouping.groups(from: playable)
+            .prefix(limit)
+            .compactMap { group in
+                guard let first = group.manifests.first else { return nil }
+                guard group.manifests.count > 1 else {
+                    return CarPlayDownloadRow(
+                        row: row(for: first, progress: progress(first.id)),
+                        manifests: group.manifests
+                    )
+                }
+                return CarPlayDownloadRow(
+                    row: CarPlayRow(
+                        id: first.id,
+                        title: trimmed(group.title),
+                        subtitle: collectionSubtitle(
+                            count: group.manifests.count,
+                            kind: group.kind
+                        ),
+                        // Opens rather than plays. "Play all" and "Shuffle" sit
+                        // at the top of what it opens, which is where somebody
+                        // meaning to play a whole collection finds them.
+                        isPlayable: false,
+                        isDownloaded: true,
+                        artwork: group.artwork
+                    ),
+                    manifests: group.manifests
+                )
+            }
+    }
+
+    /// One downloaded item as a row, described from its manifest alone — no
+    /// server involved, which is the entire point of a downloads screen.
+    public static func row(
+        for manifest: DownloadManifest,
+        progress: LocalProgress? = nil
+    ) -> CarPlayRow {
+        // The manifest's own entry, plus the one thing it does not carry: how
+        // long the audio on disk actually runs, which is the first thing a
+        // driver's eye goes to under a title.
+        let entry = MediaEntry(
+            id: manifest.id,
+            role: manifest.id.kind.offlineRole,
+            title: manifest.title,
+            subtitle: manifest.subtitle,
+            artwork: manifest.artwork,
+            duration: manifest.offlineDuration
+        )
+        return CarPlayRow(
+            id: manifest.id,
+            title: trimmed(manifest.title),
+            subtitle: subtitle(for: entry, progress: progress, isDownloaded: true),
+            isPlayable: true,
+            isDownloaded: true,
+            artwork: manifest.artwork
+        )
+    }
+
+    /// "12 tracks · Offline". Counted rather than listed, because the count is
+    /// the only thing about a collection a driver reads at a glance.
+    ///
+    /// Each count is a catalogue string with its own plural forms. This was
+    /// assembled from English nouns and a ternary, so it read "12 tracks ·
+    /// Offline" in every language the car was set to.
+    static func collectionSubtitle(count: Int, kind: MediaKind) -> String {
+        let counted = switch kind {
+        case .music: CoreStrings.text("\(count) tracks")
+        case .podcast: CoreStrings.text("\(count) episodes")
+        case .audiobook: CoreStrings.text("\(count) books")
+        }
+        return "\(counted) · \(CoreStrings.text("Offline"))"
+    }
+
+    /// The categories a browse tab opens on.
+    ///
+    /// **Downloaded comes first.** A car has four tab slots and this app wants
+    /// five, so a standalone Downloads tab is the one that loses — but offline
+    /// audio is the single most important thing to reach in a vehicle, and
+    /// dropping the tab must not mean dropping the route. Putting it inside each
+    /// browse tab means it is reachable from wherever the driver already is, and
+    /// scoped to the kind they are already looking at.
+    ///
+    /// The rest come from `LibraryTab.filters`, the same list the phone draws as
+    /// chips, so the car and the phone cannot disagree about what a category
+    /// asks the server for.
+    public static func categories(for tab: CarPlayTab) -> [CarPlayCategory] {
+        guard let library = tab.libraryTab else { return [] }
+        return [.downloaded] + library.filters.map(CarPlayCategory.filter)
+    }
+
+    /// The whole-list actions worth offering above a set of entries.
+    ///
+    /// The same rules the phone's collection screen follows, so the two cannot
+    /// disagree about when either is meaningful:
+    ///
+    /// - **Nothing for a list of folders.** An artist's albums are opened, not
+    ///   played, and "Play all" over them would promise something no row beneath
+    ///   it does.
+    /// - **Nothing for a list of books.** A book is many hours; an author's
+    ///   works are a shelf, not a playlist, and "Play all" there would queue
+    ///   days of audio behind one tap. The phone drops its Play button over the
+    ///   same grid for the same reason.
+    /// - **Shuffle is music only.** Rearranging a podcast feed scrambles
+    ///   something whose order is the point.
+    public static func actions(for entries: [MediaEntry]) -> [CarPlayListAction] {
+        let playable = entries.filter(\.isPlayable)
+        guard !playable.isEmpty else { return [] }
+        guard !playable.contains(where: { $0.role == .book }) else { return [] }
+        guard playable.allSatisfy({ $0.role == .track }) else { return [.playAll] }
+        return [.playAll, .shuffle]
+    }
+
+    /// The line under a row's title.
+    ///
+    /// Ordered by what a driver needs first: how much is left, then whether it
+    /// works without signal, then what it is.
+    public static func subtitle(
+        for entry: MediaEntry,
+        progress: LocalProgress?,
+        isDownloaded: Bool
+    ) -> String? {
+        var parts: [String] = []
+
+        // The same threshold Home and the Resume tab use. This read 30, which
+        // meant a row could say "x left" in one place and a plain duration in
+        // another for the same episode.
+        if let progress, !progress.isFinished,
+           progress.position > HomeStore.startedThreshold,
+           let duration = progress.duration, duration > progress.position {
+            parts.append(CoreStrings.text("\(durationText(duration - progress.position)) left"))
+        } else if let duration = entry.duration, duration > 0, entry.isPlayable {
+            parts.append(durationText(duration))
+        }
+
+        if isDownloaded { parts.append(CoreStrings.text("Offline")) }
+        if let subtitle = entry.subtitle, parts.count < 2 {
+            parts.append(trimmed(subtitle))
+        }
+
+        guard !parts.isEmpty else { return nil }
+        return parts.joined(separator: " · ")
+    }
+
+    /// Collapses whitespace and cuts to a glanceable length.
+    public static func trimmed(_ value: String, limit: Int = maximumTitleLength) -> String {
+        let collapsed = value.split(whereSeparator: \.isWhitespace).joined(separator: " ")
+        guard collapsed.count > limit else { return collapsed }
+        // Cut at a word boundary where there is one nearby, so a row does not
+        // end mid-syllable.
+        let cut = String(collapsed.prefix(limit - 1))
+        let boundary = cut.lastIndex(of: " ")
+        let kept = boundary.map { cut[cut.startIndex..<$0] }.map(String.init) ?? cut
+        return (kept.count >= limit / 2 ? kept : cut) + "…"
+    }
+
+    public static func durationText(_ seconds: TimeInterval) -> String {
+        let total = max(0, Int(saturating: ServerSeconds.clamped(seconds).rounded()))
+        let hours = total / 3_600
+        let minutes = (total % 3_600) / 60
+        if hours > 0 { return "\(hours)h \(minutes)m" }
+        // Anything under a minute still has something left to play, and "0m"
+        // reads as finished.
+        return "\(max(1, minutes))m"
+    }
+
+    /// Which tabs are worth showing.
+    ///
+    /// **Downloads is not one of them.** It was, and it was a duplicate: every
+    /// browse tab already opens on a "Downloaded" category (see
+    /// `categories(for:)`), scoped to the kind the driver is already looking at,
+    /// which is strictly more useful than one undifferentiated list. Keeping
+    /// both meant a tab bar that offered the same audio twice and spent one of a
+    /// car's few slots doing it.
+    ///
+    /// It was also the worse of the two copies. The tab is built once when the
+    /// car connects and only refreshed when something asks it to, so a podcast
+    /// downloaded during the drive left it still reading "No downloads on this
+    /// device" — while the Podcasts tab's Downloaded category, which reads the
+    /// manifests at the moment it is opened, listed it correctly.
+    ///
+    /// - Parameters:
+    ///   - limit: how many tabs this car will draw. CarPlay publishes its own
+    ///     maximum and silently drops the rest, so the choice of which to lose
+    ///     is made here rather than by the head unit taking the last ones.
+    ///   - browsingUnlocked: whether the browse tabs are offered at all.
+    ///     Without QuietCast Pro the car has Resume and Now Playing, which is
+    ///     the part of a drive that is "carry on with what I was listening
+    ///     to"; the library is the part that is paid for. No default: a call
+    ///     site that forgot to ask would unlock the car for everybody.
+    public static func availableTabs(
+        connectedKinds: Set<MediaKind>,
+        hasResumable: Bool,
+        browsingUnlocked: Bool,
+        limit: Int = 5
+    ) -> [CarPlayTab] {
+        let offered = CarPlayTab.allCases.filter { tab in
+            switch tab {
+            case .resume: hasResumable
+            case .downloads: false
+            default: browsingUnlocked && (tab.requiredKind.map(connectedKinds.contains) ?? true)
+            }
+        }
+
+        guard offered.count > limit else { return offered }
+
+        // Resume first: it is what almost every drive starts with. Then the
+        // media in the order the phone lists them, so the car and the phone do
+        // not disagree about where audiobooks sit.
+        let priority: [CarPlayTab] = [.resume, .books, .podcasts, .music]
+
+        let kept = Set(priority.filter(offered.contains).prefix(limit))
+        return offered.filter(kept.contains)
+    }
+}

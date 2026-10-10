@@ -1,0 +1,19 @@
+# Refuses any push or pull request that would publish something that must not
+# be here: a compiled app (.ipa, .app, archives, any binary but the app's own
+# icons), signing material, or anything that looks like a credential.
+name: guard
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  guard:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Scan the tree
+        run: python3 -I .github/guard.py .

@@ -1,0 +1,496 @@
+{
+  "%@ didn't respond in time. If it's on your home network, check you're connected to it.": {
+    "ar": "لم يستجب %@ في الوقت المناسب. إن كان على شبكتك المنزلية، فتأكّد من اتصالك بها.",
+    "de": "%@ hat nicht rechtzeitig geantwortet. Wenn er in deinem Heimnetz ist, prüfe, ob du damit verbunden bist.",
+    "es": "%@ no respondió a tiempo. Si está en tu red doméstica, comprueba que estás conectado a ella.",
+    "fr": "%@ n’a pas répondu à temps. S’il est sur votre réseau domestique, vérifiez que vous y êtes connecté.",
+    "it": "%@ non ha risposto in tempo. Se è sulla tua rete di casa, controlla di esservi connesso.",
+    "nl": "%@ reageerde niet op tijd. Staat hij op je thuisnetwerk, controleer dan of je ermee verbonden bent.",
+    "pt-BR": "%@ não respondeu a tempo. Se estiver na sua rede doméstica, verifique se você está conectado a ela.",
+    "tr": "%@ zamanında yanıt vermedi. Ev ağınızdaysa, ona bağlı olduğunuzu kontrol edin."
+  },
+  "%@ refused the connection. Check the port, and that the server is running.": {
+    "ar": "رفض %@ الاتصال. تحقّق من المنفذ ومن أن الخادم يعمل.",
+    "de": "%@ hat die Verbindung abgelehnt. Prüfe den Port und ob der Server läuft.",
+    "es": "%@ rechazó la conexión. Revisa el puerto y que el servidor esté en marcha.",
+    "fr": "%@ a refusé la connexion. Vérifiez le port et que le serveur fonctionne.",
+    "it": "%@ ha rifiutato la connessione. Controlla la porta e che il server sia in esecuzione.",
+    "nl": "%@ weigerde de verbinding. Controleer de poort en of de server draait.",
+    "pt-BR": "%@ recusou a conexão. Verifique a porta e se o servidor está em execução.",
+    "tr": "%@ bağlantıyı reddetti. Bağlantı noktasını ve sunucunun çalıştığını kontrol edin."
+  },
+  "%lld books": {
+    "en": {
+      "one": "%lld book",
+      "other": "%lld books"
+    },
+    "ar": {
+      "one": "كتاب واحد",
+      "two": "كتابان",
+      "few": "%lld كتب",
+      "many": "%lld كتابًا",
+      "other": "%lld كتابًا"
+    },
+    "de": {
+      "one": "%lld Buch",
+      "other": "%lld Bücher"
+    },
+    "es": {
+      "one": "%lld libro",
+      "other": "%lld libros"
+    },
+    "fr": {
+      "one": "%lld livre",
+      "other": "%lld livres"
+    },
+    "it": {
+      "one": "%lld libro",
+      "other": "%lld libri"
+    },
+    "nl": {
+      "one": "%lld boek",
+      "other": "%lld boeken"
+    },
+    "pt-BR": {
+      "one": "%lld livro",
+      "other": "%lld livros"
+    },
+    "tr": {
+      "one": "%lld kitap",
+      "other": "%lld kitap"
+    }
+  },
+  "%lld episodes · %@": {
+    "en": {
+      "one": "%lld episode · %@",
+      "other": "%lld episodes · %@"
+    },
+    "ar": {
+      "one": "حلقة واحدة · %@",
+      "two": "حلقتان · %@",
+      "few": "%lld حلقات · %@",
+      "many": "%lld حلقة · %@",
+      "other": "%lld حلقة · %@"
+    },
+    "de": {
+      "one": "%lld Folge · %@",
+      "other": "%lld Folgen · %@"
+    },
+    "es": {
+      "one": "%lld episodio · %@",
+      "other": "%lld episodios · %@"
+    },
+    "fr": {
+      "one": "%lld épisode · %@",
+      "other": "%lld épisodes · %@"
+    },
+    "it": {
+      "one": "%lld episodio · %@",
+      "other": "%lld episodi · %@"
+    },
+    "nl": {
+      "one": "%lld aflevering · %@",
+      "other": "%lld afleveringen · %@"
+    },
+    "pt-BR": {
+      "one": "%lld episódio · %@",
+      "other": "%lld episódios · %@"
+    },
+    "tr": {
+      "one": "%lld bölüm · %@",
+      "other": "%lld bölüm · %@"
+    }
+  },
+  "%lld tracks · %@": {
+    "en": {
+      "one": "%lld track · %@",
+      "other": "%lld tracks · %@"
+    },
+    "ar": {
+      "one": "مقطع واحد · %@",
+      "two": "مقطعان · %@",
+      "few": "%lld مقاطع · %@",
+      "many": "%lld مقطعًا · %@",
+      "other": "%lld مقطعًا · %@"
+    },
+    "de": {
+      "one": "%lld Titel · %@",
+      "other": "%lld Titel · %@"
+    },
+    "es": {
+      "one": "%lld pista · %@",
+      "other": "%lld pistas · %@"
+    },
+    "fr": {
+      "one": "%lld piste · %@",
+      "other": "%lld pistes · %@"
+    },
+    "it": {
+      "one": "%lld brano · %@",
+      "other": "%lld brani · %@"
+    },
+    "nl": {
+      "one": "%lld nummer · %@",
+      "other": "%lld nummers · %@"
+    },
+    "pt-BR": {
+      "one": "%lld faixa · %@",
+      "other": "%lld faixas · %@"
+    },
+    "tr": {
+      "one": "%lld parça · %@",
+      "other": "%lld parça · %@"
+    }
+  },
+  "%lld items in %@ · %@ · kept on this device only": {
+    "en": {
+      "one": "%lld item in %@ · %@ · kept on this device only",
+      "other": "%lld items in %@ · %@ · kept on this device only"
+    },
+    "ar": {
+      "one": "عنصر واحد في %@ · %@ · محفوظ على هذا الجهاز فقط",
+      "two": "عنصران في %@ · %@ · محفوظان على هذا الجهاز فقط",
+      "few": "%lld عناصر في %@ · %@ · محفوظة على هذا الجهاز فقط",
+      "many": "%lld عنصرًا في %@ · %@ · محفوظة على هذا الجهاز فقط",
+      "other": "%lld عنصرًا في %@ · %@ · محفوظة على هذا الجهاز فقط"
+    },
+    "de": {
+      "one": "%lld Objekt in %@ · %@ · nur auf diesem Gerät",
+      "other": "%lld Objekte in %@ · %@ · nur auf diesem Gerät"
+    },
+    "es": {
+      "one": "%lld elemento en %@ · %@ · solo en este dispositivo",
+      "other": "%lld elementos en %@ · %@ · solo en este dispositivo"
+    },
+    "fr": {
+      "one": "%lld élément dans %@ · %@ · uniquement sur cet appareil",
+      "other": "%lld éléments dans %@ · %@ · uniquement sur cet appareil"
+    },
+    "it": {
+      "one": "%lld elemento in %@ · %@ · solo su questo dispositivo",
+      "other": "%lld elementi in %@ · %@ · solo su questo dispositivo"
+    },
+    "nl": {
+      "one": "%lld item in %@ · %@ · alleen op dit apparaat",
+      "other": "%lld items in %@ · %@ · alleen op dit apparaat"
+    },
+    "pt-BR": {
+      "one": "%lld item em %@ · %@ · somente neste dispositivo",
+      "other": "%lld itens em %@ · %@ · somente neste dispositivo"
+    },
+    "tr": {
+      "one": "%lld öğe (%@) · %@ · yalnızca bu cihazda",
+      "other": "%lld öğe (%@) · %@ · yalnızca bu cihazda"
+    }
+  },
+  "%lld of %lld files downloaded": {
+    "ar": "نُزّل %lld من %lld ملفًا",
+    "de": "%lld von %lld Dateien geladen",
+    "es": "%lld de %lld archivos descargados",
+    "fr": "%lld fichiers sur %lld téléchargés",
+    "it": "%lld di %lld file scaricati",
+    "nl": "%lld van %lld bestanden gedownload",
+    "pt-BR": "%lld de %lld arquivos baixados",
+    "tr": "%lld/%lld dosya indirildi"
+  },
+  "%lld of %lld files · plays offline to %@": {
+    "ar": "%lld من %lld ملفًا · يعمل دون اتصال حتى %@",
+    "de": "%lld von %lld Dateien · offline bis %@",
+    "es": "%lld de %lld archivos · sin conexión hasta %@",
+    "fr": "%lld fichiers sur %lld · hors ligne jusqu’à %@",
+    "it": "%lld di %lld file · offline fino a %@",
+    "nl": "%lld van %lld bestanden · offline tot %@",
+    "pt-BR": "%lld de %lld arquivos · offline até %@",
+    "tr": "%lld/%lld dosya · çevrimdışı %@ kadar"
+  },
+  "%lld selected · %@": {
+    "ar": "%lld محدد · %@",
+    "de": "%lld ausgewählt · %@",
+    "es": "%lld seleccionados · %@",
+    "fr": "%lld sélectionnés · %@",
+    "it": "%lld selezionati · %@",
+    "nl": "%lld geselecteerd · %@",
+    "pt-BR": "%lld selecionados · %@",
+    "tr": "%lld seçildi · %@"
+  },
+  "%lld%%": {
+    "ar": "%lld%%",
+    "de": "%lld %%",
+    "es": "%lld %%",
+    "fr": "%lld %%",
+    "it": "%lld%%",
+    "nl": "%lld%%",
+    "pt-BR": "%lld%%",
+    "tr": "%lld%%"
+  },
+  "%lld%% · %@": {
+    "ar": "%lld%% · %@",
+    "de": "%lld %% · %@",
+    "es": "%lld %% · %@",
+    "fr": "%lld %% · %@",
+    "it": "%lld%% · %@",
+    "nl": "%lld%% · %@",
+    "pt-BR": "%lld%% · %@",
+    "tr": "%lld%% · %@"
+  },
+  "%lld/%lld files": {
+    "ar": "%lld/%lld ملفات",
+    "de": "%lld/%lld Dateien",
+    "es": "%lld/%lld archivos",
+    "fr": "%lld/%lld fichiers",
+    "it": "%lld/%lld file",
+    "nl": "%lld/%lld bestanden",
+    "pt-BR": "%lld/%lld arquivos",
+    "tr": "%lld/%lld dosya"
+  },
+  "%lldm": {
+    "ar": "%lld د",
+    "de": "%lld Min.",
+    "es": "%lld min",
+    "fr": "%lld min",
+    "it": "%lld min",
+    "nl": "%lld min",
+    "pt-BR": "%lld min",
+    "tr": "%lld dk"
+  },
+  "API key": {
+    "ar": "مفتاح API",
+    "de": "API-Schlüssel",
+    "es": "Clave de API",
+    "fr": "Clé d’API",
+    "it": "Chiave API",
+    "nl": "API-sleutel",
+    "pt-BR": "Chave de API",
+    "tr": "API anahtarı"
+  },
+  "Audiobookshelf signs in with a username and password.": {
+    "ar": "يسجّل Audiobookshelf الدخول باسم مستخدم وكلمة سر.",
+    "de": "Audiobookshelf meldet sich mit Benutzername und Passwort an.",
+    "es": "Audiobookshelf inicia sesión con usuario y contraseña.",
+    "fr": "Audiobookshelf se connecte avec un nom d’utilisateur et un mot de passe.",
+    "it": "Audiobookshelf accede con nome utente e password.",
+    "nl": "Audiobookshelf meldt aan met een gebruikersnaam en wachtwoord.",
+    "pt-BR": "O Audiobookshelf entra com nome de usuário e senha.",
+    "tr": "Audiobookshelf kullanıcı adı ve parolayla oturum açar."
+  },
+  "Cancelled": {
+    "ar": "أُلغي",
+    "de": "Abgebrochen",
+    "es": "Cancelado",
+    "fr": "Annulé",
+    "it": "Annullato",
+    "nl": "Geannuleerd",
+    "pt-BR": "Cancelado",
+    "tr": "İptal edildi"
+  },
+  "Downloading, %lld percent": {
+    "ar": "جارٍ التنزيل، %lld بالمئة",
+    "de": "Wird geladen, %lld Prozent",
+    "es": "Descargando, %lld por ciento",
+    "fr": "Téléchargement, %lld pour cent",
+    "it": "Download in corso, %lld per cento",
+    "nl": "Downloaden, %lld procent",
+    "pt-BR": "Baixando, %lld por cento",
+    "tr": "İndiriliyor, yüzde %lld"
+  },
+  "End of chapter": {
+    "ar": "نهاية الفصل",
+    "de": "Ende des Kapitels",
+    "es": "Final del capítulo",
+    "fr": "Fin du chapitre",
+    "it": "Fine del capitolo",
+    "nl": "Einde van hoofdstuk",
+    "pt-BR": "Fim do capítulo",
+    "tr": "Bölüm sonu"
+  },
+  "End of track": {
+    "ar": "نهاية المقطع",
+    "de": "Ende des Titels",
+    "es": "Final de la pista",
+    "fr": "Fin de la piste",
+    "it": "Fine del brano",
+    "nl": "Einde van nummer",
+    "pt-BR": "Fim da faixa",
+    "tr": "Parça sonu"
+  },
+  "Keychain error: %@": {
+    "ar": "خطأ في سلسلة المفاتيح: %@",
+    "de": "Schlüsselbundfehler: %@",
+    "es": "Error del llavero: %@",
+    "fr": "Erreur du trousseau : %@",
+    "it": "Errore del portachiavi: %@",
+    "nl": "Sleutelhangerfout: %@",
+    "pt-BR": "Erro do Keychain: %@",
+    "tr": "Anahtar Zinciri hatası: %@"
+  },
+  "Lossless": {
+    "ar": "بلا فقدان",
+    "de": "Verlustfrei",
+    "es": "Sin pérdida",
+    "fr": "Sans perte",
+    "it": "Lossless",
+    "nl": "Lossless",
+    "pt-BR": "Sem perdas",
+    "tr": "Kayıpsız"
+  },
+  "Navidrome doesn't use bearer tokens. Use a password or an API key.": {
+    "ar": "لا يستخدم Navidrome رموز الحامل. استخدم كلمة سر أو مفتاح API.",
+    "de": "Navidrome nutzt keine Bearer-Tokens. Verwende ein Passwort oder einen API-Schlüssel.",
+    "es": "Navidrome no usa tokens de portador. Usa una contraseña o una clave de API.",
+    "fr": "Navidrome n’utilise pas de jetons porteurs. Utilisez un mot de passe ou une clé d’API.",
+    "it": "Navidrome non usa token bearer. Usa una password o una chiave API.",
+    "nl": "Navidrome gebruikt geen bearer-tokens. Gebruik een wachtwoord of een API-sleutel.",
+    "pt-BR": "O Navidrome não usa tokens de portador. Use uma senha ou uma chave de API.",
+    "tr": "Navidrome taşıyıcı belirteç kullanmaz. Parola veya API anahtarı kullanın."
+  },
+  "Nothing to download.": {
+    "ar": "لا شيء لتنزيله.",
+    "de": "Nichts zu laden.",
+    "es": "Nada que descargar.",
+    "fr": "Rien à télécharger.",
+    "it": "Niente da scaricare.",
+    "nl": "Niets om te downloaden.",
+    "pt-BR": "Nada para baixar.",
+    "tr": "İndirilecek bir şey yok."
+  },
+  "Password": {
+    "ar": "كلمة السر",
+    "de": "Passwort",
+    "es": "Contraseña",
+    "fr": "Mot de passe",
+    "it": "Password",
+    "nl": "Wachtwoord",
+    "pt-BR": "Senha",
+    "tr": "Parola"
+  },
+  "Server returned %lld.": {
+    "ar": "أعاد الخادم %lld.",
+    "de": "Der Server antwortete mit %lld.",
+    "es": "El servidor devolvió %lld.",
+    "fr": "Le serveur a renvoyé %lld.",
+    "it": "Il server ha restituito %lld.",
+    "nl": "De server gaf %lld terug.",
+    "pt-BR": "O servidor retornou %lld.",
+    "tr": "Sunucu %lld döndürdü."
+  },
+  "Sign-in expired.": {
+    "ar": "انتهت صلاحية تسجيل الدخول.",
+    "de": "Anmeldung abgelaufen.",
+    "es": "El inicio de sesión caducó.",
+    "fr": "La connexion a expiré.",
+    "it": "Accesso scaduto.",
+    "nl": "Aanmelding verlopen.",
+    "pt-BR": "O login expirou.",
+    "tr": "Oturum süresi doldu."
+  },
+  "That item has no playable audio tracks.": {
+    "ar": "لا يحتوي هذا العنصر على مقاطع صوتية قابلة للتشغيل.",
+    "de": "Dieses Objekt hat keine abspielbaren Audiospuren.",
+    "es": "Ese elemento no tiene pistas de audio reproducibles.",
+    "fr": "Cet élément n’a aucune piste audio lisible.",
+    "it": "Questo elemento non ha tracce audio riproducibili.",
+    "nl": "Dat item heeft geen afspeelbare audiosporen.",
+    "pt-BR": "Esse item não tem faixas de áudio reproduzíveis.",
+    "tr": "Bu öğede oynatılabilir ses parçası yok."
+  },
+  "The download stopped before the file was complete.": {
+    "ar": "توقف التنزيل قبل اكتمال الملف.",
+    "de": "Der Download brach ab, bevor die Datei vollständig war.",
+    "es": "La descarga se detuvo antes de completar el archivo.",
+    "fr": "Le téléchargement s’est arrêté avant la fin du fichier.",
+    "it": "Il download si è interrotto prima che il file fosse completo.",
+    "nl": "De download stopte voordat het bestand compleet was.",
+    "pt-BR": "O download parou antes de o arquivo ficar completo.",
+    "tr": "İndirme, dosya tamamlanmadan durdu."
+  },
+  "The server sent a response that wasn't HTTP.": {
+    "ar": "أرسل الخادم ردًا ليس HTTP.",
+    "de": "Der Server hat eine Antwort gesendet, die kein HTTP war.",
+    "es": "El servidor envió una respuesta que no era HTTP.",
+    "fr": "Le serveur a envoyé une réponse qui n’était pas du HTTP.",
+    "it": "Il server ha inviato una risposta non HTTP.",
+    "nl": "De server stuurde een antwoord dat geen HTTP was.",
+    "pt-BR": "O servidor enviou uma resposta que não era HTTP.",
+    "tr": "Sunucu HTTP olmayan bir yanıt gönderdi."
+  },
+  "The server sent an empty file.": {
+    "ar": "أرسل الخادم ملفًا فارغًا.",
+    "de": "Der Server hat eine leere Datei gesendet.",
+    "es": "El servidor envió un archivo vacío.",
+    "fr": "Le serveur a envoyé un fichier vide.",
+    "it": "Il server ha inviato un file vuoto.",
+    "nl": "De server stuurde een leeg bestand.",
+    "pt-BR": "O servidor enviou um arquivo vazio.",
+    "tr": "Sunucu boş bir dosya gönderdi."
+  },
+  "The stored credential could not be read.": {
+    "ar": "تعذّرت قراءة بيانات الاعتماد المحفوظة.",
+    "de": "Die gespeicherten Zugangsdaten konnten nicht gelesen werden.",
+    "es": "No se pudo leer la credencial guardada.",
+    "fr": "L’identifiant enregistré n’a pas pu être lu.",
+    "it": "Impossibile leggere la credenziale salvata.",
+    "nl": "De opgeslagen inloggegevens konden niet worden gelezen.",
+    "pt-BR": "Não foi possível ler a credencial salva.",
+    "tr": "Kayıtlı kimlik bilgisi okunamadı."
+  },
+  "This device couldn't play the downloaded file.": {
+    "ar": "تعذّر على هذا الجهاز تشغيل الملف المنزّل.",
+    "de": "Dieses Gerät konnte die geladene Datei nicht abspielen.",
+    "es": "Este dispositivo no pudo reproducir el archivo descargado.",
+    "fr": "Cet appareil n’a pas pu lire le fichier téléchargé.",
+    "it": "Questo dispositivo non ha potuto riprodurre il file scaricato.",
+    "nl": "Dit apparaat kon het gedownloade bestand niet afspelen.",
+    "pt-BR": "Este dispositivo não conseguiu reproduzir o arquivo baixado.",
+    "tr": "Bu cihaz indirilen dosyayı oynatamadı."
+  },
+  "Timer": {
+    "ar": "المؤقت",
+    "de": "Timer",
+    "es": "Temporizador",
+    "fr": "Minuteur",
+    "it": "Timer",
+    "nl": "Timer",
+    "pt-BR": "Timer",
+    "tr": "Zamanlayıcı"
+  },
+  "Track %lld of %lld": {
+    "ar": "المقطع %lld من %lld",
+    "de": "Titel %lld von %lld",
+    "es": "Pista %lld de %lld",
+    "fr": "Piste %lld sur %lld",
+    "it": "Brano %lld di %lld",
+    "nl": "Nummer %lld van %lld",
+    "pt-BR": "Faixa %lld de %lld",
+    "tr": "%lld/%lld. parça"
+  },
+  "Wait": {
+    "ar": "انتظار",
+    "de": "Warten",
+    "es": "Espera",
+    "fr": "Attente",
+    "it": "Attesa",
+    "nl": "Wacht",
+    "pt-BR": "Espera",
+    "tr": "Bekle"
+  },
+  "Waiting": {
+    "ar": "في الانتظار",
+    "de": "Wartet",
+    "es": "En espera",
+    "fr": "En attente",
+    "it": "In attesa",
+    "nl": "Wachten",
+    "pt-BR": "Aguardando",
+    "tr": "Bekliyor"
+  },
+  "Your Audiobookshelf address. QuietCast exchanges your password for a token and stores only the token.": {
+    "ar": "عنوان Audiobookshelf الخاص بك. يستبدل QuietCast كلمة السر برمز ويحفظ الرمز فقط.",
+    "de": "Deine Audiobookshelf-Adresse. QuietCast tauscht dein Passwort gegen ein Token und speichert nur das Token.",
+    "es": "Tu dirección de Audiobookshelf. QuietCast cambia tu contraseña por un token y guarda solo el token.",
+    "fr": "Votre adresse Audiobookshelf. QuietCast échange votre mot de passe contre un jeton et ne conserve que le jeton.",
+    "it": "Il tuo indirizzo Audiobookshelf. QuietCast scambia la password con un token e conserva solo il token.",
+    "nl": "Je Audiobookshelf-adres. QuietCast ruilt je wachtwoord in voor een token en bewaart alleen het token.",
+    "pt-BR": "Seu endereço do Audiobookshelf. O QuietCast troca sua senha por um token e guarda apenas o token.",
+    "tr": "Audiobookshelf adresiniz. QuietCast parolanızı bir belirteçle değiştirir ve yalnızca belirteci saklar."
+  }
+}

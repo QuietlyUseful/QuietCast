@@ -1,0 +1,22 @@
+{
+  "%lld of %lld tracks downloaded": {
+    "ar": "نُزّل %lld من %lld مقطعًا",
+    "de": "%lld von %lld Titeln geladen",
+    "es": "%lld de %lld pistas descargadas",
+    "fr": "%lld pistes sur %lld téléchargées",
+    "it": "%lld di %lld brani scaricati",
+    "nl": "%lld van %lld nummers gedownload",
+    "pt-BR": "%lld de %lld faixas baixadas",
+    "tr": "%lld/%lld parça indirildi"
+  },
+  "%lld of %lld episodes downloaded": {
+    "ar": "نُزّلت %lld من %lld حلقة",
+    "de": "%lld von %lld Folgen geladen",
+    "es": "%lld de %lld episodios descargados",
+    "fr": "%lld épisodes sur %lld téléchargés",
+    "it": "%lld di %lld episodi scaricati",
+    "nl": "%lld van %lld afleveringen gedownload",
+    "pt-BR": "%lld de %lld episódios baixados",
+    "tr": "%lld/%lld bölüm indirildi"
+  }
+}

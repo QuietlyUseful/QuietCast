@@ -1,0 +1,15 @@
+{
+  "Top result": {"ar": "أفضل نتيجة", "de": "Top-Treffer", "es": "Mejor resultado", "fr": "Meilleur résultat", "it": "Risultato principale", "nl": "Topresultaat", "pt-BR": "Melhor resultado", "tr": "En iyi sonuç"},
+  "Show all": {"ar": "إظهار الكل", "de": "Alle anzeigen", "es": "Mostrar todo", "fr": "Tout afficher", "it": "Mostra tutto", "nl": "Alles tonen", "pt-BR": "Mostrar tudo", "tr": "Tümünü göster"},
+  "Show fewer": {"ar": "إظهار أقل", "de": "Weniger anzeigen", "es": "Mostrar menos", "fr": "Afficher moins", "it": "Mostra meno", "nl": "Minder tonen", "pt-BR": "Mostrar menos", "tr": "Daha az göster"},
+  "Songs": {"ar": "الأغاني", "de": "Titel", "es": "Canciones", "fr": "Morceaux", "it": "Brani", "nl": "Nummers", "pt-BR": "Músicas", "tr": "Şarkılar"},
+  "Episodes": {"ar": "الحلقات", "de": "Folgen", "es": "Episodios", "fr": "Épisodes", "it": "Episodi", "nl": "Afleveringen", "pt-BR": "Episódios", "tr": "Bölümler"},
+  "Artist": {"ar": "فنان", "de": "Künstler:in", "es": "Artista", "fr": "Artiste", "it": "Artista", "nl": "Artiest", "pt-BR": "Artista", "tr": "Sanatçı"},
+  "Album": {"ar": "ألبوم", "de": "Album", "es": "Álbum", "fr": "Album", "it": "Album", "nl": "Album", "pt-BR": "Álbum", "tr": "Albüm"},
+  "Song": {"ar": "أغنية", "de": "Titel", "es": "Canción", "fr": "Morceau", "it": "Brano", "nl": "Nummer", "pt-BR": "Música", "tr": "Şarkı"},
+  "Playlist": {"ar": "قائمة تشغيل", "de": "Playlist", "es": "Lista", "fr": "Playlist", "it": "Playlist", "nl": "Afspeellijst", "pt-BR": "Playlist", "tr": "Çalma listesi"},
+  "Book": {"ar": "كتاب", "de": "Buch", "es": "Libro", "fr": "Livre", "it": "Libro", "nl": "Boek", "pt-BR": "Livro", "tr": "Kitap"},
+  "Author": {"ar": "مؤلف", "de": "Autor:in", "es": "Autor", "fr": "Auteur", "it": "Autore", "nl": "Auteur", "pt-BR": "Autor", "tr": "Yazar"},
+  "Show": {"ar": "برنامج", "de": "Sendung", "es": "Programa", "fr": "Émission", "it": "Programma", "nl": "Programma", "pt-BR": "Programa", "tr": "Program"},
+  "Episode": {"ar": "حلقة", "de": "Folge", "es": "Episodio", "fr": "Épisode", "it": "Episodio", "nl": "Aflevering", "pt-BR": "Episódio", "tr": "Bölüm"}
+}

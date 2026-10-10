@@ -1,0 +1,800 @@
+import Foundation
+import os
+import Observation
+
+/// Owns the set of configured servers, their live connections and their
+/// capabilities.
+///
+/// The first of the focused `@Observable` stores that replace `AppEnvironment`.
+/// Descriptors persist as JSON in `UserDefaults` — there are at most a handful,
+/// they are not secret, and putting them in SwiftData would tangle connection
+/// setup with the media cache. Secrets go to the Keychain, keyed by server ID.
+@Observable
+@MainActor
+public final class ServerStore {
+
+    /// A configured server and what we currently know about it.
+    public struct Connection: Identifiable {
+        public let descriptor: ServerDescriptor
+        public var status: Status
+        public var capabilities: ServerCapabilities?
+        public var libraries: [RemoteLibrary]
+
+        public var id: UUID { descriptor.id }
+    }
+
+    public enum Status: Equatable {
+        case idle
+        case connecting
+        case connected(at: Date)
+        case failed(ServerError)
+
+        public var isConnected: Bool {
+            if case .connected = self { return true }
+            return false
+        }
+    }
+
+    public private(set) var connections: [Connection] = []
+
+    @ObservationIgnored private var servers: [UUID: any MediaServer] = [:]
+    @ObservationIgnored private let credentials: CredentialStoring
+
+    /// How a live server instance is built.
+    ///
+    /// Deliberately **internal**, not public — it exists so `@testable` code can
+    /// substitute a stub, and it must not become part of the app's API. Without
+    /// it `connectAll()` reaches straight for `NavidromeServer` and
+    /// `AudiobookshelfServer`, which means the one path every single launch goes
+    /// through — and the one that gates the car's first screen — cannot be
+    /// exercised without a network.
+    @ObservationIgnored
+    var serverFactory: @MainActor (ServerDescriptor, ServerCredential, @escaping @Sendable (ServerCredential) -> Void) -> any MediaServer = {
+        ServerStore.makeServer(descriptor: $0, credential: $1, credentialUpdated: $2)
+    }
+    @ObservationIgnored private let defaults: UserDefaults
+    /// Internal rather than private for one reader: `Showcase`, which seeds a
+    /// preferences suite of its own with two made-up servers in exactly the
+    /// shape this store reads.
+    @ObservationIgnored nonisolated static let descriptorsKey = "quietcast.servers.descriptors"
+
+    public init(credentials: CredentialStoring = KeychainCredentialStore(), defaults: UserDefaults = .standard) {
+        self.credentials = credentials
+        self.defaults = defaults
+        connections = loadDescriptors().map {
+            Connection(descriptor: $0, status: .idle, capabilities: nil, libraries: [])
+        }
+        discardOrphanedCredentials()
+        publishCertificatePins()
+    }
+
+    /// Called with a server's id when the listener removes it.
+    ///
+    /// `AppServices` uses it to delete the server's download resume data,
+    /// which is a signed request (`DownloadStore.discardResumeData`). A
+    /// closure stored on this store that captures the download manager, a
+    /// different object: no cycle.
+    @ObservationIgnored public var onServerRemoved: (@MainActor (UUID) -> Void)?
+
+    /// Hands the live servers to `SigningServers`, so a cover URL is signed by
+    /// the server it is on at the moment it is fetched, and by no other.
+    ///
+    /// Called wherever `servers` changes. A removed server must stop signing
+    /// at once: its credential has just been deleted from the Keychain, and
+    /// the instance holding it in memory is the last copy.
+    private func publishSigners() {
+        SigningServers.shared.update(Array(servers.values))
+    }
+
+    /// Hands the recorded pins to `PinnedHosts`, so cover-art fetches outside
+    /// `ServerHTTPClient` trust the same certificates the connections do.
+    ///
+    /// Called from `init` and from every path that changes the descriptor list,
+    /// rather than read on demand: the three artwork callers are in Core, on
+    /// other actors, and none of them should have to know this type exists.
+    private func publishCertificatePins() {
+        PinnedHosts.shared.update(PinnedHosts.pins(for: connections.map(\.descriptor)))
+    }
+
+    /// Deletes stored secrets for servers this store has no descriptor for.
+    ///
+    /// **Keychain items outlive the app.** Deleting QuietCast from a phone
+    /// leaves them behind, so a reinstall starts with an empty server list and
+    /// a keychain still holding every password the previous install ever saved
+    /// — for servers the user may have removed deliberately. `remove(id:)`
+    /// deletes the one it knows about, and cannot know about those.
+    ///
+    /// Run at construction, which is the one moment the descriptor list is
+    /// authoritative and complete. Deliberately quiet about failure: a keychain
+    /// that will not answer is not a reason to fail a launch, and the next
+    /// launch tries again.
+    private func discardOrphanedCredentials() {
+        guard let stored = try? credentials.storedServerIDs() else { return }
+        let known = Set(connections.map(\.descriptor.id))
+        let orphans = stored.subtracting(known)
+        guard !orphans.isEmpty else { return }
+
+        for id in orphans {
+            try? credentials.delete(for: id)
+        }
+        // Counted, never named: the id identifies a server the user configured.
+        ServerLog.library.info(
+            "Discarded \(orphans.count, privacy: .public) orphaned credential(s)"
+        )
+    }
+
+    // MARK: - Querying
+
+    public var hasAnyServer: Bool { !connections.isEmpty }
+
+    public func connection(kind: ServerKind) -> Connection? {
+        connections.first { $0.descriptor.kind == kind }
+    }
+
+    /// The connection that owns a media kind.
+    ///
+    /// Derived from `providedKinds` rather than written out as
+    /// `kind == .music ? .navidrome : .audiobookshelf`, which is what three
+    /// separate views were doing. That expression is a table of which server
+    /// serves what, copied three times, in the files least likely to be updated
+    /// when a third server appears — and it is the same "answer from the entry,
+    /// not from the tab" mistake that already made the favourite star silently
+    /// do nothing.
+    public func connection(providing kind: MediaKind) -> Connection? {
+        connections.first { $0.descriptor.kind.providedKinds.contains(kind) }
+    }
+
+    /// Whether the server behind a media kind stores favourites at all.
+    ///
+    /// `false` when nothing is connected or capabilities have not arrived: a
+    /// star that cannot be honoured must not be drawn.
+    public func supportsFavourites(for kind: MediaKind) -> Bool {
+        connection(providing: kind)?.capabilities?.supportsFavourites ?? false
+    }
+
+    /// Whether the server behind a media kind can create playlists and add or
+    /// remove tracks, with the change visible to every other client.
+    public func supportsPlaylistEditing(for kind: MediaKind) -> Bool {
+        connection(providing: kind)?.capabilities?.supportsPlaylistEditing ?? false
+    }
+
+    public func server(id: UUID) -> (any MediaServer)? { servers[id] }
+
+    /// Resolves any cover reference to a URL that can actually be fetched.
+    ///
+    /// Subsonic addresses cover art by its own opaque token, in a different
+    /// identifier space from entity ids, and the URL has to carry auth in its
+    /// query string — so a `.remote` reference cannot be turned into a URL by
+    /// anything that has no server in hand. Three screens had their own copy of
+    /// this switch and a fourth caller, the Now Playing presenter, had none at
+    /// all and simply gave up on `.remote`, which is what left a downloaded
+    /// track's lock screen blank.
+    public func artworkURL(for artwork: ArtworkRef, size: Int = 600) async -> URL? {
+        switch artwork {
+        case let .url(url), let .local(url):
+            return url
+        case .none:
+            return nil
+        case let .remote(id):
+            guard let server = server(id: id.serverID) else { return nil }
+            return try? await server.artworkURL(for: id, size: size)
+        }
+    }
+
+    /// The kinds that currently have a live server behind them.
+    ///
+    /// Views observe this rather than `connections.count`, which is set from
+    /// saved descriptors at launch and never changes as servers come online or
+    /// drop out — so keying on it meant a view attached once, before anything
+    /// had connected, and never again.
+    public var connectedKinds: Set<MediaKind> {
+        var kinds: Set<MediaKind> = []
+        for connection in connections where connection.status.isConnected {
+            kinds.formUnion(connection.descriptor.kind.providedKinds)
+        }
+        return kinds
+    }
+
+    /// Every kind the listener has a server *saved* for, connected or not.
+    ///
+    /// Known synchronously — `init` loads the descriptors from `UserDefaults` —
+    /// which is the point of it. `connectedKinds` cannot answer until the
+    /// network has, so anything that shapes a screen from it has to wait; the
+    /// car's tab bar in particular, which would otherwise appear empty, then
+    /// change shape under a driver once the servers replied.
+    ///
+    /// Use this to decide **what to offer**, and `connectedKinds` to decide what
+    /// can be fetched.
+    public var configuredKinds: Set<MediaKind> {
+        var kinds: Set<MediaKind> = []
+        for connection in connections {
+            kinds.formUnion(connection.descriptor.kind.providedKinds)
+        }
+        return kinds
+    }
+
+    /// Every descriptor id currently saved, connected or not.
+    ///
+    /// Read from `UserDefaults` in `init`, so it answers with no network — which
+    /// is the point: `DownloadStore.adoptOrphanedServerIdentities` uses it to
+    /// decide which manifests name a server that no longer exists, and that has
+    /// to work in a tunnel like everything else about downloads.
+    public var savedServerIDs: Set<UUID> {
+        Set(connections.map(\.descriptor.id))
+    }
+
+    /// The one server for each kind, where the kind has exactly one.
+    ///
+    /// Deliberately silent where it is ambiguous. Its only caller re-files
+    /// downloads onto the id it returns, and a guess there would attach a
+    /// listener's audio to the wrong library.
+    public var soleServerIDByKind: [MediaKind: UUID] {
+        var byKind: [MediaKind: UUID] = [:]
+        for kind in MediaKind.allCases {
+            let owners = connections
+                .map(\.descriptor)
+                .filter { $0.kind.providedKinds.contains(kind) }
+            if owners.count == 1 { byKind[kind] = owners[0].id }
+        }
+        return byKind
+    }
+
+    /// Live servers by the kind they serve, ready to hand to a store.
+    public var serversByKind: [MediaKind: any MediaServer] {
+        var byKind: [MediaKind: any MediaServer] = [:]
+        for kind in MediaKind.allCases {
+            byKind[kind] = server(providing: kind)
+        }
+        return byKind
+    }
+
+    /// The server that owns a given kind of media, if one is configured.
+    public func server(providing kind: MediaKind) -> (any MediaServer)? {
+        guard let descriptor = connections
+            .map(\.descriptor)
+            .first(where: { $0.kind.providedKinds.contains(kind) })
+        else { return nil }
+        return servers[descriptor.id]
+    }
+
+    // MARK: - Connecting
+
+    /// Validates a server the user is adding, without saving anything.
+    ///
+    /// Returns the descriptor and the libraries found, so the setup UI can show
+    /// what it is about to add before committing. Nothing is persisted until
+    /// `commit` is called — a failed attempt leaves no trace.
+    ///
+    /// Carries the **authenticated server instance** forward rather than just the
+    /// details used to build it. An earlier version rebuilt the server inside
+    /// `commit` and never called `authenticate` on the replacement, so the
+    /// instance the app went on to use held no session at all.
+    public struct PendingConnection {
+        public let descriptor: ServerDescriptor
+        public let libraries: [RemoteLibrary]
+        public let server: any MediaServer
+        /// Opened by `commit`. Until then the server's renewed credentials go
+        /// nowhere; after it, they go to the Keychain. See `test`.
+        var committed = CommitGate()
+    }
+
+    /// Whether a server built by `test` has been committed.
+    ///
+    /// `test` builds the server that `commit` keeps, and a server renews its
+    /// own token (Audiobookshelf rotates the refresh token every time it
+    /// does). It was handed `{ _ in }` for "credential updated", so a renewal
+    /// after committing was never saved: the Keychain kept the refresh token
+    /// the server had just retired, and the next launch could not sign in.
+    /// But nothing may be saved for a server that is only being tried either,
+    /// since a test that is never committed must leave no trace. So the
+    /// closure saves only once this is open.
+    final class CommitGate: @unchecked Sendable {
+        private let lock = NSLock()
+        private var open = false
+        func openGate() { lock.withLock { open = true } }
+        /// Shut again when the server is removed or replaced, so a renewal
+        /// finishing afterwards cannot put its Keychain item back (CR6).
+        func close() { lock.withLock { open = false } }
+        var isOpen: Bool { lock.withLock { open } }
+    }
+
+    /// The gate each live server's renewals are saved through.
+    @ObservationIgnored private var renewalGates: [UUID: CommitGate] = [:]
+
+    /// Saves a renewed credential, saying so when the Keychain will not.
+    ///
+    /// It was `try?`. Audiobookshelf rotates the refresh token at every
+    /// renewal, so a save that failed left the retired one stored, and the
+    /// next launch asked for the password with nothing anywhere to say why
+    /// (pre-submission hardening CR6).
+    nonisolated static func saveRenewal(
+        _ credential: ServerCredential,
+        for id: UUID,
+        kind: ServerKind,
+        in credentials: CredentialStoring,
+        through gate: CommitGate
+    ) {
+        guard gate.isOpen else { return }
+        do {
+            try credentials.save(credential, for: id)
+        } catch {
+            ServerLog.connection.error(
+                "Could not save a renewed \(kind.rawValue, privacy: .public) sign-in: \(LogSafe.describe(error), privacy: .public)"
+            )
+        }
+    }
+
+    /// The id already saved for this exact server, when there is one.
+    ///
+    /// **A `ServerDescriptor.id` is not a connection's identity, it is the
+    /// *library's*.** `MediaID` embeds it (`NavidromeServer.mediaID`,
+    /// `AudiobookshelfServer`), so it is the first field of the key every
+    /// download manifest, every locally-recorded position and every saved queue
+    /// is stored under. Minting a fresh `UUID()` here — which is what happened
+    /// on every sign-in, because `commit` replaces the descriptor of that kind
+    /// wholesale — therefore renamed every track on the server. The manifests
+    /// kept the old name, so the Downloads tab went on listing 4.6GB of audio
+    /// that nothing in Library, Home, Search or CarPlay could match any more,
+    /// and every downloaded album silently streamed. Nothing said so; the file
+    /// was right there.
+    ///
+    /// Signing in again is not a rare event for a self-hosted app. A rotated
+    /// password, an expired Audiobookshelf token, a keychain lost to a
+    /// `CODE_SIGNING_ALLOWED=NO` install — all of them end at this screen, and
+    /// all of them used to cost the listener every download on the device.
+    ///
+    /// Matched on what makes two connections the same library: the kind, the
+    /// normalised base URL and the account. A different URL or a different user
+    /// is a different library and takes a new id — see
+    /// `DownloadStore.adoptOrphanedServerIdentities`, which is how a listener
+    /// whose downloads were *already* orphaned gets them back.
+    private func existingIdentity(kind: ServerKind, baseURL: URL, username: String) -> UUID? {
+        connections
+            .map(\.descriptor)
+            .first { $0.kind == kind && $0.baseURL == baseURL && $0.username == username }?
+            .id
+    }
+
+    /// Validates a server with a password. The ordinary case, and the only one
+    /// Audiobookshelf has.
+    public func test(
+        kind: ServerKind,
+        baseURL: URL,
+        username: String,
+        password: String,
+        pinnedCertificateSHA256: String? = nil
+    ) async throws -> PendingConnection {
+        try await test(
+            kind: kind,
+            baseURL: baseURL,
+            username: username,
+            credential: .password(password),
+            pinnedCertificateSHA256: pinnedCertificateSHA256
+        )
+    }
+
+    /// Validates a server with whatever secret it was given.
+    ///
+    /// **The API-key path had every layer but this one.**
+    /// `ServerCredential.apiKey`, `SubsonicAuth.Mode.apiKey` and
+    /// `NavidromeServer.authMode` all handled it, and `fetchExtensions()`
+    /// actively discovers whether the server advertises `apiKeyAuthentication`
+    /// — but the only credential entry point in the app could produce nothing
+    /// but `.password`, so every listener was on the salted-MD5 scheme that
+    /// `SubsonicAuth`'s own doc comment calls "still a weak scheme, which is
+    /// exactly why API-key auth is preferred whenever the server offers it".
+    /// The preference was stated, implemented and unreachable.
+    ///
+    /// - Parameter username: required even for an API key, which does not use
+    ///   it to authenticate. It is what `existingIdentity` matches on, and that
+    ///   is what preserves the `ServerDescriptor.id` every download, position
+    ///   and saved queue on the device is filed under — so dropping it for
+    ///   key auth would mean switching a server from password to key silently
+    ///   orphaning the lot. That is §3.53, committed on purpose.
+    public func test(
+        kind: ServerKind,
+        baseURL: URL,
+        username: String,
+        credential: ServerCredential,
+        pinnedCertificateSHA256: String? = nil
+    ) async throws -> PendingConnection {
+        let normalised = Self.normalise(baseURL)
+        let descriptor = ServerDescriptor(
+            id: existingIdentity(kind: kind, baseURL: normalised, username: username) ?? UUID(),
+            kind: kind,
+            displayName: baseURL.host() ?? kind.displayName,
+            baseURL: normalised,
+            username: username,
+            pinnedCertificateSHA256: pinnedCertificateSHA256
+        )
+
+        ServerLog.connection.info(
+            "Testing \(kind.rawValue, privacy: .public) at \(descriptor.baseURL.absoluteString, privacy: .private(mask: .hash))"
+        )
+
+        // Through `serverFactory`, like `connect` — that property exists so the
+        // sign-in path can be exercised without a network, and this half of it
+        // was reaching past it to the concrete adapters. Which mattered: the
+        // identity this hands out is the key every download on the device is
+        // filed under, and there was no way to write a test that said so.
+        let gate = CommitGate()
+        let server = serverFactory(descriptor, credential, { [credentials] updated in
+            Self.saveRenewal(updated, for: descriptor.id, kind: kind, in: credentials, through: gate)
+        })
+        do {
+            try await server.authenticate()
+            let libraries = try await server.libraries()
+            ServerLog.connection.info(
+                "\(kind.rawValue, privacy: .public) authenticated, \(libraries.count) libraries"
+            )
+            return PendingConnection(descriptor: descriptor, libraries: libraries, server: server, committed: gate)
+        } catch {
+            ServerLog.connection.error(
+                "\(kind.rawValue, privacy: .public) test failed: \(LogSafe.describe(error), privacy: .public)"
+            )
+            throw error
+        }
+    }
+
+    /// Tests a server and keeps it, **unless the sign-in was cancelled while
+    /// it was being tested** (pre-submission hardening AR5).
+    ///
+    /// Cancel on the setup screen only closed the sheet. The test went on,
+    /// and a slow server that answered afterwards was committed: added to the
+    /// list, with its credential in the Keychain, after the listener had said
+    /// not to. Cancellation is checked between the two, where nothing has
+    /// been saved yet.
+    public func testAndCommit(
+        kind: ServerKind,
+        baseURL: URL,
+        username: String,
+        credential: ServerCredential,
+        pinnedCertificateSHA256: String? = nil
+    ) async throws -> PendingConnection {
+        let pending = try await test(
+            kind: kind,
+            baseURL: baseURL,
+            username: username,
+            credential: credential,
+            pinnedCertificateSHA256: pinnedCertificateSHA256
+        )
+        guard !Task.isCancelled else {
+            pending.committed.close()
+            throw ServerError.cancelled
+        }
+        try await commit(pending)
+        return pending
+    }
+
+    /// Persists a connection that `test` already validated, and keeps its live,
+    /// already-authenticated server instance.
+    public func commit(_ pending: PendingConnection) async throws {
+        let descriptor = pending.descriptor
+
+        // Ask the adapter what to store rather than assuming the password.
+        // Audiobookshelf hands back a bearer token here and the password is
+        // dropped, which is what the setup screen tells the user happens.
+        let credential = try await pending.server.persistableCredential
+        try credentials.save(credential, for: descriptor.id)
+        // From here a renewal is saved. After the save above, not before, so
+        // the order on the Keychain is the order the credentials were issued.
+        pending.committed.openGate()
+
+        var descriptors = connections.map(\.descriptor)
+        // Replace rather than duplicate when reconnecting the same kind.
+        descriptors.removeAll { $0.kind == descriptor.kind }
+        descriptors.append(descriptor)
+        saveDescriptors(descriptors)
+
+        // A server this replaces under a different identity (another address
+        // or account) goes with its descriptor. The old instance stayed in
+        // `servers`, holding its credential in memory and, now, able to sign;
+        // and its Keychain item waited for the next launch's orphan sweep.
+        let replaced = connections
+            .filter { $0.descriptor.kind == descriptor.kind && $0.id != descriptor.id }
+            .map(\.id)
+        for id in replaced {
+            servers.removeValue(forKey: id)
+            try? credentials.delete(for: id)
+            renewalGates.removeValue(forKey: id)?.close()
+            // Its transfers and resume data hold its sign-in too, and the
+            // re-filing pass would otherwise move them under the new server
+            // to be resumed against the old address (CR1).
+            onServerRemoved?(id)
+        }
+        servers[descriptor.id] = pending.server
+        renewalGates[descriptor.id] = pending.committed
+        publishSigners()
+
+        connections.removeAll { $0.descriptor.kind == descriptor.kind }
+        connections.append(
+            Connection(
+                descriptor: descriptor,
+                status: .connected(at: Date()),
+                capabilities: await pending.server.capabilities,
+                libraries: pending.libraries
+            )
+        )
+
+        ServerLog.connection.info(
+            "Saved \(descriptor.kind.rawValue, privacy: .public) as \(credential.redactedDescription, privacy: .public)"
+        )
+    }
+
+    /// Brings every saved server online. Called at launch.
+    ///
+    /// Failures are recorded per connection rather than thrown: one unreachable
+    /// server must not stop the other from working, and "Navidrome is offline"
+    /// is a state the UI should show, not an error that blocks the app.
+    /// Connects every saved server, **at the same time**.
+    ///
+    /// This was a `for` loop with an `await` in it, so two servers meant two
+    /// round trips end to end — and a server that is switched off does not
+    /// refuse, it times out, taking the *other* server's authentication down
+    /// with it for however long that takes. Everything downstream waits on this:
+    /// `bootstrap()` ends here, and on a CarPlay launch the car's first screen
+    /// was behind it.
+    ///
+    /// Safe to run concurrently: every child is `@MainActor`, so the writes to
+    /// `connections` are serialised and only the network waiting overlaps.
+    /// The indices captured up front are only good until the first `await`:
+    /// the listener can remove a server while it is connecting, which is why
+    /// `connect(at:)` finds its connection again by id afterwards (CC1).
+    public func connectAll() async {
+        let indices = Array(connections.indices)
+        guard indices.count > 1 else {
+            for index in indices { await connect(at: index) }
+            return
+        }
+        // Unstructured tasks rather than a task group: a group's child closure
+        // capturing `self` here is a pattern the region-based isolation checker
+        // rejects outright. `Task {}` inside a `@MainActor` method inherits that
+        // isolation, which is exactly what makes the writes below safe — only
+        // the waiting overlaps.
+        let running = indices.map { index in
+            Task { await self.connect(at: index) }
+        }
+        for task in running { await task.value }
+    }
+
+    /// Bumped each time the listener asks for everything to be fetched from
+    /// their servers again. Home and Library reload when it moves.
+    public private(set) var contentGeneration = 0
+
+    /// Forgets every cached page and asks again.
+    ///
+    /// **A change made on the server never reached the app.** Pull-to-refresh
+    /// reloaded only the one list on screen: every other list, and Home's
+    /// shelves, went on answering from `LibraryCache` for up to an hour, so a
+    /// book tidied up in Audiobookshelf stayed as it was on every screen the
+    /// listener had not pulled on (reported 2026-09-26). This drops the whole
+    /// cache, retries any server that is not connected, and bumps
+    /// `contentGeneration` so what is on screen reloads too.
+    ///
+    /// Downloads are left alone: they are the listener's, not a cache.
+    public func refreshContent(cache: LibraryCache = LibraryCache()) async {
+        await cache.removeAll()
+        let dropped = connections.filter { connection in
+            switch connection.status {
+            case .idle, .failed: true
+            case .connecting, .connected: false
+            }
+        }
+        for connection in dropped {
+            await reconnect(id: connection.id)
+        }
+        contentGeneration += 1
+    }
+
+    public func reconnect(id: UUID) async {
+        guard let index = connections.firstIndex(where: { $0.id == id }) else { return }
+        await connect(at: index)
+    }
+
+    private func connect(at index: Int) async {
+        let descriptor = connections[index].descriptor
+        let id = descriptor.id
+
+        guard let credential = try? credentials.credential(for: id) else {
+            connections[index].status = .failed(.notAuthenticated)
+            return
+        }
+
+        connections[index].status = .connecting
+
+        let gate = CommitGate()
+        gate.openGate()
+        renewalGates[id] = gate
+        let server = serverFactory(
+            descriptor,
+            credential,
+            { [credentials] updated in
+                Self.saveRenewal(updated, for: id, kind: descriptor.kind, in: credentials, through: gate)
+            }
+        )
+
+        // **By id after every `await`, never by the index** (pre-submission
+        // hardening CC1). Connecting can wait two minutes for an unreachable
+        // server, and the listener can remove it, or sign in elsewhere, in the
+        // meantime: the stale index then wrote past the end of the array (a
+        // trap) or onto the other server's row, and a success put a removed
+        // server back among the live ones.
+        do {
+            try await server.authenticate()
+            let libraries = try await server.libraries()
+            let capabilities = await server.capabilities
+            guard let current = connections.firstIndex(where: { $0.id == id }),
+                  connections[current].descriptor == descriptor,
+                  renewalGates[id] === gate
+            else { return }
+            servers[id] = server
+            publishSigners()
+            connections[current].status = .connected(at: Date())
+            connections[current].capabilities = capabilities
+            connections[current].libraries = libraries
+        } catch {
+            guard let current = connections.firstIndex(where: { $0.id == id }),
+                  renewalGates[id] === gate
+            else { return }
+            connections[current].status = .failed(
+                (error as? ServerError) ?? .network(detail: error.localizedDescription)
+            )
+        }
+    }
+
+    /// Reads the certificate a server is presenting, without trusting it.
+    ///
+    /// Called only after a connection failed with `.untrustedCertificate`, so the
+    /// setup screen can show the user the fingerprint they would be pinning
+    /// instead of offering a bare "trust anyway" switch. Nothing here changes
+    /// what the app trusts.
+    public func inspectCertificate(at baseURL: URL) async -> UntrustedCertificateInfo? {
+        await CertificateInspector().inspect(url: Self.normalise(baseURL))
+    }
+
+    public func remove(id: UUID) {
+        renewalGates.removeValue(forKey: id)?.close()
+        try? credentials.delete(for: id)
+        servers.removeValue(forKey: id)
+        publishSigners()
+        connections.removeAll { $0.id == id }
+        saveDescriptors(connections.map(\.descriptor))
+        // The download resume data, the one copy of the sign-in kept outside
+        // the Keychain: a resumable transfer's record is its signed request.
+        onServerRemoved?(id)
+
+        // **The call `LibraryCache.removeAll(forServer:)` was written for and
+        // never got.** Its own doc comment says "for when it is disconnected";
+        // nothing called it, from anywhere, so signing out left every cached
+        // page for that server on disk indefinitely — `LibraryCache` has no
+        // eviction of its own, only a staleness check that runs when something
+        // asks for a page.
+        //
+        // That is worse than clutter, because a `ServerDescriptor.id` is the
+        // *library's* identity and is deliberately preserved across a
+        // re-sign-in (§3.53). So pointing the same entry at a different server
+        // — a new Navidrome, a restored backup, someone else's library — reuses
+        // the id, and the browse pages of the old library were still filed
+        // under it. Nothing would have failed; the wrong albums would simply
+        // have been on screen until each page aged out.
+        //
+        // Unstructured because it is a directory sweep and nothing waits on it:
+        // the entry is already gone from `connections` above, so nothing can
+        // read those pages between here and the sweep finishing.
+        Task { await LibraryCache().removeAll(forServer: id) }
+    }
+
+    // MARK: - Construction
+
+    private static func makeServer(
+        descriptor: ServerDescriptor,
+        credential: ServerCredential,
+        credentialUpdated: @escaping @Sendable (ServerCredential) -> Void = { _ in }
+    ) -> any MediaServer {
+        switch descriptor.kind {
+        case .navidrome:
+            NavidromeServer(descriptor: descriptor, credential: credential)
+        case .audiobookshelf:
+            AudiobookshelfServer(
+                descriptor: descriptor,
+                credential: credential,
+                credentialUpdated: credentialUpdated
+            )
+        }
+    }
+
+    /// Strips a trailing slash and any path so URL building has one shape to
+    /// reason about. Users paste `https://music.example.com/` about as often as
+    /// they paste it clean.
+    public static func normalise(_ url: URL) -> URL {
+        var string = url.absoluteString
+        while string.hasSuffix("/") {
+            string.removeLast()
+        }
+        return URL(string: string) ?? url
+    }
+
+    /// Whether what was typed as an address has a credential in it:
+    /// `user:password@host`, or a token in its query.
+    ///
+    /// **Foundation sends `user:password@` as HTTP Basic, pre-emptively**
+    /// (measured 2026-10-03: the request went out with `Authorization: Basic`
+    /// and no challenge before it). So typing one "worked" for a server behind
+    /// a proxy with Basic auth, and put that password, in plain text, into the
+    /// saved address: `UserDefaults`, which is a plist in every backup, the
+    /// setup form when it was reopened, and every stream and cover URL the
+    /// address was the base of. The Keychain is the only place a password
+    /// goes, so the address is refused, and the setup screen says why.
+    public static func addressCarriesCredentials(_ input: String) -> Bool {
+        guard let url = schemedURL(input) else { return false }
+        return CredentialRedaction.carriesCredentials(url)
+    }
+
+    /// Parses what a user typed into a usable base URL.
+    ///
+    /// Bare hosts get `https://` rather than `http://`: defaulting to plaintext
+    /// would quietly downgrade anyone who has TLS set up correctly. An address
+    /// with a credential in it is refused: see `addressCarriesCredentials`.
+    public static func parseBaseURL(_ input: String) -> URL? {
+        guard let url = schemedURL(input), let host = url.host(), !host.isEmpty,
+              !CredentialRedaction.carriesCredentials(url),
+              // **An address is a scheme, a host, a port and a path, and
+              // nothing else** (pre-submission hardening TR3). Any scheme was
+              // taken (`ftp://`, `file://`), and a query or a fragment was
+              // kept: a query is copied onto every request, stream and cover
+              // URL made from the address, and saved in plain text with it, so
+              // `?api_key=…` under any name `CredentialRedaction` does not know
+              // went everywhere `user:password@` used to (K7).
+              let scheme = url.scheme?.lowercased(), scheme == "http" || scheme == "https",
+              url.query() == nil, url.fragment() == nil,
+              !ServerOrigin.hasDotSegments(url)
+        else { return nil }
+        return normalise(url)
+    }
+
+    private static func schemedURL(_ input: String) -> URL? {
+        let trimmed = input.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return nil }
+        return URL(string: trimmed.contains("://") ? trimmed : "https://\(trimmed)")
+    }
+
+    // MARK: - Persistence
+
+    /// The server list as saved, read without a store. For `PinnedHosts`,
+    /// which has to know the pins before any store exists (a background
+    /// relaunch), and so cannot wait for the main actor.
+    nonisolated static func savedDescriptors(in defaults: UserDefaults) -> [ServerDescriptor] {
+        guard let data = defaults.data(forKey: descriptorsKey) else { return [] }
+        return (try? JSONDecoder().decode([ServerDescriptor].self, from: data)) ?? []
+    }
+
+    private func loadDescriptors() -> [ServerDescriptor] {
+        let loaded = Self.savedDescriptors(in: defaults)
+
+        // **An address an older build saved with `user:password@` in it** keeps
+        // that password in plain text in a backed-up plist until something
+        // rewrites the list (§3.73). Taken out here, keeping the server's id:
+        // it is the key every download, position and saved queue is filed
+        // under (§3.53). Whoever relied on it for a proxy's Basic auth is asked
+        // to sign in again, which now says why such an address is refused.
+        let cleaned = loaded.map { descriptor -> ServerDescriptor in
+            guard CredentialRedaction.carriesCredentials(descriptor.baseURL) else { return descriptor }
+            var clean = descriptor
+            clean.baseURL = Self.normalise(CredentialRedaction.redacting(descriptor.baseURL))
+            return clean
+        }
+        if cleaned != loaded, let encoded = try? JSONEncoder().encode(cleaned) {
+            defaults.set(encoded, forKey: Self.descriptorsKey)
+            ServerLog.connection.info("Took a password out of a saved server address")
+        }
+        return cleaned
+    }
+
+    private func saveDescriptors(_ descriptors: [ServerDescriptor]) {
+        guard let data = try? JSONEncoder().encode(descriptors) else { return }
+        defaults.set(data, forKey: Self.descriptorsKey)
+        // Every path that adds, edits or removes a server ends here, which
+        // makes it the one place the pin registry cannot be forgotten.
+        publishCertificatePins()
+    }
+}

@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleDevelopmentRegion</key>
+	<string>en</string>
+	<key>CFBundleDisplayName</key>
+	<string>QuietCast</string>
+	<key>CFBundleExecutable</key>
+	<string>$(EXECUTABLE_NAME)</string>
+	<key>CFBundleIdentifier</key>
+	<string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
+	<key>CFBundleInfoDictionaryVersion</key>
+	<string>6.0</string>
+	<key>CFBundleName</key>
+	<string>$(PRODUCT_NAME)</string>
+	<key>CFBundlePackageType</key>
+	<string>$(PRODUCT_BUNDLE_PACKAGE_TYPE)</string>
+	<key>CFBundleShortVersionString</key>
+	<string>$(MARKETING_VERSION)</string>
+	<key>CFBundleVersion</key>
+	<string>$(CURRENT_PROJECT_VERSION)</string>
+	<key>LSRequiresIPhoneOS</key>
+	<true/>
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<!-- Permits http:// to .local names and to private IP ranges only.
+		     A self-hosted server on a home LAN often has no certificate at all.
+		     NSAllowsArbitraryLoads is deliberately NOT set: it would disable
+		     transport security for every host, including the public internet. -->
+		<key>NSAllowsLocalNetworking</key>
+		<true/>
+	</dict>
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>QuietCast needs local network access to reach your Navidrome and Audiobookshelf servers when they are on your home network.</string>
+	<key>UIApplicationSceneManifest</key>
+	<dict>
+		<!-- Required for CarPlay: the car's scene and the phone's window are two
+		     scenes alive at once. Left false, the CarPlay scene cannot be
+		     created while the app is on screen, which is exactly when someone
+		     plugs the phone in. -->
+		<key>UIApplicationSupportsMultipleScenes</key>
+		<true/>
+		<key>UISceneConfigurations</key>
+		<dict>
+			<key>CPTemplateApplicationSceneSessionRoleApplication</key>
+			<array>
+				<dict>
+					<key>UISceneConfigurationName</key>
+					<string>CarPlay</string>
+					<key>UISceneDelegateClassName</key>
+					<string>$(PRODUCT_MODULE_NAME).CarPlaySceneDelegate</string>
+				</dict>
+			</array>
+		</dict>
+	</dict>
+	<!-- HTTPS only, and the one plaintext exception above is NSAllowsLocalNetworking,
+	     which is not encryption the export rules care about. Declared here so
+	     every submission does not ask the question again. -->
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
+	<!-- `fetch` was removed on 2026-08-10 because it was declared with nothing
+	     behind it, and an unused background mode is a question at review with no
+	     answer. It is back on 2026-08-11 with the answer: `PodcastBackgroundRefresh`
+	     registers `BGTaskScheduler` for the identifier below and uses the wake to
+	     ask the listener's own server for new episodes.
+
+	     `audio` is what keeps playback alive with the screen off. -->
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>audio</string>
+		<string>fetch</string>
+	</array>
+	<!-- Must match `PodcastBackgroundRefresh.taskIdentifier` exactly. A mismatch
+	     is not a build error: it crashes on `BGTaskScheduler.register`, at
+	     launch, every launch. -->
+	<key>BGTaskSchedulerPermittedIdentifiers</key>
+	<array>
+		<string>uk.co.quietlyuseful.quietcast.podcastRefresh</string>
+	</array>
+	<!-- The static screen the system draws before any of our code runs.
+	     `UIColorName` was an empty string, which names no asset, so the launch
+	     background was whatever UIKit fell back to rather than a colour anyone
+	     chose — and on a dark-mode phone that is a pale flash in front of a
+	     near-black app. `LaunchBackground` carries the same two values as
+	     `QuietColours.background`, so the handoff to `SplashView` is invisible.
+
+	     Deliberately no `UIImageName`: that image is scaled to the full launch
+	     view, which would blow a square logo up to the screen's width. The mark
+	     is drawn by `SplashView` instead, at a size we control. -->
+	<key>UILaunchScreen</key>
+	<dict>
+		<key>UIColorName</key>
+		<string>LaunchBackground</string>
+	</dict>
+	<key>UISupportedInterfaceOrientations</key>
+	<array>
+		<string>UIInterfaceOrientationPortrait</string>
+	</array>
+</dict>
+</plist>

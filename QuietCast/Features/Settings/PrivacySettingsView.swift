@@ -1,0 +1,52 @@
+import SwiftUI
+import QuietCastCore
+
+/// What the app does with your data, stated accurately.
+///
+/// Every row here used to describe the RSS app: it claimed searches were "sent
+/// to the selected public directory provider", and that the device stored
+/// "subscriptions". Neither is true — there is no directory, no third party of
+/// any kind, and no subscriptions. A privacy screen that overstates what leaves
+/// the device is a strange thing to get wrong in the safe direction, but it
+/// contradicted the **Data Not Collected** nutrition label this app is entitled
+/// to tick, and a reviewer reading the two together would be right to ask.
+struct PrivacySettingsView: View {
+    let replayOnboarding: () -> Void
+
+    var body: some View {
+        List {
+            Section {
+                SettingsTextRow(
+                    title: "Where your data goes",
+                    detail: "Only to the servers you connect. QuietCast has no accounts, no analytics, no crash reporting and no third-party services of any kind."
+                )
+                SettingsTextRow(
+                    title: "Search",
+                    detail: "Searches are sent to your own Navidrome and Audiobookshelf servers and nowhere else. Recent searches are kept on this device, and you can clear them from the Search tab."
+                )
+                SettingsTextRow(
+                    title: "Sign-in details",
+                    detail: "Server addresses are stored on this device. Your password or sign-in token is stored in the device Keychain, available only after you have unlocked this iPhone, and is never copied off it."
+                )
+                SettingsTextRow(
+                    title: "What is written back",
+                    detail: "Where you are in a book or an episode goes back to the server it came from, with how long you listened, so another device can pick up where you left off. Starring something and finishing a track are sent too, if your server keeps favourites or play counts. Every request also says it comes from QuietCast, and which version."
+                )
+                SettingsTextRow(
+                    title: "Buying QuietCast Pro",
+                    detail: "The purchase is made with Apple, through the App Store. QuietCast never sees your payment details, has no account for you, and sends nothing about the purchase to anyone."
+                )
+                SettingsTextRow(
+                    title: "On this device",
+                    detail: "Downloads, the queue and your listening positions are stored locally. Downloads are excluded from your iCloud backup — the audio is already on a server you own."
+                )
+            }
+            Section {
+                Button(action: replayOnboarding) {
+                    Label("Replay onboarding", systemImage: "arrow.counterclockwise")
+                }
+            }
+        }
+        .quietSettingsScreen(title: "Privacy")
+    }
+}

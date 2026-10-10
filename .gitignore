@@ -1,0 +1,22 @@
+# Nothing built is ever committed here. .github/guard.py enforces this on
+# every push; these lines stop it reaching a commit in the first place.
+build/
+DerivedData/
+.build/
+.swiftpm/
+xcuserdata/
+*.xcuserstate
+*.ipa
+*.app
+*.appex
+*.xcarchive
+*.dSYM
+*.dSYM.zip
+*.zip
+*.p8
+*.p12
+*.cer
+*.mobileprovision
+*.provisionprofile
+.DS_Store
+Package.resolved

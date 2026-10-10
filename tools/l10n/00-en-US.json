@@ -1,0 +1,44 @@
+{
+  "Add to favourites": {
+    "en-US": "Add to favorites"
+  },
+  "Remove from favourites": {
+    "en-US": "Remove from favorites"
+  },
+  "Favourite": {
+    "en-US": "Favorite"
+  },
+  "Unfavourite": {
+    "en-US": "Unfavorite"
+  },
+  "QuietCast plays music from Navidrome, and audiobooks and podcasts from Audiobookshelf. You can connect either on its own.": {
+    "en-US": "QuietCast plays music from Navidrome, and audiobooks and podcasts from Audiobookshelf. You can connect either on its own."
+  },
+  "%@ presented a certificate iOS doesn't recognise. That's expected for a self-signed home server.": {
+    "en-US": "%@ presented a certificate iOS doesn't recognize. That's expected for a self-signed home server."
+  },
+  "Download over mobile data": {
+    "en-US": "Download over cellular data"
+  },
+  "Off by default. An audiobook can be several hundred megabytes, and downloads happen in the background where you would not see the usage until afterwards.": {
+    "en-US": "Off by default. An audiobook can be several hundred megabytes, and downloads happen in the background where you would not see the usage until afterward."
+  },
+  "Favourites": {
+    "en-US": "Favorites"
+  },
+  "Cancelled": {
+    "en-US": "Canceled"
+  },
+  "Cancelled.": {
+    "en-US": "Canceled."
+  },
+  "Wi-Fi and mobile data": {
+    "en-US": "Wi-Fi and cellular data"
+  },
+  "Because your place in a book is stored against the account, not the device. Audiobookshelf keeps positions on the server, so a second person listening under your login moves your position, marks your books finished and mixes their history into yours. Favourites and play counts are per-account too. Separate accounts keep all of it apart, and let you take one away later without changing your own password.": {
+    "en-US": "Because your place in a book is stored against the account, not the device. Audiobookshelf keeps positions on the server, so a second person listening under your login moves your position, marks your books finished and mixes their history into yours. Favorites and play counts are per-account too. Separate accounts keep all of it apart, and let you take one away later without changing your own password."
+  },
+  "The Lock Screen, Control Centre and the Dynamic Island all show a progress bar for whatever is playing, and dragging one moves your position — easy to catch by accident while reaching past it. Open the player and tap \"Jump back to…\" under the progress bar to undo it. The offer stays until you play something else, so it is still there if you notice later.": {
+    "en-US": "The Lock Screen, Control Center and the Dynamic Island all show a progress bar for whatever is playing, and dragging one moves your position — easy to catch by accident while reaching past it. Open the player and tap \"Jump back to…\" under the progress bar to undo it. The offer stays until you play something else, so it is still there if you notice later."
+  }
+}

@@ -1,0 +1,328 @@
+import SwiftUI
+import QuietCastCore
+
+/// Where the small print lives. One place, so the paywall and About cannot
+/// point at different pages, and `nil`-checked where they are used, because a
+/// shipping build has no force-unwrapped `URL(string:)` anywhere.
+///
+/// **All three were 404 until 2026-10-02**, when the pages were published;
+/// the sources are in `docs/website/`. The support page is the parent of the
+/// other two, so its address is `/quietcast/`: this said `/quietcast/support`,
+/// a page that has never existed, and was saved from being a dead link only
+/// by nothing using it.
+enum QuietLinks {
+    /// The same URL entered in App Store Connect's Privacy Policy field.
+    static let privacy = URL(string: "https://quietlyuseful.co.uk/quietcast/privacy")
+    static let terms = URL(string: "https://quietlyuseful.co.uk/quietcast/terms")
+    /// The same URL entered in App Store Connect's Support URL field.
+    static let support = URL(string: "https://quietlyuseful.co.uk/quietcast/")
+}
+
+extension ProFeature {
+    var title: LocalizedStringKey {
+        switch self {
+        case .downloads: "Download as much as you like"
+        case .automaticDownloads: "New episodes, already there"
+        case .carPlayLibrary: "Your whole library in the car"
+        }
+    }
+
+    var detail: LocalizedStringKey {
+        switch self {
+        case .downloads:
+            "Albums, playlists, books and episodes kept on this iPhone, for the train, the plane and anywhere with no signal."
+        case .automaticDownloads:
+            "Each new episode of your podcasts is fetched as it comes out, ready before you leave the house."
+        case .carPlayLibrary:
+            "Browse your music, books and podcasts from CarPlay. Carrying on with what you were playing is free."
+        }
+    }
+
+    var symbolName: String {
+        switch self {
+        case .downloads: "arrow.down.circle.fill"
+        case .automaticDownloads: "sparkles"
+        case .carPlayLibrary: "car.fill"
+        }
+    }
+}
+
+/// QuietCast Pro as a sheet: what a refused download, or the Downloads tab,
+/// raises.
+struct ProSheet: View {
+    @Environment(\.dismiss) private var dismiss
+    /// What the listener was reaching for, shown first.
+    var reason: ProFeature?
+
+    var body: some View {
+        NavigationStack {
+            ProContent(reason: reason, onUnlocked: { dismiss() })
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button {
+                            dismiss()
+                        } label: {
+                            Image(systemName: "xmark")
+                        }
+                        .accessibilityLabel("Close")
+                    }
+                }
+        }
+    }
+}
+
+/// The one thing QuietCast sells, said plainly.
+///
+/// Three benefits, one price, one button, and what stays free said as
+/// prominently as what does not. No countdown, no "most popular", no second
+/// tier: there is one product and it is bought once.
+struct ProContent: View {
+    @Environment(ProStore.self) private var pro
+    @Environment(\.openURL) private var openURL
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var reason: ProFeature?
+    /// Called once when ownership arrives while this is on screen, so a sheet
+    /// can put itself away. A pushed page passes nothing and simply changes to
+    /// its thank-you state.
+    var onUnlocked: (() -> Void)?
+
+    /// The purchase is pinned under the list while it is small enough to
+    /// leave the list room. At the accessibility sizes it is the end of the
+    /// page instead, at full size: pinned, it was capped, and the button's
+    /// own words stopped growing at about 165%, where Apple asks that buying,
+    /// as a common task, still works at 200%.
+    private var pinsPurchase: Bool { !typeSize.isAccessibilitySize }
+
+    var body: some View {
+        ScrollView {
+            VStack(spacing: QuietMetrics.Spacing.shelf) {
+                header
+                VStack(spacing: QuietMetrics.Spacing.row) {
+                    benefits
+                    familySharing
+                }
+                freeForGood
+                if !pinsPurchase {
+                    purchaseBar
+                }
+            }
+            .padding(.horizontal, QuietMetrics.screenInset)
+            .padding(.top, 8)
+            .padding(.bottom, 24)
+        }
+        .background(QuietColours.background.ignoresSafeArea())
+        .safeAreaInset(edge: .bottom) {
+            if pinsPurchase {
+                purchaseBar
+                    .padding(.horizontal, QuietMetrics.screenInset)
+                    .padding(.top, pro.isPro ? 18 : QuietMetrics.Spacing.row)
+                    .padding(.bottom, pro.isPro ? 18 : 8)
+                    .frame(maxWidth: .infinity)
+                    .background(.bar)
+            }
+        }
+        .onChange(of: pro.isPro) { _, isPro in
+            guard isPro else { return }
+            QuietHaptics.success.play()
+            onUnlocked?()
+        }
+        .onDisappear { pro.dismissError() }
+        // The price, if there was no connection to fetch it with at launch.
+        .task { await pro.loadProduct() }
+    }
+
+    // MARK: - Pieces
+
+    private var header: some View {
+        VStack(spacing: QuietMetrics.Spacing.row) {
+            Image("LaunchLogo")
+                .renderingMode(.template)
+                .resizable()
+                .scaledToFit()
+                .foregroundStyle(QuietColours.accent)
+                .frame(width: 68, height: 68)
+                .accessibilityHidden(true)
+
+            Text("QuietCast Pro")
+                .font(QuietTypography.largeTitle)
+                .foregroundStyle(QuietColours.textPrimary)
+                .multilineTextAlignment(.center)
+
+            Text(pro.isPro ? "Unlocked. Thank you for supporting QuietCast." : "Pay once. Yours for good. No subscription.")
+                .font(QuietTypography.body)
+                .foregroundStyle(QuietColours.textSecondary)
+                .multilineTextAlignment(.center)
+
+            if !pro.isPro, reason == .downloads, pro.freeDownloadsLeft == 0 {
+                Text("You have used your three free downloads. Streaming stays free.")
+                    .font(QuietTypography.itemSubtitle)
+                    .foregroundStyle(QuietColours.textSecondary)
+                    .multilineTextAlignment(.center)
+                    .padding(.top, 2)
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.top, 8)
+    }
+
+    /// The feature that brought the listener here leads the list.
+    private var orderedFeatures: [ProFeature] {
+        guard let reason else { return ProFeature.allCases }
+        return [reason] + ProFeature.allCases.filter { $0 != reason }
+    }
+
+    private var benefits: some View {
+        VStack(alignment: .leading, spacing: QuietMetrics.Spacing.section) {
+            ForEach(orderedFeatures) { feature in
+                HStack(alignment: .top, spacing: 14) {
+                    Image(systemName: feature.symbolName)
+                        .font(.title3)
+                        .foregroundStyle(QuietColours.accent)
+                        .frame(width: 30)
+                        .accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(feature.title)
+                            .font(QuietTypography.itemTitle)
+                            .foregroundStyle(QuietColours.textPrimary)
+                        Text(feature.detail)
+                            .font(QuietTypography.itemSubtitle)
+                            .foregroundStyle(QuietColours.textSecondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                .accessibilityElement(children: .combine)
+            }
+        }
+        .padding(QuietMetrics.Spacing.section)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .quietCard()
+    }
+
+    /// Said only when the App Store says it. Family Sharing is switched on
+    /// for the product in App Store Connect, and a line promising it here
+    /// while it is off there would be a claim about a purchase that is false.
+    @ViewBuilder
+    private var familySharing: some View {
+        if pro.product?.isFamilyShareable == true {
+            Label("One purchase covers your Family Sharing group", systemImage: "person.2.fill")
+                .font(QuietTypography.caption)
+                .foregroundStyle(QuietColours.textSecondary)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 4)
+        }
+    }
+
+    /// What nobody is being asked to pay for. On the paywall on purpose: the
+    /// first question a listener has at a price is "what do I lose if I
+    /// don't", and the honest answer here is nothing they have now.
+    private var freeForGood: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text("Free, for good")
+                .font(QuietTypography.itemTitle)
+                .foregroundStyle(QuietColours.textPrimary)
+            Text("Streaming everything on your servers, on your iPhone, the Lock Screen, AirPlay and Apple Watch. Your first three downloads. Carrying on in the car with whatever you were playing.")
+                .font(QuietTypography.itemSubtitle)
+                .foregroundStyle(QuietColours.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.horizontal, 4)
+        .accessibilityElement(children: .combine)
+    }
+
+    @ViewBuilder
+    private var purchaseBar: some View {
+        if pro.isPro {
+            Label("QuietCast Pro is unlocked", systemImage: "checkmark.seal.fill")
+                .font(QuietTypography.itemTitle)
+                .foregroundStyle(QuietColours.success)
+                .frame(maxWidth: .infinity)
+        } else {
+            VStack(spacing: QuietMetrics.Spacing.row) {
+                ProPurchaseStatus(state: pro.state, productUnavailable: pro.productUnavailable && pro.product == nil)
+                    .multilineTextAlignment(.center)
+
+                Button {
+                    Task { await pro.purchase() }
+                } label: {
+                    Group {
+                        if pro.state == .working {
+                            ProgressView()
+                        } else if let price = pro.product?.displayPrice {
+                            Text("Unlock Pro for \(price)")
+                        } else {
+                            Text("Unlock Pro")
+                        }
+                    }
+                    .font(QuietTypography.section)
+                    .frame(maxWidth: .infinity, minHeight: 50)
+                }
+                .buttonStyle(.glassProminent)
+                // Not until there is a price on it (AR10).
+                .disabled(!pro.canPurchase)
+
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: QuietMetrics.Spacing.section) { smallPrint }
+                    VStack(spacing: QuietMetrics.Spacing.tight) { smallPrint }
+                }
+                .font(QuietTypography.caption)
+                .foregroundStyle(QuietColours.textSecondary)
+                .buttonStyle(.plain)
+                // One line each while pinned, where height is the list's;
+                // free to wrap once the bar is part of the page.
+                .lineLimit(pinsPurchase ? 1 : nil)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var smallPrint: some View {
+        Button("Restore purchase") {
+            Task { await pro.restore() }
+        }
+        .frame(minHeight: QuietGlass.minimumHitTarget)
+        if let terms = QuietLinks.terms {
+            Button("Terms") { openURL(terms) }
+                .frame(minHeight: QuietGlass.minimumHitTarget)
+        }
+        if let privacy = QuietLinks.privacy {
+            Button("Privacy") { openURL(privacy) }
+                .frame(minHeight: QuietGlass.minimumHitTarget)
+        }
+    }
+}
+
+/// What the App Store said about the last attempt, where there is something
+/// to say. Its own view so the paywall and Settings cannot word it
+/// differently.
+struct ProPurchaseStatus: View {
+    let state: ProStore.PurchaseState
+    var productUnavailable = false
+
+    var body: some View {
+        switch state {
+        case .failed:
+            // Makes no claim about money. A purchase whose receipt did not
+            // verify lands here too, and "nothing was charged" would be a
+            // sentence about someone's bank account that this app cannot know.
+            message("That did not go through. Try again in a moment. If you have already paid, Restore purchase will find it.", isProblem: true)
+        case .pending:
+            message("Waiting for approval. Pro unlocks as soon as it is given.", isProblem: false)
+        case .nothingToRestore:
+            message("No earlier purchase was found for this Apple Account.", isProblem: false)
+        case .idle, .working:
+            if productUnavailable {
+                message("The App Store can't be reached at the moment.", isProblem: false)
+            }
+        }
+    }
+
+    private func message(_ text: LocalizedStringKey, isProblem: Bool) -> some View {
+        Text(text)
+            .font(QuietTypography.caption)
+            .foregroundStyle(isProblem ? QuietColours.destructive : QuietColours.textSecondary)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+}

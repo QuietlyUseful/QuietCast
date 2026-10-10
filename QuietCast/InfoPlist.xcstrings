@@ -1,0 +1,66 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "NSLocalNetworkUsageDescription": {
+      "comment": "The sentence iOS shows when it asks whether QuietCast may reach devices on the local network.",
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يحتاج QuietCast إلى الوصول إلى الشبكة المحلية للوصول إلى خوادم Navidrome وAudiobookshelf عندما تكون على شبكتك المنزلية."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "QuietCast benötigt Zugriff auf das lokale Netzwerk, um deine Navidrome- und Audiobookshelf-Server zu erreichen, wenn sie in deinem Heimnetz stehen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "QuietCast needs local network access to reach your Navidrome and Audiobookshelf servers when they are on your home network."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "QuietCast necesita acceso a la red local para conectar con tus servidores Navidrome y Audiobookshelf cuando están en tu red doméstica."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "QuietCast a besoin d’accéder au réseau local pour joindre vos serveurs Navidrome et Audiobookshelf lorsqu’ils se trouvent sur votre réseau domestique."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "QuietCast ha bisogno dell’accesso alla rete locale per raggiungere i tuoi server Navidrome e Audiobookshelf quando si trovano sulla rete di casa."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "QuietCast heeft toegang tot het lokale netwerk nodig om je Navidrome- en Audiobookshelf-servers te bereiken wanneer die op je thuisnetwerk staan."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O QuietCast precisa de acesso à rede local para alcançar seus servidores Navidrome e Audiobookshelf quando eles estão na sua rede doméstica."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "QuietCast, ev ağınızdaki Navidrome ve Audiobookshelf sunucularınıza ulaşmak için yerel ağ erişimine ihtiyaç duyar."
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

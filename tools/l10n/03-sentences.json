@@ -1,0 +1,426 @@
+{
+  "%@ has nothing in it.": {
+    "ar": "لا يحتوي %@ على أي شيء.",
+    "de": "%@ enthält nichts.",
+    "es": "%@ no tiene nada.",
+    "fr": "%@ ne contient rien.",
+    "it": "%@ non contiene nulla.",
+    "nl": "%@ bevat niets.",
+    "pt-BR": "%@ não tem nada.",
+    "tr": "%@ içinde hiçbir şey yok."
+  },
+  "%@ isn't connected": {
+    "ar": "%@ غير متصل",
+    "de": "%@ ist nicht verbunden",
+    "es": "%@ no está conectado",
+    "fr": "%@ n’est pas connecté",
+    "it": "%@ non è connesso",
+    "nl": "%@ is niet verbonden",
+    "pt-BR": "%@ não está conectado",
+    "tr": "%@ bağlı değil"
+  },
+  "%@ left": {
+    "ar": "بقي %@",
+    "de": "Noch %@",
+    "es": "Quedan %@",
+    "fr": "%@ restant",
+    "it": "%@ rimanenti",
+    "nl": "Nog %@",
+    "pt-BR": "Faltam %@",
+    "tr": "%@ kaldı"
+  },
+  "%@ speed": {
+    "ar": "سرعة %@",
+    "de": "Tempo %@",
+    "es": "Velocidad %@",
+    "fr": "Vitesse %@",
+    "it": "Velocità %@",
+    "nl": "Snelheid %@",
+    "pt-BR": "Velocidade %@",
+    "tr": "%@ hız"
+  },
+  "%lld percent through, %@ remaining": {
+    "ar": "%lld بالمئة، وتبقى %@",
+    "de": "%lld Prozent gehört, noch %@",
+    "es": "%lld por ciento, quedan %@",
+    "fr": "%lld pour cent, %@ restant",
+    "it": "%lld per cento, %@ rimanenti",
+    "nl": "%lld procent, nog %@",
+    "pt-BR": "%lld por cento, faltam %@",
+    "tr": "yüzde %lld, %@ kaldı"
+  },
+  "%lld%% through": {
+    "ar": "%lld%% مكتمل",
+    "de": "%lld%% gehört",
+    "es": "%lld%% completado",
+    "fr": "%lld%% écouté",
+    "it": "%lld%% ascoltato",
+    "nl": "%lld%% beluisterd",
+    "pt-BR": "%lld%% concluído",
+    "tr": "%lld%% tamamlandı"
+  },
+  "Add %@ to": {
+    "ar": "إضافة %@ إلى",
+    "de": "%@ hinzufügen zu",
+    "es": "Añadir %@ a",
+    "fr": "Ajouter %@ à",
+    "it": "Aggiungi %@ a",
+    "nl": "%@ toevoegen aan",
+    "pt-BR": "Adicionar %@ a",
+    "tr": "%@ şuraya eklensin"
+  },
+  "Filter %@": {
+    "ar": "تصفية %@",
+    "de": "%@ filtern",
+    "es": "Filtrar %@",
+    "fr": "Filtrer %@",
+    "it": "Filtra %@",
+    "nl": "%@ filteren",
+    "pt-BR": "Filtrar %@",
+    "tr": "%@ süz"
+  },
+  "Hide %@": {
+    "ar": "إخفاء %@",
+    "de": "%@ ausblenden",
+    "es": "Ocultar %@",
+    "fr": "Masquer %@",
+    "it": "Nascondi %@",
+    "nl": "%@ verbergen",
+    "pt-BR": "Ocultar %@",
+    "tr": "%@ gizle"
+  },
+  "Show %@": {
+    "ar": "إظهار %@",
+    "de": "%@ einblenden",
+    "es": "Mostrar %@",
+    "fr": "Afficher %@",
+    "it": "Mostra %@",
+    "nl": "%@ tonen",
+    "pt-BR": "Mostrar %@",
+    "tr": "%@ göster"
+  },
+  "See all %@": {
+    "ar": "عرض كل %@",
+    "de": "Alle %@ ansehen",
+    "es": "Ver todo: %@",
+    "fr": "Tout voir : %@",
+    "it": "Mostra tutto: %@",
+    "nl": "Alle %@ tonen",
+    "pt-BR": "Ver tudo: %@",
+    "tr": "Tümünü gör: %@"
+  },
+  "View as %@": {
+    "ar": "عرض كـ %@",
+    "de": "Als %@ anzeigen",
+    "es": "Ver como %@",
+    "fr": "Afficher en %@",
+    "it": "Visualizza come %@",
+    "nl": "Weergeven als %@",
+    "pt-BR": "Ver como %@",
+    "tr": "%@ olarak görüntüle"
+  },
+  "More actions for %@": {
+    "ar": "المزيد من الإجراءات لـ %@",
+    "de": "Weitere Aktionen für %@",
+    "es": "Más acciones para %@",
+    "fr": "Autres actions pour %@",
+    "it": "Altre azioni per %@",
+    "nl": "Meer acties voor %@",
+    "pt-BR": "Mais ações para %@",
+    "tr": "%@ için diğer eylemler"
+  },
+  "Jump back to %@": {
+    "ar": "الرجوع إلى %@",
+    "de": "Zurück zu %@",
+    "es": "Volver a %@",
+    "fr": "Revenir à %@",
+    "it": "Torna a %@",
+    "nl": "Terug naar %@",
+    "pt-BR": "Voltar para %@",
+    "tr": "%@ konumuna dön"
+  },
+  "Position, %@": {
+    "ar": "الموضع، %@",
+    "de": "Position, %@",
+    "es": "Posición, %@",
+    "fr": "Position, %@",
+    "it": "Posizione, %@",
+    "nl": "Positie, %@",
+    "pt-BR": "Posição, %@",
+    "tr": "Konum, %@"
+  },
+  "QuietCast, %@": {
+    "ar": "QuietCast، %@",
+    "de": "QuietCast, %@",
+    "es": "QuietCast, %@",
+    "fr": "QuietCast, %@",
+    "it": "QuietCast, %@",
+    "nl": "QuietCast, %@",
+    "pt-BR": "QuietCast, %@",
+    "tr": "QuietCast, %@"
+  },
+  "Free %@": {
+    "ar": "تحرير %@",
+    "de": "%@ freigeben",
+    "es": "Liberar %@",
+    "fr": "Libérer %@",
+    "it": "Libera %@",
+    "nl": "%@ vrijmaken",
+    "pt-BR": "Liberar %@",
+    "tr": "%@ boşalt"
+  },
+  "Streaming from %@": {
+    "ar": "بث من %@",
+    "de": "Stream von %@",
+    "es": "Transmitiendo desde %@",
+    "fr": "Diffusion depuis %@",
+    "it": "In streaming da %@",
+    "nl": "Streamt vanaf %@",
+    "pt-BR": "Transmitindo de %@",
+    "tr": "%@ üzerinden akış"
+  },
+  "Try the %@ demo": {
+    "ar": "جرّب النسخة التجريبية من %@",
+    "de": "%@-Demo ausprobieren",
+    "es": "Probar la demo de %@",
+    "fr": "Essayer la démo %@",
+    "it": "Prova la demo di %@",
+    "nl": "Probeer de %@-demo",
+    "pt-BR": "Testar a demonstração do %@",
+    "tr": "%@ demosunu deneyin"
+  },
+  "Skip back: %llds": {
+    "ar": "تخطٍ للخلف: %lld ث",
+    "de": "Zurück: %lld s",
+    "es": "Retroceder: %lld s",
+    "fr": "Reculer : %lld s",
+    "it": "Indietro: %lld s",
+    "nl": "Terug: %lld s",
+    "pt-BR": "Voltar: %lld s",
+    "tr": "Geri: %lld sn"
+  },
+  "Skip forward: %llds": {
+    "ar": "تخطٍ للأمام: %lld ث",
+    "de": "Vor: %lld s",
+    "es": "Avanzar: %lld s",
+    "fr": "Avancer : %lld s",
+    "it": "Avanti: %lld s",
+    "nl": "Vooruit: %lld s",
+    "pt-BR": "Avançar: %lld s",
+    "tr": "İleri: %lld sn"
+  },
+  "Search needs at least %lld characters.": {
+    "ar": "يتطلب البحث %lld أحرف على الأقل.",
+    "de": "Die Suche braucht mindestens %lld Zeichen.",
+    "es": "La búsqueda necesita al menos %lld caracteres.",
+    "fr": "La recherche demande au moins %lld caractères.",
+    "it": "La ricerca richiede almeno %lld caratteri.",
+    "nl": "Zoeken vraagt minstens %lld tekens.",
+    "pt-BR": "A busca precisa de pelo menos %lld caracteres.",
+    "tr": "Arama en az %lld karakter gerektirir."
+  },
+  "Onboarding page %lld of %lld": {
+    "ar": "صفحة المقدمة %lld من %lld",
+    "de": "Einführungsseite %lld von %lld",
+    "es": "Página %lld de %lld de la introducción",
+    "fr": "Page d’introduction %lld sur %lld",
+    "it": "Pagina %lld di %lld dell’introduzione",
+    "nl": "Introductiepagina %lld van %lld",
+    "pt-BR": "Página %lld de %lld da introdução",
+    "tr": "Tanıtım sayfası %lld / %lld"
+  },
+  "%lld bookmarks": {
+    "ar": {
+      "zero": "لا توجد إشارات مرجعية",
+      "one": "إشارة مرجعية واحدة",
+      "two": "إشارتان مرجعيتان",
+      "few": "%lld إشارات مرجعية",
+      "many": "%lld إشارة مرجعية",
+      "other": "%lld إشارة مرجعية"
+    },
+    "de": {
+      "one": "%lld Lesezeichen",
+      "other": "%lld Lesezeichen"
+    },
+    "es": {
+      "one": "%lld marcador",
+      "other": "%lld marcadores"
+    },
+    "fr": {
+      "one": "%lld signet",
+      "other": "%lld signets"
+    },
+    "it": {
+      "one": "%lld segnalibro",
+      "other": "%lld segnalibri"
+    },
+    "nl": {
+      "one": "%lld bladwijzer",
+      "other": "%lld bladwijzers"
+    },
+    "pt-BR": {
+      "one": "%lld marcador",
+      "other": "%lld marcadores"
+    },
+    "tr": {
+      "one": "%lld yer imi",
+      "other": "%lld yer imi"
+    },
+    "en": {
+      "one": "%lld bookmark",
+      "other": "%lld bookmarks"
+    }
+  },
+  "Remove %lld downloads?": {
+    "ar": {
+      "zero": "إزالة التنزيلات؟",
+      "one": "إزالة تنزيل واحد؟",
+      "two": "إزالة تنزيلين؟",
+      "few": "إزالة %lld تنزيلات؟",
+      "many": "إزالة %lld تنزيلًا؟",
+      "other": "إزالة %lld تنزيل؟"
+    },
+    "de": {
+      "one": "%lld Download entfernen?",
+      "other": "%lld Downloads entfernen?"
+    },
+    "es": {
+      "one": "¿Quitar %lld descarga?",
+      "other": "¿Quitar %lld descargas?"
+    },
+    "fr": {
+      "one": "Supprimer %lld téléchargement ?",
+      "other": "Supprimer %lld téléchargements ?"
+    },
+    "it": {
+      "one": "Rimuovere %lld download?",
+      "other": "Rimuovere %lld download?"
+    },
+    "nl": {
+      "one": "%lld download verwijderen?",
+      "other": "%lld downloads verwijderen?"
+    },
+    "pt-BR": {
+      "one": "Remover %lld download?",
+      "other": "Remover %lld downloads?"
+    },
+    "tr": {
+      "one": "%lld indirilen kaldırılsın mı?",
+      "other": "%lld indirilen kaldırılsın mı?"
+    },
+    "en": {
+      "one": "Remove %lld download?",
+      "other": "Remove %lld downloads?"
+    }
+  },
+  "Remove this download?": {
+    "ar": "إزالة هذا التنزيل؟",
+    "de": "Diesen Download entfernen?",
+    "es": "¿Quitar esta descarga?",
+    "fr": "Supprimer ce téléchargement ?",
+    "it": "Rimuovere questo download?",
+    "nl": "Deze download verwijderen?",
+    "pt-BR": "Remover este download?",
+    "tr": "Bu indirilen kaldırılsın mı?"
+  },
+  "Remove all downloads?": {
+    "ar": "إزالة كل التنزيلات؟",
+    "de": "Alle Downloads entfernen?",
+    "es": "¿Quitar todas las descargas?",
+    "fr": "Supprimer tous les téléchargements ?",
+    "it": "Rimuovere tutti i download?",
+    "nl": "Alle downloads verwijderen?",
+    "pt-BR": "Remover todos os downloads?",
+    "tr": "Tüm indirilenler kaldırılsın mı?"
+  },
+  "Remove this server?": {
+    "ar": "إزالة هذا الخادم؟",
+    "de": "Diesen Server entfernen?",
+    "es": "¿Quitar este servidor?",
+    "fr": "Supprimer ce serveur ?",
+    "it": "Rimuovere questo server?",
+    "nl": "Deze server verwijderen?",
+    "pt-BR": "Remover este servidor?",
+    "tr": "Bu sunucu kaldırılsın mı?"
+  },
+  "Delete unidentifiable files?": {
+    "ar": "حذف الملفات غير المعروفة؟",
+    "de": "Nicht zuordenbare Dateien löschen?",
+    "es": "¿Eliminar los archivos no identificables?",
+    "fr": "Supprimer les fichiers non identifiables ?",
+    "it": "Eliminare i file non identificabili?",
+    "nl": "Niet-herleidbare bestanden verwijderen?",
+    "pt-BR": "Excluir os arquivos não identificáveis?",
+    "tr": "Tanımlanamayan dosyalar silinsin mi?"
+  },
+  "Couldn't load playlists": {
+    "ar": "تعذر تحميل قوائم التشغيل",
+    "de": "Playlists konnten nicht geladen werden",
+    "es": "No se han podido cargar las listas",
+    "fr": "Impossible de charger les listes",
+    "it": "Impossibile caricare le playlist",
+    "nl": "Kon afspeellijsten niet laden",
+    "pt-BR": "Não foi possível carregar as playlists",
+    "tr": "Çalma listeleri yüklenemedi"
+  },
+  "Couldn't load your library": {
+    "ar": "تعذر تحميل مكتبتك",
+    "de": "Deine Mediathek konnte nicht geladen werden",
+    "es": "No se ha podido cargar tu biblioteca",
+    "fr": "Impossible de charger votre bibliothèque",
+    "it": "Impossibile caricare la tua libreria",
+    "nl": "Kon je bibliotheek niet laden",
+    "pt-BR": "Não foi possível carregar sua biblioteca",
+    "tr": "Kitaplığınız yüklenemedi"
+  },
+  "Couldn't open this": {
+    "ar": "تعذر فتح هذا",
+    "de": "Konnte nicht geöffnet werden",
+    "es": "No se ha podido abrir",
+    "fr": "Impossible d’ouvrir",
+    "it": "Impossibile aprire",
+    "nl": "Kon dit niet openen",
+    "pt-BR": "Não foi possível abrir",
+    "tr": "Bu açılamadı"
+  },
+  "Can't reach your server": {
+    "ar": "تعذر الوصول إلى الخادم",
+    "de": "Server nicht erreichbar",
+    "es": "No se puede conectar con tu servidor",
+    "fr": "Serveur injoignable",
+    "it": "Server non raggiungibile",
+    "nl": "Kan je server niet bereiken",
+    "pt-BR": "Não é possível acessar seu servidor",
+    "tr": "Sunucunuza ulaşılamıyor"
+  },
+  "Nothing else can be reached right now.": {
+    "ar": "لا يمكن الوصول إلى أي شيء آخر الآن.",
+    "de": "Momentan ist nichts anderes erreichbar.",
+    "es": "Ahora mismo no se puede acceder a nada más.",
+    "fr": "Rien d’autre n’est joignable pour l’instant.",
+    "it": "Al momento non è raggiungibile nient’altro.",
+    "nl": "Er is nu niets anders bereikbaar.",
+    "pt-BR": "Nada mais pode ser acessado agora.",
+    "tr": "Şu anda başka hiçbir şeye ulaşılamıyor."
+  },
+  "Your library will come back once it answers again.": {
+    "ar": "ستعود مكتبتك بمجرد استجابة الخادم مرة أخرى.",
+    "de": "Deine Mediathek ist wieder da, sobald der Server antwortet.",
+    "es": "Tu biblioteca volverá en cuanto el servidor responda.",
+    "fr": "Votre bibliothèque reviendra dès que le serveur répondra.",
+    "it": "La tua libreria tornerà appena il server risponde.",
+    "nl": "Je bibliotheek komt terug zodra de server weer antwoordt.",
+    "pt-BR": "Sua biblioteca volta assim que o servidor responder.",
+    "tr": "Sunucu yeniden yanıt verdiğinde kitaplığınız geri gelecek."
+  },
+  "Search will come back once it answers again.": {
+    "ar": "سيعود البحث بمجرد استجابة الخادم مرة أخرى.",
+    "de": "Die Suche ist wieder da, sobald der Server antwortet.",
+    "es": "La búsqueda volverá en cuanto el servidor responda.",
+    "fr": "La recherche reviendra dès que le serveur répondra.",
+    "it": "La ricerca tornerà appena il server risponde.",
+    "nl": "Zoeken komt terug zodra de server weer antwoordt.",
+    "pt-BR": "A busca volta assim que o servidor responder.",
+    "tr": "Sunucu yeniden yanıt verdiğinde arama geri gelecek."
+  }
+}

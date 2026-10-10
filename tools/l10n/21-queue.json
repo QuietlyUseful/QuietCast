@@ -1,0 +1,52 @@
+{
+  "Reorder": {
+    "ar": "إعادة الترتيب",
+    "de": "Neu anordnen",
+    "es": "Reordenar",
+    "fr": "Réorganiser",
+    "it": "Riordina",
+    "nl": "Herschikken",
+    "pt-BR": "Reordenar",
+    "tr": "Yeniden sırala"
+  },
+  "Finish": {
+    "ar": "إنهاء",
+    "de": "Fertig",
+    "es": "Terminar",
+    "fr": "Terminer",
+    "it": "Fine",
+    "nl": "Klaar",
+    "pt-BR": "Concluir",
+    "tr": "Bitir"
+  },
+  "Remove from queue": {
+    "ar": "إزالة من قائمة الانتظار",
+    "de": "Aus der Warteschlange entfernen",
+    "es": "Quitar de la cola",
+    "fr": "Retirer de la file d’attente",
+    "it": "Rimuovi dalla coda",
+    "nl": "Verwijderen uit wachtrij",
+    "pt-BR": "Remover da fila",
+    "tr": "Sıradan kaldır"
+  },
+  "Drag the handles to reorder.": {
+    "ar": "اسحب المقابض لإعادة الترتيب.",
+    "de": "Ziehe an den Griffen, um die Reihenfolge zu ändern.",
+    "es": "Arrastra los controles para reordenar.",
+    "fr": "Faites glisser les poignées pour réorganiser.",
+    "it": "Trascina le maniglie per riordinare.",
+    "nl": "Sleep aan de grepen om te herschikken.",
+    "pt-BR": "Arraste as alças para reordenar.",
+    "tr": "Yeniden sıralamak için tutamaçları sürükle."
+  },
+  "Swipe left to remove. Tap Reorder to change the order.": {
+    "ar": "اسحب لليسار للإزالة. اضغط على إعادة الترتيب لتغيير الترتيب.",
+    "de": "Zum Entfernen nach links wischen. Tippe auf „Neu anordnen“, um die Reihenfolge zu ändern.",
+    "es": "Desliza a la izquierda para quitar. Toca Reordenar para cambiar el orden.",
+    "fr": "Balayez vers la gauche pour retirer. Touchez Réorganiser pour changer l’ordre.",
+    "it": "Scorri a sinistra per rimuovere. Tocca Riordina per cambiare l’ordine.",
+    "nl": "Veeg naar links om te verwijderen. Tik op Herschikken om de volgorde te wijzigen.",
+    "pt-BR": "Deslize para a esquerda para remover. Toque em Reordenar para mudar a ordem.",
+    "tr": "Kaldırmak için sola kaydır. Sırayı değiştirmek için Yeniden sırala’ya dokun."
+  }
+}

@@ -1,0 +1,50 @@
+{
+  "appPolicies" : {
+    "eula" : "",
+    "policies" : [
+      {
+        "locale" : "en_GB",
+        "policyText" : "",
+        "policyURL" : ""
+      }
+    ]
+  },
+  "identifier" : "0C1E7CA5",
+  "nonRenewingSubscriptions" : [
+
+  ],
+  "products" : [
+    {
+      "displayPrice" : "9.99",
+      "familyShareable" : true,
+      "internalID" : "6774639679",
+      "localizations" : [
+        {
+          "description" : "Unlimited & auto downloads, CarPlay browsing",
+          "displayName" : "QuietCast Pro",
+          "locale" : "en_GB"
+        }
+      ],
+      "productID" : "uk.co.quietlyuseful.quietcast.pro",
+      "referenceName" : "QuietCast Pro",
+      "type" : "NonConsumable"
+    }
+  ],
+  "settings" : {
+    "_applicationInternalID" : "6774639678",
+    "_developerTeamID" : "T5K2VTTENX",
+    "_failTransactionsEnabled" : false,
+    "_locale" : "en_GB",
+    "_storefront" : "GBR",
+    "_storeKitErrors" : [
+
+    ]
+  },
+  "subscriptionGroups" : [
+
+  ],
+  "version" : {
+    "major" : 4,
+    "minor" : 0
+  }
+}

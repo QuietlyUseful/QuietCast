@@ -1,0 +1,32 @@
+{
+  "Chapter %lld": {
+    "ar": "الفصل %lld",
+    "de": "Kapitel %lld",
+    "es": "Capítulo %lld",
+    "fr": "Chapitre %lld",
+    "it": "Capitolo %lld",
+    "nl": "Hoofdstuk %lld",
+    "pt-BR": "Capítulo %lld",
+    "tr": "Bölüm %lld"
+  },
+  "The server redirected to a different address, which QuietCast doesn't follow. Check the server's address and its proxy settings.": {
+    "ar": "أعاد الخادم التوجيه إلى عنوان مختلف، ولا يتبعه QuietCast. تحقّق من عنوان الخادم وإعدادات الوكيل.",
+    "de": "Der Server hat an eine andere Adresse weitergeleitet, der QuietCast nicht folgt. Prüfe die Adresse des Servers und seine Proxy-Einstellungen.",
+    "es": "El servidor redirigió a otra dirección, y QuietCast no la sigue. Revisa la dirección del servidor y su configuración de proxy.",
+    "fr": "Le serveur a redirigé vers une autre adresse, que QuietCast ne suit pas. Vérifiez l’adresse du serveur et ses réglages de proxy.",
+    "it": "Il server ha reindirizzato a un altro indirizzo, che QuietCast non segue. Controlla l’indirizzo del server e le impostazioni del proxy.",
+    "nl": "De server stuurde door naar een ander adres, dat QuietCast niet volgt. Controleer het adres van de server en de proxyinstellingen.",
+    "pt-BR": "O servidor redirecionou para outro endereço, que o QuietCast não segue. Verifique o endereço do servidor e as configurações de proxy.",
+    "tr": "Sunucu farklı bir adrese yönlendirdi ve QuietCast bunu izlemiyor. Sunucunun adresini ve proxy ayarlarını kontrol edin."
+  },
+  "The server sent far more than expected, so QuietCast stopped reading.": {
+    "ar": "أرسل الخادم أكثر بكثير من المتوقع، لذا توقّف QuietCast عن القراءة.",
+    "de": "Der Server hat weit mehr gesendet als erwartet, daher hat QuietCast aufgehört zu lesen.",
+    "es": "El servidor envió mucho más de lo esperado, así que QuietCast dejó de leer.",
+    "fr": "Le serveur a envoyé bien plus que prévu, QuietCast a donc arrêté la lecture.",
+    "it": "Il server ha inviato molto più del previsto, quindi QuietCast ha smesso di leggere.",
+    "nl": "De server stuurde veel meer dan verwacht, dus QuietCast is gestopt met lezen.",
+    "pt-BR": "O servidor enviou muito mais do que o esperado, então o QuietCast parou de ler.",
+    "tr": "Sunucu beklenenden çok daha fazlasını gönderdi, bu yüzden QuietCast okumayı durdurdu."
+  }
+}

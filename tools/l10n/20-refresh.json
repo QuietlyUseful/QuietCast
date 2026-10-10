@@ -1,0 +1,42 @@
+{
+  "Refresh libraries": {
+    "ar": "تحديث المكتبات",
+    "de": "Mediatheken aktualisieren",
+    "es": "Actualizar bibliotecas",
+    "fr": "Actualiser les bibliothèques",
+    "it": "Aggiorna librerie",
+    "nl": "Bibliotheken vernieuwen",
+    "pt-BR": "Atualizar bibliotecas",
+    "tr": "Kitaplıkları yenile"
+  },
+  "Fetch everything again from your servers": {
+    "ar": "جلب كل شيء من خوادمك من جديد",
+    "de": "Alles erneut von deinen Servern laden",
+    "es": "Volver a obtener todo de tus servidores",
+    "fr": "Tout récupérer à nouveau depuis vos serveurs",
+    "it": "Recupera di nuovo tutto dai tuoi server",
+    "nl": "Alles opnieuw ophalen van je servers",
+    "pt-BR": "Buscar tudo novamente nos seus servidores",
+    "tr": "Her şeyi sunucularından yeniden al"
+  },
+  "Refreshing…": {
+    "ar": "جارٍ التحديث…",
+    "de": "Wird aktualisiert …",
+    "es": "Actualizando…",
+    "fr": "Actualisation…",
+    "it": "Aggiornamento…",
+    "nl": "Vernieuwen…",
+    "pt-BR": "Atualizando…",
+    "tr": "Yenileniyor…"
+  },
+  "Up to date with your servers": {
+    "ar": "محدّث مع خوادمك",
+    "de": "Auf dem Stand deiner Server",
+    "es": "Al día con tus servidores",
+    "fr": "À jour avec vos serveurs",
+    "it": "Aggiornato con i tuoi server",
+    "nl": "Bijgewerkt met je servers",
+    "pt-BR": "Em dia com seus servidores",
+    "tr": "Sunucularınla güncel"
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "%lld minutes": {
+    "en": {"one": "%lld minute", "other": "%lld minutes"},
+    "ar": {"zero": "بلا دقائق", "one": "دقيقة واحدة", "two": "دقيقتان", "few": "%lld دقائق", "many": "%lld دقيقة", "other": "%lld دقيقة"},
+    "de": {"one": "%lld Minute", "other": "%lld Minuten"},
+    "es": {"one": "%lld minuto", "other": "%lld minutos"},
+    "fr": {"one": "%lld minute", "other": "%lld minutes"},
+    "it": {"one": "%lld minuto", "other": "%lld minuti"},
+    "nl": {"one": "%lld minuut", "other": "%lld minuten"},
+    "pt-BR": {"one": "%lld minuto", "other": "%lld minutos"},
+    "tr": {"one": "%lld dakika", "other": "%lld dakika"}
+  }
+}

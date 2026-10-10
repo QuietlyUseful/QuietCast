@@ -1,0 +1,211 @@
+import Foundation
+
+/// The certificate pins the user has recorded, by host.
+///
+/// `ServerHTTPClient` builds a session per server and knows that server's pin.
+/// **Cover art does not go through it.** Three places fetch an image straight
+/// from a URL the adapter handed them — the lock screen and CarPlay
+/// (`NowPlayingPresenter`), the Watch payload
+/// (`PhoneWatchConnectivityCoordinator`) and the in-app image cache
+/// (`ArtworkCache`) — and all three used `URLSession.shared`, which has no
+/// delegate and therefore performs default validation only.
+///
+/// For anyone running a home server behind a **self-signed certificate they
+/// pinned in this app** — a case QuietCast explicitly supports, and one of the
+/// commonest ways a self-hosted server is set up — that means every one of
+/// those requests fails and no cover art appears anywhere. It is not a security
+/// hole (default validation is the stricter option), it is a feature that
+/// silently does not work for the audience most likely to need it.
+///
+/// This is the shared registry those three consult, kept current by
+/// `ServerStore`. The background download session and the pinned stream
+/// loader consult it too.
+public final class PinnedHosts: @unchecked Sendable {
+    /// Seeded from the saved server list, so it knows every pin from the
+    /// moment anything first asks.
+    ///
+    /// **A background relaunch reaches the download session before anything
+    /// has had a chance to publish.** iOS relaunches the app to answer a
+    /// download's TLS challenge as well as to deliver finished transfers, and
+    /// the session's delegate answers from here. `ServerStore` publishing pins
+    /// in its initialiser was only first because `AppServices.init` happens to
+    /// list its parameters in that order.
+    public static let shared = PinnedHosts(savedIn: .standard)
+
+    private let lock = NSLock()
+    private var fingerprints: [PinScope: String] = [:]
+
+    init() {}
+
+    /// Starts from the pins saved with the server list in `defaults`.
+    init(savedIn defaults: UserDefaults) {
+        fingerprints = Self.pins(for: ServerStore.savedDescriptors(in: defaults))
+    }
+
+    /// Every pin the descriptors record, by host and port.
+    static func pins(for descriptors: [ServerDescriptor]) -> [PinScope: String] {
+        var pins: [PinScope: String] = [:]
+        for descriptor in descriptors {
+            guard let scope = PinScope(url: descriptor.baseURL),
+                  let fingerprint = descriptor.pinnedCertificateSHA256
+            else { continue }
+            pins[scope] = fingerprint
+        }
+        return pins
+    }
+
+    /// Replaces the whole set. Called whenever the configured servers change,
+    /// so a pin removed in Settings stops being honoured immediately rather
+    /// than at the next launch.
+    ///
+    /// Keyed by `PinScope`, the host in lower case and the port. A host is not
+    /// case sensitive, `URL.host()` keeps whatever case was typed, and a pin
+    /// filed under `Music.Example.com` was never found for a challenge naming
+    /// `music.example.com`: the server's covers simply did not load.
+    public func update(_ fingerprints: [PinScope: String]) {
+        lock.lock()
+        defer { lock.unlock() }
+        self.fingerprints = fingerprints
+    }
+
+    func fingerprint(for scope: PinScope) -> String? {
+        lock.lock()
+        defer { lock.unlock() }
+        return fingerprints[scope]
+    }
+
+    /// The pin for the server `url` is on, if the listener recorded one.
+    func fingerprint(for url: URL) -> String? {
+        PinScope(url: url).flatMap(fingerprint(for:))
+    }
+}
+
+/// A `URLSession` that honours the user's pins, for fetches that do not belong
+/// to one server's client. **Fetch through `data(from:)`, never through
+/// `shared` directly**: that is where a URL is signed, and where its signature
+/// is taken back out of anything that fails.
+///
+/// Ephemeral, with no URL cache at all. It was `.default`, which writes every
+/// response and the request that fetched it into the shared `Cache.db`: a
+/// signed cover URL in its key column, an `Authorization` header in its blob,
+/// read back off the developer's own simulators by the hundred (§3.73).
+/// Covers are cached by `ArtworkCache`, under a name that is a digest of the
+/// URL with its credentials taken out, and a download keeps its own copy, so
+/// there is nothing a second cache was adding.
+public enum PinnedURLSession {
+    public static let shared: URLSession = {
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.urlCache = nil
+        configuration.requestCachePolicy = .reloadIgnoringLocalCacheData
+        configuration.tlsMinimumSupportedProtocolVersion = .TLSv12
+        configuration.httpAdditionalHeaders = ["User-Agent": ServerHTTPClient.userAgent]
+        // A cover is a few hundred kilobytes and should arrive in seconds. Left
+        // to the defaults, a request idle for under a minute at a time could
+        // run for seven days, so a server dripping a byte every fifty seconds
+        // held a fetch slot for a week (pre-submission hardening TR1).
+        configuration.timeoutIntervalForRequest = 20
+        configuration.timeoutIntervalForResource = 60
+        return URLSession(
+            configuration: configuration,
+            delegate: ServerTrustEvaluator { scope in
+                PinnedHosts.shared.fingerprint(for: scope)
+            },
+            delegateQueue: nil
+        )
+    }()
+
+    /// Fetches `url`, signed by whichever of the listener's servers it is on.
+    ///
+    /// The one place an artwork URL acquires a credential, and only for the
+    /// request in hand: the URLs the app passes around are unsigned
+    /// (`MediaServer.artworkURL(for:size:)`), so nothing that keeps one, a
+    /// download record, a saved queue, a cache's file name, can keep a
+    /// credential by accident. A URL on no server of the listener's goes as it
+    /// is. A file URL, which a downloaded cover is, goes as it is too.
+    ///
+    /// A thrown `URLError` is redacted on the way out, because its description
+    /// is the request's whole URL and that is now the signed one.
+    public static func data(from url: URL) async throws -> (Data, URLResponse) {
+        let request = await SigningServers.shared.request(for: url)
+        do {
+            return try await bounded(request, in: shared, limit: maximumBytes)
+        } catch {
+            throw CredentialRedaction.redacting(error)
+        }
+    }
+
+    /// The most a cover may be. Covers are asked for at 600 pixels, a few
+    /// hundred kilobytes; a server that ignores the size and sends the
+    /// original is still nowhere near this.
+    static let maximumBytes = 16 * 1024 * 1024
+
+    /// The body, read until it ends or passes `limit`.
+    ///
+    /// **`data(for:)` buffered whatever came**, and every cover the app draws
+    /// comes through here: the in-app cache, the lock screen, the Watch and a
+    /// download's cover. A broken or hostile server answering one with an
+    /// endless body had the app killed for memory, and again at the next
+    /// cover. The same shape as `ServerHTTPClient`'s cap (forensic audit H3),
+    /// which only that client had: refused early when the declared length is
+    /// over, and cut off as soon as the body passes it.
+    static func bounded(_ request: URLRequest, in session: URLSession, limit: Int) async throws -> (Data, URLResponse) {
+        let (bytes, response) = try await session.bytes(for: request)
+        if response.expectedContentLength > Int64(limit) {
+            bytes.task.cancel()
+            throw URLError(.dataLengthExceedsMaximum)
+        }
+        var data = Data()
+        if response.expectedContentLength > 0 { data.reserveCapacity(Int(response.expectedContentLength)) }
+        for try await byte in bytes {
+            data.append(byte)
+            if data.count > limit {
+                bytes.task.cancel()
+                throw URLError(.dataLengthExceedsMaximum)
+            }
+        }
+        return (data, response)
+    }
+}
+
+/// The listener's live servers, so a URL can be signed by the one it is on at
+/// the moment it is fetched, and by no other.
+///
+/// Kept current by `ServerStore`, like `PinnedHosts`, and for the same reason:
+/// the three things that fetch covers outside a server's own client are in
+/// Core, on other actors, and should not have to know `ServerStore` exists.
+public final class SigningServers: @unchecked Sendable {
+    public static let shared = SigningServers()
+
+    private let lock = NSLock()
+    private var servers: [any MediaServer] = []
+
+    init() {}
+
+    /// Replaces the whole set, so a removed server stops signing at once.
+    func update(_ servers: [any MediaServer]) {
+        lock.lock()
+        defer { lock.unlock() }
+        self.servers = servers
+    }
+
+    /// `url` as the request to send: signed by the server it is on, if any.
+    func request(for url: URL) async -> URLRequest {
+        guard let owner = owner(of: url), let signed = await owner.signedRequest(for: url) else {
+            return URLRequest(url: url)
+        }
+        return signed
+    }
+
+    /// The server whose address `url` is under, the longest match winning.
+    ///
+    /// Longest, because two servers can share a host: Navidrome at
+    /// `https://home.example` and Audiobookshelf at `https://home.example/abs`
+    /// both contain a URL under `/abs`, and it is only the second's.
+    func owner(of url: URL) -> (any MediaServer)? {
+        lock.lock()
+        defer { lock.unlock() }
+        return servers
+            .filter { ServerOrigin.contains(url, base: $0.descriptor.baseURL) }
+            .max { $0.descriptor.baseURL.path().count < $1.descriptor.baseURL.path().count }
+    }
+}

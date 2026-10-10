@@ -1,0 +1,79 @@
+{
+  "Play ${applicationName}": {
+    "en": ["Play ${applicationName}", "Resume ${applicationName}"],
+    "ar": ["شغّل ${applicationName}", "تابع ${applicationName}"],
+    "de": ["Spiele ${applicationName}", "Setze ${applicationName} fort", "${applicationName} fortsetzen"],
+    "es": ["Reproduce ${applicationName}", "Reanuda ${applicationName}"],
+    "fr": ["Lance ${applicationName}", "Reprends ${applicationName}"],
+    "it": ["Riproduci ${applicationName}", "Riprendi ${applicationName}"],
+    "nl": ["Speel ${applicationName} af", "Hervat ${applicationName}"],
+    "pt-BR": ["Tocar ${applicationName}", "Reproduzir ${applicationName}", "Retomar ${applicationName}"],
+    "tr": ["${applicationName} çal", "${applicationName} sürdür"]
+  },
+  "Play ${item} in ${applicationName}": {
+    "en": ["Play ${item} in ${applicationName}", "Listen to ${item} in ${applicationName}"],
+    "ar": ["شغّل ${item} في ${applicationName}", "استمع إلى ${item} في ${applicationName}"],
+    "de": ["Spiele ${item} in ${applicationName}", "Höre ${item} in ${applicationName}"],
+    "es": ["Reproduce ${item} en ${applicationName}", "Pon ${item} en ${applicationName}", "Escucha ${item} en ${applicationName}"],
+    "fr": ["Mets ${item} dans ${applicationName}", "Écoute ${item} dans ${applicationName}", "Lance ${item} dans ${applicationName}"],
+    "it": ["Riproduci ${item} in ${applicationName}", "Ascolta ${item} in ${applicationName}"],
+    "nl": ["Speel ${item} af in ${applicationName}", "Luister naar ${item} in ${applicationName}"],
+    "pt-BR": ["Tocar ${item} no ${applicationName}", "Reproduzir ${item} no ${applicationName}", "Ouvir ${item} no ${applicationName}"],
+    "tr": ["${applicationName} uygulamasında ${item} çal", "${applicationName} uygulamasında ${item} dinle"]
+  },
+  "Pause ${applicationName}": {
+    "en": ["Pause ${applicationName}"],
+    "ar": ["أوقف ${applicationName} مؤقتًا"],
+    "de": ["Pausiere ${applicationName}", "${applicationName} pausieren"],
+    "es": ["Pausa ${applicationName}", "Pon ${applicationName} en pausa"],
+    "fr": ["Mets ${applicationName} en pause"],
+    "it": ["Metti in pausa ${applicationName}"],
+    "nl": ["Pauzeer ${applicationName}"],
+    "pt-BR": ["Pausar ${applicationName}"],
+    "tr": ["${applicationName} duraklat"]
+  },
+  "Skip forward in ${applicationName}": {
+    "en": ["Skip forward in ${applicationName}"],
+    "ar": ["تخطَّ للأمام في ${applicationName}"],
+    "de": ["Spring in ${applicationName} vor", "In ${applicationName} vorspringen"],
+    "es": ["Avanza en ${applicationName}"],
+    "fr": ["Avance dans ${applicationName}"],
+    "it": ["Vai avanti in ${applicationName}"],
+    "nl": ["Spring vooruit in ${applicationName}"],
+    "pt-BR": ["Avançar no ${applicationName}"],
+    "tr": ["${applicationName} uygulamasında ileri atla"]
+  },
+  "Skip back in ${applicationName}": {
+    "en": ["Skip back in ${applicationName}"],
+    "ar": ["تخطَّ للخلف في ${applicationName}"],
+    "de": ["Spring in ${applicationName} zurück", "In ${applicationName} zurückspringen"],
+    "es": ["Retrocede en ${applicationName}"],
+    "fr": ["Recule dans ${applicationName}"],
+    "it": ["Vai indietro in ${applicationName}"],
+    "nl": ["Spring terug in ${applicationName}"],
+    "pt-BR": ["Voltar no ${applicationName}"],
+    "tr": ["${applicationName} uygulamasında geri atla"]
+  },
+  "Next in ${applicationName}": {
+    "en": ["Next in ${applicationName}", "Skip to next in ${applicationName}"],
+    "ar": ["التالي في ${applicationName}", "انتقل إلى التالي في ${applicationName}"],
+    "de": ["Weiter in ${applicationName}", "Nächster Titel in ${applicationName}"],
+    "es": ["Siguiente en ${applicationName}", "Pasa al siguiente en ${applicationName}"],
+    "fr": ["Suivant dans ${applicationName}", "Passe au suivant dans ${applicationName}"],
+    "it": ["Successivo in ${applicationName}", "Passa al successivo in ${applicationName}"],
+    "nl": ["Volgende in ${applicationName}", "Ga naar de volgende in ${applicationName}"],
+    "pt-BR": ["Próximo no ${applicationName}", "Pular para o próximo no ${applicationName}"],
+    "tr": ["${applicationName} uygulamasında sonraki", "${applicationName} uygulamasında sonrakine geç"]
+  },
+  "Previous in ${applicationName}": {
+    "en": ["Previous in ${applicationName}"],
+    "ar": ["السابق في ${applicationName}"],
+    "de": ["Zurück in ${applicationName}", "Vorheriger Titel in ${applicationName}"],
+    "es": ["Anterior en ${applicationName}"],
+    "fr": ["Précédent dans ${applicationName}"],
+    "it": ["Precedente in ${applicationName}"],
+    "nl": ["Vorige in ${applicationName}"],
+    "pt-BR": ["Anterior no ${applicationName}"],
+    "tr": ["${applicationName} uygulamasında önceki"]
+  }
+}

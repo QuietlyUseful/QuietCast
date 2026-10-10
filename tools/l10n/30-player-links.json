@@ -1,0 +1,92 @@
+{
+  "Opens the album.": {
+    "ar": "يفتح الألبوم.",
+    "de": "Öffnet das Album.",
+    "es": "Abre el álbum.",
+    "fr": "Ouvre l’album.",
+    "it": "Apre l’album.",
+    "nl": "Opent het album.",
+    "pt-BR": "Abre o álbum.",
+    "tr": "Albümü açar."
+  },
+  "Opens the artist.": {
+    "ar": "يفتح صفحة الفنان.",
+    "de": "Öffnet den Interpreten.",
+    "es": "Abre el artista.",
+    "fr": "Ouvre l’artiste.",
+    "it": "Apre l’artista.",
+    "nl": "Opent de artiest.",
+    "pt-BR": "Abre o artista.",
+    "tr": "Sanatçıyı açar."
+  },
+  "Opens the book.": {
+    "ar": "يفتح الكتاب.",
+    "de": "Öffnet das Hörbuch.",
+    "es": "Abre el libro.",
+    "fr": "Ouvre le livre.",
+    "it": "Apre il libro.",
+    "nl": "Opent het boek.",
+    "pt-BR": "Abre o livro.",
+    "tr": "Kitabı açar."
+  },
+  "Opens the author.": {
+    "ar": "يفتح صفحة المؤلف.",
+    "de": "Öffnet den Autor.",
+    "es": "Abre el autor.",
+    "fr": "Ouvre l’auteur.",
+    "it": "Apre l’autore.",
+    "nl": "Opent de auteur.",
+    "pt-BR": "Abre o autor.",
+    "tr": "Yazarı açar."
+  },
+  "Opens the show.": {
+    "ar": "يفتح البودكاست.",
+    "de": "Öffnet den Podcast.",
+    "es": "Abre el pódcast.",
+    "fr": "Ouvre le podcast.",
+    "it": "Apre il podcast.",
+    "nl": "Opent de podcast.",
+    "pt-BR": "Abre o podcast.",
+    "tr": "Podcast’i açar."
+  },
+  "Go to album": {
+    "ar": "الانتقال إلى الألبوم",
+    "de": "Zum Album",
+    "es": "Ir al álbum",
+    "fr": "Voir l’album",
+    "it": "Vai all’album",
+    "nl": "Naar album",
+    "pt-BR": "Ir para o álbum",
+    "tr": "Albüme git"
+  },
+  "Go to author": {
+    "ar": "الانتقال إلى المؤلف",
+    "de": "Zum Autor",
+    "es": "Ir al autor",
+    "fr": "Voir l’auteur",
+    "it": "Vai all’autore",
+    "nl": "Naar auteur",
+    "pt-BR": "Ir para o autor",
+    "tr": "Yazara git"
+  },
+  "Go to show": {
+    "ar": "الانتقال إلى البودكاست",
+    "de": "Zum Podcast",
+    "es": "Ir al pódcast",
+    "fr": "Voir le podcast",
+    "it": "Vai al podcast",
+    "nl": "Naar podcast",
+    "pt-BR": "Ir para o podcast",
+    "tr": "Podcast’e git"
+  },
+  "Go to book": {
+    "ar": "الانتقال إلى الكتاب",
+    "de": "Zum Hörbuch",
+    "es": "Ir al libro",
+    "fr": "Voir le livre",
+    "it": "Vai al libro",
+    "nl": "Naar boek",
+    "pt-BR": "Ir para o livro",
+    "tr": "Kitaba git"
+  }
+}

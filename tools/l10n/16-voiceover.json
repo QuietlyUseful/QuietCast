@@ -1,0 +1,124 @@
+{
+  "Bookmark": {
+    "ar": "علامة",
+    "de": "Lesezeichen",
+    "es": "Marcador",
+    "fr": "Signet",
+    "it": "Segnalibro",
+    "nl": "Bladwijzer",
+    "pt-BR": "Marcador",
+    "tr": "Yer İmi"
+  },
+  "Loading %@": {
+    "ar": "جارٍ تحميل %@",
+    "de": "%@ wird geladen",
+    "es": "Cargando %@",
+    "fr": "Chargement de %@",
+    "it": "Caricamento di %@",
+    "nl": "%@ laden",
+    "pt-BR": "Carregando %@",
+    "tr": "%@ yükleniyor"
+  },
+  "Loading playlists": {
+    "ar": "جارٍ تحميل قوائم التشغيل",
+    "de": "Playlists werden geladen",
+    "es": "Cargando listas",
+    "fr": "Chargement des playlists",
+    "it": "Caricamento delle playlist",
+    "nl": "Afspeellijsten laden",
+    "pt-BR": "Carregando playlists",
+    "tr": "Çalma listeleri yükleniyor"
+  },
+  "Loading your library": {
+    "ar": "جارٍ تحميل مكتبتك",
+    "de": "Deine Mediathek wird geladen",
+    "es": "Cargando tu biblioteca",
+    "fr": "Chargement de votre bibliothèque",
+    "it": "Caricamento della tua libreria",
+    "nl": "Je bibliotheek laden",
+    "pt-BR": "Carregando sua biblioteca",
+    "tr": "Kitaplığınız yükleniyor"
+  },
+  "Next chapter": {
+    "ar": "الفصل التالي",
+    "de": "Nächstes Kapitel",
+    "es": "Capítulo siguiente",
+    "fr": "Chapitre suivant",
+    "it": "Capitolo successivo",
+    "nl": "Volgend hoofdstuk",
+    "pt-BR": "Próximo capítulo",
+    "tr": "Sonraki bölüm"
+  },
+  "Next track": {
+    "ar": "المقطع التالي",
+    "de": "Nächster Titel",
+    "es": "Pista siguiente",
+    "fr": "Piste suivante",
+    "it": "Brano successivo",
+    "nl": "Volgend nummer",
+    "pt-BR": "Próxima faixa",
+    "tr": "Sonraki parça"
+  },
+  "No chapters": {
+    "ar": "لا فصول",
+    "de": "Keine Kapitel",
+    "es": "Sin capítulos",
+    "fr": "Aucun chapitre",
+    "it": "Nessun capitolo",
+    "nl": "Geen hoofdstukken",
+    "pt-BR": "Sem capítulos",
+    "tr": "Bölüm yok"
+  },
+  "Previous chapter": {
+    "ar": "الفصل السابق",
+    "de": "Vorheriges Kapitel",
+    "es": "Capítulo anterior",
+    "fr": "Chapitre précédent",
+    "it": "Capitolo precedente",
+    "nl": "Vorig hoofdstuk",
+    "pt-BR": "Capítulo anterior",
+    "tr": "Önceki bölüm"
+  },
+  "Previous track": {
+    "ar": "المقطع السابق",
+    "de": "Vorheriger Titel",
+    "es": "Pista anterior",
+    "fr": "Piste précédente",
+    "it": "Brano precedente",
+    "nl": "Vorig nummer",
+    "pt-BR": "Faixa anterior",
+    "tr": "Önceki parça"
+  },
+  "Searching": {
+    "ar": "جارٍ البحث",
+    "de": "Suche läuft",
+    "es": "Buscando",
+    "fr": "Recherche en cours",
+    "it": "Ricerca in corso",
+    "nl": "Zoeken",
+    "pt-BR": "Buscando",
+    "tr": "Aranıyor"
+  },
+  "Skip back %lld seconds": {
+    "en": {"one": "Skip back %lld second", "other": "Skip back %lld seconds"},
+    "ar": {"zero": "رجوع %lld ثانية", "one": "رجوع ثانية واحدة", "two": "رجوع ثانيتين", "few": "رجوع %lld ثوانٍ", "many": "رجوع %lld ثانية", "other": "رجوع %lld ثانية"},
+    "de": {"one": "%lld Sekunde zurück", "other": "%lld Sekunden zurück"},
+    "es": {"one": "Retroceder %lld segundo", "other": "Retroceder %lld segundos"},
+    "fr": {"one": "Reculer de %lld seconde", "other": "Reculer de %lld secondes"},
+    "it": {"one": "Indietro di %lld secondo", "other": "Indietro di %lld secondi"},
+    "nl": {"one": "%lld seconde terug", "other": "%lld seconden terug"},
+    "pt-BR": {"one": "Voltar %lld segundo", "other": "Voltar %lld segundos"},
+    "tr": {"one": "%lld saniye geri", "other": "%lld saniye geri"}
+  },
+  "Skip forward %lld seconds": {
+    "en": {"one": "Skip forward %lld second", "other": "Skip forward %lld seconds"},
+    "ar": {"zero": "تقديم %lld ثانية", "one": "تقديم ثانية واحدة", "two": "تقديم ثانيتين", "few": "تقديم %lld ثوانٍ", "many": "تقديم %lld ثانية", "other": "تقديم %lld ثانية"},
+    "de": {"one": "%lld Sekunde vor", "other": "%lld Sekunden vor"},
+    "es": {"one": "Avanzar %lld segundo", "other": "Avanzar %lld segundos"},
+    "fr": {"one": "Avancer de %lld seconde", "other": "Avancer de %lld secondes"},
+    "it": {"one": "Avanti di %lld secondo", "other": "Avanti di %lld secondi"},
+    "nl": {"one": "%lld seconde vooruit", "other": "%lld seconden vooruit"},
+    "pt-BR": {"one": "Avançar %lld segundo", "other": "Avançar %lld segundos"},
+    "tr": {"one": "%lld saniye ileri", "other": "%lld saniye ileri"}
+  }
+}
