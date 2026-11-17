@@ -179,7 +179,7 @@ struct PlayerSourceLabel: View {
             .descriptor.baseURL.host()
 
         if isOffline {
-            Label("Downloaded", systemImage: "arrow.down.circle.fill")
+            Label(PlayerDisplay.source(isDownloaded: true), systemImage: "arrow.down.circle.fill")
                 .font(QuietTypography.caption)
                 .foregroundStyle(QuietColours.textSecondary)
                 .accessibilityLabel("Playing from a downloaded file on this device")
@@ -189,9 +189,9 @@ struct PlayerSourceLabel: View {
             } label: {
                 Label {
                     if revealsHost {
-                        Text("Streaming from \(host)")
+                        Text(PlayerDisplay.streaming(from: host))
                     } else {
-                        Text("Streaming")
+                        Text(PlayerDisplay.source(isDownloaded: false))
                     }
                 } icon: {
                     Image(systemName: "dot.radiowaves.left.and.right")
@@ -210,7 +210,7 @@ struct PlayerSourceLabel: View {
                 .contentShape(Rectangle().inset(by: -14))
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(Text("Streaming from \(host)"))
+            .accessibilityLabel(Text(PlayerDisplay.streaming(from: host)))
             .accessibilityHint("Shows the server's address.")
             .task(id: revealsHost) {
                 guard revealsHost else { return }
@@ -309,78 +309,21 @@ extension ServerStore {
         await artworkURL(for: item.artwork, size: size)
     }
 
-    /// The same resolution for a bare reference, which is what a queue row and a
-    /// browse entry hold.
-    func artworkURL(for artwork: ArtworkRef, size: Int = 600) async -> URL? {
-        switch artwork {
-        case let .url(url), let .local(url):
-            return url
-        case .none:
-            return nil
-        case let .remote(id):
-            guard let server = server(id: id.serverID) else { return nil }
-            return try? await server.artworkURL(for: id, size: size)
-        }
-    }
+    // The same resolution for a bare reference is Core's own
+    // `ServerStore.artworkURL(for: ArtworkRef, size:)`: one copy, both apps.
 }
 
 // MARK: - Download
 
-/// What the download control should say and do for whatever is playing.
-///
-/// Both players ask the same questions of a manifest — is it here, how far
-/// along, what does the button say — and both used to answer them with their own
-/// copy of the same switch.
-struct PlayerDownloadState {
-    let manifest: DownloadManifest?
-
-    var isDownloaded: Bool { manifest?.state.isPlayableOffline ?? false }
-
+/// The glyph for Core's `PlayerDownloadState`, which says everything else.
+extension PlayerDownloadState {
     var symbol: String {
-        switch manifest?.state {
-        case .completed: "arrow.down.circle.fill"
-        case .downloading, .queued: "arrow.down.circle.dotted"
-        case .partial, .failed: "exclamationmark.arrow.trianglehead.2.clockwise.rotate.90"
-        case nil: "arrow.down.circle"
+        switch phase {
+        case .downloaded: "arrow.down.circle.fill"
+        case .arriving: "arrow.down.circle.dotted"
+        case .needsAttention: "exclamationmark.arrow.trianglehead.2.clockwise.rotate.90"
+        case .notDownloaded: "arrow.down.circle"
         }
-    }
-
-    /// Says what is actually true, including the awkward middle state.
-    var title: String {
-        switch manifest?.state {
-        case .completed: String(localized: "Downloaded")
-        case let .downloading(fraction): String(localized: "\(Int(saturating: fraction * 100))%")
-        case .queued: String(localized: "Waiting")
-        case let .partial(completed, total): String(localized: "\(completed)/\(total) files")
-        case .failed: String(localized: "Retry")
-        case nil: String(localized: "Download")
-        }
-    }
-
-    /// The short form, for the symbol-only control row.
-    ///
-    /// `nil` for the two states a glyph already says on its own — nothing
-    /// downloaded, and finished — so the row stays quiet until there is
-    /// genuinely something to report.
-    var rowValue: String? {
-        switch manifest?.state {
-        case let .downloading(fraction): String(localized: "\(Int(saturating: fraction * 100))%")
-        case .queued: String(localized: "Wait")
-        case let .partial(completed, total): "\(completed)/\(total)"
-        case .failed: String(localized: "Retry")
-        case .completed, nil: nil
-        }
-    }
-
-    /// The visible label reports state, so the action has to be spelled out for
-    /// anyone who cannot infer it from context.
-    ///
-    /// Says what happens, not which gesture causes it: VoiceOver announces the
-    /// gesture itself, and it is a different one under Switch Control.
-    var accessibilityHint: String {
-        isDownloaded
-            ? String(localized: "Removes this download.")
-            : String(localized: "Downloads this for offline listening.")
     }
 }
 
@@ -510,7 +453,7 @@ struct SleepTimerSheet: View {
                             onPick()
                         } label: {
                             HStack {
-                                Text(Self.label(for: option, kind: controller.item?.kind))
+                                Text(option.label(for: controller.item))
                                     .foregroundStyle(QuietColours.textPrimary)
                                 Spacer()
                                 if controller.sleepTimer == option {
@@ -538,19 +481,6 @@ struct SleepTimerSheet: View {
         }
         .presentationDetents([.medium])
     }
-
-    /// Names the unit the listener is actually in. `SleepTimer` deliberately
-    /// leaves this to the player, because only it knows what is loaded — and
-    /// "End of chapter" over an album would be describing something that does
-    /// not exist.
-    static func label(for option: SleepTimer, kind: MediaKind?) -> String {
-        guard case .endOfEpisode = option else { return option.label }
-        switch kind {
-        case .music: return String(localized: "End of track")
-        case .podcast: return String(localized: "End of episode")
-        case .audiobook, nil: return String(localized: "End of chapter")
-        }
-    }
 }
 
 /// "Jump back to 1:02:14" — the way out of a scrub nobody meant to make.
@@ -574,14 +504,14 @@ struct SeekUndoBar: View {
     @Environment(PlaybackController.self) private var controller
 
     var body: some View {
-        if let undo = controller.undoableSeek, controller.item?.id == undo.id {
+        if let undo = controller.offeredSeekUndo {
             Button {
                 QuietHaptics.selection.play()
                 controller.undoSeek()
             } label: {
                 HStack(spacing: 6) {
                     Image(systemName: "arrow.uturn.backward")
-                    Text("Jump back to \(Timecode.short(undo.from))")
+                    Text(undo.title)
                 }
                 .font(QuietTypography.caption.weight(.semibold))
                 .foregroundStyle(QuietColours.accent)
@@ -592,8 +522,8 @@ struct SeekUndoBar: View {
             .buttonStyle(.quietPressRow)
             .glassEffect(.regular, in: .capsule)
             .transition(.opacity.combined(with: .scale(scale: 0.94)))
-            .accessibilityLabel("Jump back to \(Timecode.long(undo.from))")
-            .accessibilityHint("Undoes the last time the position was dragged.")
+            .accessibilityLabel(undo.accessibilityLabel)
+            .accessibilityHint(PlaybackController.SeekUndo.accessibilityHint)
         }
     }
 }

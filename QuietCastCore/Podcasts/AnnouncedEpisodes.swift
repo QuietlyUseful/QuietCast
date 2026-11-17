@@ -24,9 +24,9 @@ public struct AnnouncedEpisodes {
 
     private static let key = "quietcast.podcasts.announcedEpisodes"
 
-    private let defaults: UserDefaults
+    private let defaults: any KeyValueStore
 
-    public init(defaults: UserDefaults = .standard) {
+    public init(defaults: any KeyValueStore = PlatformDefaults.standard) {
         self.defaults = defaults
     }
 

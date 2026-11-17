@@ -96,15 +96,46 @@ public final class ListeningSettings {
         }
     }
 
+    /// Whether shaking the phone while the sleep timer fades gives ten more
+    /// minutes (1.3 F5). On by default: it only ever acts in the timer's last
+    /// thirty seconds, and a feature for someone half asleep is no use behind
+    /// a switch they have to find first.
+    public var shakeExtendsSleep: Bool {
+        get { storedShakeExtendsSleep }
+        set {
+            guard newValue != storedShakeExtendsSleep else { return }
+            storedShakeExtendsSleep = newValue
+            defaults.set(newValue, forKey: Keys.shakeExtendsSleep)
+        }
+    }
+
+    /// Whether music is played at a similar loudness from track to track
+    /// (1.3 F8), and how. Off until the listener asks.
+    public var volumeLevelling: VolumeLevelling.Mode {
+        get { storedLevelling }
+        set {
+            guard newValue != storedLevelling else { return }
+            storedLevelling = newValue
+            defaults.set(newValue.rawValue, forKey: Keys.volumeLevelling)
+            onVolumeLevellingChanged?()
+        }
+    }
+
+    /// Told when levelling changes, so the track playing is levelled, or let
+    /// go, at once rather than at the next one.
+    @ObservationIgnored public var onVolumeLevellingChanged: (@MainActor () -> Void)?
+
+    private var storedShakeExtendsSleep: Bool
+    private var storedLevelling: VolumeLevelling.Mode
     private var storedForward: TimeInterval
     private var storedBack: TimeInterval
     private var storedSpeed: PlaybackSpeed
     private var storedResumesInCar: Bool
     private var storedAnnouncesNewEpisodes: Bool
 
-    @ObservationIgnored private let defaults: UserDefaults
+    @ObservationIgnored private let defaults: any KeyValueStore
 
-    public init(defaults: UserDefaults = .standard) {
+    public init(defaults: any KeyValueStore = PlatformDefaults.standard) {
         self.defaults = defaults
         // `object(forKey:)` first: `double(forKey:)` returns 0 for a missing key,
         // which would silently become a zero-second skip button rather than the
@@ -124,6 +155,9 @@ public final class ListeningSettings {
         storedResumesInCar = (defaults.object(forKey: Keys.resumesInCar) as? Bool) ?? true
         storedAnnouncesNewEpisodes =
             (defaults.object(forKey: Keys.announcesNewEpisodes) as? Bool) ?? false
+        storedShakeExtendsSleep = (defaults.object(forKey: Keys.shakeExtendsSleep) as? Bool) ?? true
+        storedLevelling = (defaults.object(forKey: Keys.volumeLevelling) as? String)
+            .flatMap(VolumeLevelling.Mode.init(rawValue:)) ?? .off
     }
 
     /// The symbol for a skip button of this size.
@@ -147,6 +181,8 @@ public final class ListeningSettings {
         static let defaultSpeed = "quietcast.defaultSpeed"
         static let resumesInCar = "quietcast.resumesInCar"
         static let announcesNewEpisodes = "quietcast.podcasts.announceNewEpisodes"
+        static let shakeExtendsSleep = "quietcast.sleep.shakeExtends"
+        static let volumeLevelling = "quietcast.music.volumeLevelling"
     }
 
 }

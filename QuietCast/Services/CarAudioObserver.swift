@@ -20,16 +20,18 @@ import os
 ///   answers that by requiring a much more recent listen before anything starts
 ///   on its own.
 ///
-/// **The two are not equally capable, and the difference is not ours to fix.**
-/// A CarPlay connection *launches the app* — the scene delegate runs whether or
-/// not QuietCast was open, so resuming works from cold. A route change does not:
-/// `AVAudioSession.routeChangeNotification` only reaches a process that is
-/// running, and once playback stops the app is suspended like any other. So
-/// Bluetooth resume happens when the app is still alive — foreground, or
-/// recently backgrounded — and silently does not when it has been suspended.
+/// **Neither of these is what starts audio when the phone is in a pocket and
+/// the app is not running, and for a long time this comment said one was.**
+/// A CarPlay scene connects when the driver opens QuietCast on the car's
+/// screen, not when the car connects. A route change reaches only a process
+/// that is running, and once playback stops the app is suspended like any
+/// other. So both work with the app alive and on show, and neither from a
+/// pocket.
 ///
-/// That is a real limit rather than a bug, and it is why the CarPlay path is the
-/// one the feature is built around.
+/// What does arrive there is the car's own "play", a remote command iOS wakes
+/// or launches the last app that was playing to deliver. That is answered in
+/// Core, with no observer and no scene: `PlaybackController.remotePlay()` and
+/// `AppServices.wireRemotePlay()`. state-of-the-app.md §3.92.
 @MainActor
 final class CarAudioObserver {
 
@@ -95,7 +97,7 @@ final class CarAudioObserver {
             switch output.portType {
             case .carAudio:
                 // iOS uses this for CarPlay and for some wired car connections.
-                return .carPlay
+                return .carConnected
             case .bluetoothA2DP:
                 return .bluetoothAudio
             default:

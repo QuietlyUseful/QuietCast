@@ -237,3 +237,42 @@ struct OfflineLibraryTests {
         #expect(OfflineLibrary.children(ofGroupID: "album-1", in: []).isEmpty)
     }
 }
+
+/// What Library and Search show when no server answers, on both platforms.
+@Suite("No server")
+struct NoServerContentTests {
+
+    @Test("Downloads come first, whatever is set up")
+    func downloadsFirst() {
+        let manifests = [manifest("done", kind: .music)]
+        #expect(NoServerContent(manifests: manifests, hasAnyServer: true) == .downloads)
+        #expect(NoServerContent(manifests: manifests, hasAnyServer: false) == .downloads)
+    }
+
+    @Test("A server that is set up and silent is not 'nothing connected'")
+    func unreachableIsNotNothingConnected() {
+        #expect(NoServerContent(manifests: [], hasAnyServer: true) == .unreachable)
+        #expect(NoServerContent(manifests: [], hasAnyServer: false) == .nothingConnected)
+    }
+
+    @Test("A download part way through is not something to offer")
+    func partialIsNotOffered() {
+        let manifests = [manifest("half", kind: .audiobook, completed: false)]
+        #expect(NoServerContent(manifests: manifests, hasAnyServer: true) == .unreachable)
+    }
+
+    @Test("Search with no server searches the downloads")
+    func offlineSearch() {
+        let manifests = [manifest("ferry", kind: .music, title: "First Ferry")]
+        func state(_ query: String) -> OfflineSearchState {
+            OfflineSearchState(query: query, manifests: manifests, hasAnyServer: true)
+        }
+        #expect(state("") == .ready)
+        #expect(state("  ") == .ready)
+        #expect(state("f") == .tooShort, "below SearchStore.minimumLength, as a server search is")
+        #expect(state("ferry") == .found)
+        #expect(state("harbour") == .nothingFound)
+        #expect(OfflineSearchState(query: "", manifests: [], hasAnyServer: true) == .unreachable)
+        #expect(OfflineSearchState(query: "", manifests: [], hasAnyServer: false) == .nothingConnected)
+    }
+}

@@ -77,12 +77,16 @@ struct DownloadSettingsView: View {
     /// *request* from here on. It emphatically does **not** rebuild its session
     /// to do so — that is what made this switch a no-op that also killed
     /// downloads for the rest of the process. See `DownloadManager.makeSession`.
+    // Each writes its preference and applies it: `DownloadPreferences`,
+    // Core's, which Android's screen uses too.
+    private var preferences: DownloadPreferences { DownloadPreferences(downloads: downloads) }
+
     private var cellularBinding: Binding<Bool> {
         Binding(
             get: { allowsCellular },
             set: { newValue in
                 allowsCellular = newValue
-                Task { await downloads.setAllowsCellular(newValue) }
+                Task { await preferences.setAllowsCellular(newValue) }
             }
         )
     }
@@ -96,7 +100,7 @@ struct DownloadSettingsView: View {
             get: { selectedQuality },
             set: { newValue in
                 quality = newValue.rawValue
-                downloads.preferredQuality = newValue
+                preferences.setQuality(newValue)
             }
         )
     }
@@ -108,13 +112,12 @@ struct DownloadSettingsView: View {
             get: { DownloadStorageLimit(rawValue: storageLimit) ?? .unlimited },
             set: { newValue in
                 storageLimit = newValue.rawValue
-                downloads.storageLimit = newValue
-                Task { await downloads.enforceStorageLimit() }
+                Task { await preferences.setStorageLimit(newValue) }
             }
         )
     }
 
     private static func bytes(_ count: Int64) -> String {
-        ByteCountFormatter.string(fromByteCount: count, countStyle: .file)
+        SettingsSummary.bytes(count)
     }
 }

@@ -18,7 +18,9 @@ first three downloads are free; nothing already on the device is ever locked.
 
 It was once an RSS podcast player. **That app is entirely gone**: no feeds, no
 OPML, no subscriptions, no Discover. Anything in `docs/archive/` describes it and
-is misleading about the present.
+is misleading about the present. Since 1.3 "Subscribe" exists again and means
+something else: **the show is added to the listener's Audiobookshelf server**,
+which does the searching and the fetching (§3.94). The app still keeps no feed.
 
 ## Read before working
 
@@ -45,6 +47,8 @@ ruby tools/generate_xcode_project.rb     # after adding or deleting ANY file
 QC=.claude/skills/run-quietcast/qc
 $QC uitest journey 27    # the App Review path, for real, on a scratch simulator
 $QC uitest tour 27       # photograph every screen (also: 26, se, max; a language)
+$QC uitest tour:player 27 # only the stops named like "player": after a change to one screen
+$QC uitest round         # journey + tour, beside the German tour: one build; before a commit
 $QC release              # Release for a device, and what must (not) be in it
 $QC uitest showcase max  # the App Store screenshots, over a library made for them
 $QC uitest tour ipad      # the iPhone app in its window on an iPad, as App Review may run it
@@ -55,7 +59,7 @@ $QC uitest tour 27 en large   # (or dark) at accessibility-extra-large text
 tools/l10n/sync.sh <dir> # keys from the build, translations, Siri phrases, checks
 ```
 
-1201 tests in 160 suites on 2026-10-10 (the real count is whatever the last run prints). The
+1528 tests in 206 suites on 2026-11-15 (the real count is whatever the last run prints). The
 Xcode project is **generated**, not hand-edited: a new file that is not in it
 fails with `cannot find 'X' in scope`. **Without `-collect-test-diagnostics
 never`, `xcodebuild test` sits in `simctl diagnose` for ten minutes after the
@@ -189,6 +193,14 @@ an Arabic crash on the way (§3.68).
   `templateWillAppear` for Now Playing, and the cover goes again as a new
   `MPMediaItemArtwork`, since the same object written again is what had not
   reached the car. state-of-the-app.md §3.74.
+- **Without `MPNowPlayingInfoPropertyExternalContentIdentifier`, every Now
+  Playing write is a new item, and a car caches a cover it failed to fetch
+  by the hash of the image.** A play landing 0.3s before CarPlay asked for
+  the cover gave "Got nil items for artwork request" and a placeholder for a
+  whole drive (2026-10-20); no republish could clear it, since the key is the
+  picture. `update` names the item. Android's twin: Media3 remembers a cover
+  by its URI, failure included, so a failed one gets a new URI
+  (`CoverFailures`). state-of-the-app.md §3.81.
 - **Two `.navigationDestination(for:)` registrations of different types on one
   `NavigationStack` is the push-navigation version of the `.sheet(isPresented:)`
   trap above, a single tap produced six duplicate pushes.** Push one enum
@@ -488,6 +500,17 @@ an Arabic crash on the way (§3.68).
   an app the one a steering wheel talks to**, that follows the active audio
   session, which a cued item deliberately has none of, so cueing in a car
   calls `claimAudioSession()`. state-of-the-app.md §3.56.
+- **A car that connects does not launch the CarPlay scene: it says "play".**
+  The scene connects when the driver opens the app on the car's screen, and a
+  route change reaches only a running process, so neither starts audio from a
+  pocket. What Spotify answers is the remote play command, which iOS wakes or
+  launches the last-playing app to deliver, with no window. It went to
+  `resume()`, which does nothing with no item, and was answered `.success`
+  (2026-11-14). A remote command goes through
+  `PlaybackController.remotePlay()`; anything it needs is wired in
+  `AppServices.init`, never in a view or a scene. And an interruption takes
+  the audio session: clear `hasActiveSession` so the next play takes it back.
+  Not yet seen in a car. state-of-the-app.md §3.92.
 - **A rendered relative date is true only at the instant it is drawn, so it
   must never be stored.** `browsePodcastEpisodes` put `"2 hr ago"`, formatted
   against `Date()` at fetch time, into a `MediaEntry.subtitle`, which
@@ -512,6 +535,23 @@ an Arabic crash on the way (§3.68).
   `itemTime` was set. Refuse to answer while the parts disagree
   (`item.id == queue.current?.id`), and fire "the item changed" *after* the
   cursor, not before. state-of-the-app.md §3.59.
+- **A timeline may hold only some of an item, and then its end is not the
+  item's end.** `offlineItem` builds from the files on disk; reaching the
+  last of them reported position = duration, which is "finished", pushed to
+  the server. `PlaybackItem.wholeDuration` says so; anything that reads
+  "the end" asks `isMissingAudio` first, and nothing is queued across a
+  hole (`Timeline.contiguousPart`). The fix before it (§3.90) caused this:
+  when a resolver starts answering for more cases, read every consumer of
+  its answer. state-of-the-app.md §3.91.
+- **Next and Previous on spoken word never seek to the end or to zero.**
+  Either is the loss of a listener's place, synced. Android offers both
+  buttons for everything. §3.91.
+- **A playlist's rows are positions, so a playlist is never de-duplicated**
+  (`fullBrowse` keeps repeats for `.playlist`): Remove and Reorder send
+  those positions to the server. §3.91.
+- **A download's parts are indexes into the server's files as they were.**
+  Compare `DownloadManifest.matches(_:)` before fetching or swapping by
+  index. §3.91.
 - **`.accessibilityElement(children: .combine)` is dangerous outside a
   button, not merely near one.** The rule above says never apply it to
   anything *containing* a button, and an audit that grepped for the modifier
@@ -592,6 +632,16 @@ an Arabic crash on the way (§3.68).
   (`QuietCoverStack`, a `Layout`: one pass, no state), and check a layout
   claim with `assertPlayerFits` on a real screen, not by reading. forensic
   audit A10.
+- **A test suite with one test fewer than it has may not have been
+  compiled.** Building a `String.LocalizationValue` by hand in a test made
+  the compiler use 8.5 GB and be killed with no error printed ("Build
+  operation failed without specifying any errors"); the next build linked
+  the previous object, without that test, and the run passed. Count the
+  tests in a new suite's result. **A test that crashes the process does the
+  same**: Xcode relaunches the rest ("Restarting after unexpected exit") and
+  the summary can read "3 tests passed" for a suite of 7 with a failure in
+  it. Never index an array in an assertion without checking its size first.
+  docs/android/shared-code.md §14.
 - **A `List` gives every `NavigationLink` inside it a disclosure chevron,
   including the ones in a grid sitting in one of its rows**, and a custom
   button style does not remove it. `navigationLinkIndicatorVisibility(.hidden)`
@@ -674,7 +724,11 @@ an Arabic crash on the way (§3.68).
   inputs matter. The App Intents processor writes its own
   `ExtractedAppShortcutsMetadata.stringsdata`; derived data also keeps the
   `.stringsdata` of source files deleted since. `tools/l10n/sync.sh` gets
-  both right: use it, not the tools by hand. §3.68.
+  both right: use it, not the tools by hand. §3.68. **And a build that
+  failed extracted only what compiled**: synced from one, the rest was
+  "stale" and 18,000 lines left the app's catalogue (2026-10-18, restored
+  from git). `sync.sh` now refuses while any source file has no
+  `.stringsdata`; read the build's result before syncing anyway.
 
 - **Replacing a `NavigationPath` with another value at the same depth can
   keep the page that was there**, with its `@State` and a `.task` that does
@@ -698,6 +752,55 @@ an Arabic crash on the way (§3.68).
   it to go left it in place. And the audit's contrast check is not a gate: it
   reported text measuring 9.8 to 1 as failed. `PaletteContrastTests`
   measures the real tokens by the WCAG formula; a new colour goes through it.
+
+- **Subscribing to a podcast is done by the listener's server, and the one
+  thing the phone fetches from anywhere else is a cover.** The server searches
+  the directory and reads the feed. The Add a podcast sheet draws each
+  result's real cover from the directory's image servers (the developer's
+  decision, 2026-11-15, after a sheet of lettered squares "does NOT look good
+  at all"): through `PodcastArtwork.url` only, HTTPS only, and the in-app
+  Privacy page, Help, `docs/quietcast-privacy.md` and the website say so.
+  Anything else fetched from a third party is a new promise broken, not an
+  extension of this one. The sheet still searches when asked, never per
+  keystroke, and asks `ProStore` nothing. §3.94, §3.97.
+- **A new screen is made of the design system's pieces or it is not
+  finished.** The first Add a podcast sheet had its own header, its own
+  squares for covers, a hand-filled capsule for a button and
+  `.font(.system(size:))`; it worked and was rejected on sight. A sheet has
+  a navigation bar; a cover is `QuietArtwork`; a group of rows is
+  `quietCard()`; the main action is `.glassProminent`; a page about one
+  thing is laid out as `CollectionDetailView`'s header is. And **a primary
+  action is never a bare symbol in the bar**: Add a podcast is the first
+  tile of Shows, as New Playlist leads Playlists in Apple Music. Go down
+  design-system §9 before photographing, not after. §3.97.
+- **Audiobookshelf answers 403 to someone signed in and not allowed, and
+  `ServerHTTPClient.refusal` reads a 403 from it as a sign-in that failed.**
+  Right for every call any user may make; wrong for an admin-only one, where
+  a non-admin would be told their password was rejected, after a token
+  renewal. Wrap such a call in `AudiobookshelfServer.asAdmin`, which asks
+  `/api/me` who they are before deciding what to say. §3.94.
+- **A new case of a Core enum is not found by the compiler in a `switch` that
+  ends in `default`.** `CollectionDetailView.target()` would have told a
+  genre "nothing to open", and `MediaEntry.actions` would have starred a
+  genre by its name. After adding a role, a filter or a target, read every
+  switch that names the case added before it. §3.95.
+- **A tour whose tests all pass may have photographed nothing.** Twice on
+  2026-11-15: a scratch simulator's saved Audiobookshelf session had been
+  forgotten by the demo server, so every book and podcast stop was an empty
+  screen; and Settings' rows are buttons, not cells, on iOS 27, so its loop
+  photographed one page and stopped. Count the pictures and read them; a
+  stop that must find something should assert that it did. §3.96.
+
+- **A player does not outlive the audio service that made it, and a play
+  that failed is not a file that is bad.** iOS restarted `audiomxd` under a
+  paused book (2026-11-17). The reset handler loaded the part again into the
+  same `AVQueuePlayer`, which was orphaned: nothing played, downloaded or
+  not, until the app was closed. And the item's error (`-11819`, media
+  services were reset) went down the "file would not open" path, which
+  deleted a whole 71 MB part of the book. Make the player again
+  (`AudioEngine.rebuild()`); never delete a download without looking at the
+  file (`DownloadManager.FileVerdict`). The earlier fix's test passed against
+  a fake engine, which cannot die. state-of-the-app.md §3.98.
 
 ## The standing warning
 

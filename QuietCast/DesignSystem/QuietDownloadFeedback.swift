@@ -9,23 +9,20 @@ import QuietCastCore
 @MainActor
 enum QuietDownloadFeedback {
     static func present(_ outcome: DownloadRequestOutcome, on router: AppRouter) {
-        switch outcome {
-        case .removed:
-            QuietHaptics.removal.play()
-            router.showToast("Download removed")
-        case .queued:
-            QuietHaptics.toggle.play()
-            router.showToast("Downloading")
-        case .nothingNeeded:
-            router.showToast("Already downloaded")
-        case .unreachable:
-            QuietHaptics.failure.play()
-            router.showToast("Can't reach your server", isFailure: true)
-        case .needsPro:
+        // The words are Core's (`DownloadRequestOutcome.message`), Android's
+        // too; the haptics and the toast are this app's.
+        guard let message = outcome.message(freeDownloadsLeft: router.freeDownloadsToMention()) else {
             // Not a failure and not a toast: the tap asked for something the
-            // free downloads no longer cover, and the answer is what it
-            // costs. No haptic either; nothing happened yet.
+            // free downloads no longer cover, and the answer is what it costs.
             router.route(to: .pro(.downloads))
+            return
         }
+        switch outcome {
+        case .removed: QuietHaptics.removal.play()
+        case .queued: QuietHaptics.toggle.play()
+        case .unreachable: QuietHaptics.failure.play()
+        case .nothingNeeded, .needsPro: break
+        }
+        router.showToast(translated: message, isFailure: outcome.isFailure)
     }
 }

@@ -2,6 +2,7 @@ import SwiftUI
 import Testing
 import UIKit
 @testable import QuietCast
+import QuietCastCore
 
 /// Every colour the app sets text in, against every ground it sets it on,
 /// measured the way WCAG measures it: 4.5 to 1 for text at ordinary sizes.
@@ -177,11 +178,11 @@ struct PaletteContrastTests {
     /// only for heavier type lost the cover's colour.
     @Test("Increase Contrast, and nothing else, puts the plain page behind the text")
     func groundFollowsIncreaseContrast() {
-        typealias Background = QuietArtworkBackground
-        #expect(Background.ground(hasPalette: true, increasedContrast: true, reduceTransparency: false) == .page)
-        #expect(Background.ground(hasPalette: false, increasedContrast: true, reduceTransparency: true) == .page)
-        #expect(Background.ground(hasPalette: true, increasedContrast: false, reduceTransparency: false) == .derived)
-        #expect(Background.ground(hasPalette: true, increasedContrast: false, reduceTransparency: true) == .kindWash)
-        #expect(Background.ground(hasPalette: false, increasedContrast: false, reduceTransparency: false) == .kindWash)
+        typealias Background = ArtworkGround
+        #expect(Background.choose(hasPalette: true, increasedContrast: true, reduceTransparency: false) == .page)
+        #expect(Background.choose(hasPalette: false, increasedContrast: true, reduceTransparency: true) == .page)
+        #expect(Background.choose(hasPalette: true, increasedContrast: false, reduceTransparency: false) == .derived)
+        #expect(Background.choose(hasPalette: true, increasedContrast: false, reduceTransparency: true) == .kindWash)
+        #expect(Background.choose(hasPalette: false, increasedContrast: false, reduceTransparency: false) == .kindWash)
     }
 }

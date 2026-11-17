@@ -1,5 +1,4 @@
 import Foundation
-import os
 
 /// Logging for the server layer.
 ///
@@ -14,16 +13,15 @@ import os
 /// marked `.public` is either a constant, a count, or an error shape — never a
 /// credential, and never a URL that carries one in its query string.
 public enum ServerLog {
-    private static let subsystem = "uk.co.quietlyuseful.quietcast"
 
     /// Connecting, authenticating, capability discovery.
-    public static let connection = Logger(subsystem: subsystem, category: "server.connection")
+    public static let connection = QuietLog(category: "server.connection")
 
     /// Requests and responses.
-    public static let http = Logger(subsystem: subsystem, category: "server.http")
+    public static let http = QuietLog(category: "server.http")
 
     /// Browse, search and library reads.
-    public static let library = Logger(subsystem: subsystem, category: "server.library")
+    public static let library = QuietLog(category: "server.library")
 }
 
 /// What a public log line may say about an error: its kind and its code,

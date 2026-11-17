@@ -41,6 +41,15 @@ private struct QuietReviewPromptModifier: ViewModifier {
 
     private func askIfEarned() async {
         guard scenePhase == .active, isReady else { return }
+        #if DEBUG
+        // Never under a UI test (`-quietcastMuted`, which every one passes):
+        // a freshly installed scratch simulator earns the prompt part way
+        // through a tour, and it would come up over whatever the test was
+        // about to tap. Added on 2026-11-15 as the cause of a failure that
+        // turned out to be the launch splash (`QuietCastRobot.waitForSplash`);
+        // kept, because the reasoning holds whether or not it has bitten.
+        guard !ProcessInfo.processInfo.arguments.contains("-quietcastMuted") else { return }
+        #endif
         // Cheap check first, so the overwhelmingly common answer — no — costs
         // nothing and never starts a timer.
         guard prompt.isDue(isPlaying: player.isPlaying) else { return }

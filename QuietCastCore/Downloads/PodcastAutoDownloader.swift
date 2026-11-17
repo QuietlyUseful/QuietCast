@@ -1,5 +1,4 @@
 import Foundation
-import os
 
 /// Downloads new podcast episodes as they appear.
 ///
@@ -36,10 +35,10 @@ public final class PodcastAutoDownloader {
     private static let maximumFoundPerSweep = 40
 
     private let downloads: DownloadManager
-    private let defaults: UserDefaults
+    private let defaults: any KeyValueStore
     private static let lastSweepKey = "quietcast.podcasts.lastAutoDownloadSweep"
 
-    public init(downloads: DownloadManager, defaults: UserDefaults = .standard) {
+    public init(downloads: DownloadManager, defaults: any KeyValueStore = PlatformDefaults.standard) {
         self.downloads = downloads
         self.defaults = defaults
     }

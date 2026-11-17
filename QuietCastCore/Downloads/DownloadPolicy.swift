@@ -69,6 +69,26 @@ public enum DownloadStorageLimit: String, CaseIterable, Identifiable, Sendable {
     }
 }
 
+/// What the listener has done with a download, for deciding which goes
+/// first when the storage limit is reached.
+public enum DownloadListening: Sendable, Equatable {
+    /// Finished: the first to go.
+    case played
+    /// Not started, or music, which has no position to say.
+    case untouched
+    /// Part-way through, or in a queue the listener can carry on with: the
+    /// last to go.
+    case inProgress
+
+    var evictionRank: Int {
+        switch self {
+        case .played: 0
+        case .untouched: 1
+        case .inProgress: 2
+        }
+    }
+}
+
 /// Decides what to delete when downloads outgrow their limit.
 ///
 /// Pure, and deliberately so: this deletes a listener's audio, and the rule
@@ -86,10 +106,16 @@ public enum DownloadEviction {
     ///   - protecting: what is playing. Deleting the audio out from under the
     ///     player is the one eviction nobody would forgive.
     ///   - keeping: items the listener marked to keep.
+    ///   - listening: what the listener has done with each item. **Played
+    ///     goes first and part-heard goes last** (§3.91). Ordered by download
+    ///     date alone, a book fetched weeks ago and half listened to was
+    ///     deleted to make room for an album fetched yesterday, with nothing
+    ///     said: when it downloaded is not when the listener was done with it.
     public static func candidates(
         manifests: [DownloadManifest],
         limit: Int64?,
         protecting: MediaID? = nil,
+        listening: (MediaID) -> DownloadListening = { _ in .untouched },
         now: Date = Date()
     ) -> [MediaID] {
         guard let limit, limit > 0 else { return [] }
@@ -106,7 +132,13 @@ public enum DownloadEviction {
                 guard !manifest.isKept else { return false }
                 return manifest.id != protecting
             }
-            .sorted { ($0.completedAt ?? $0.pinnedAt) < ($1.completedAt ?? $1.pinnedAt) }
+            .map { (manifest: $0, rank: listening($0.id).evictionRank) }
+            .sorted { lhs, rhs in
+                if lhs.rank != rhs.rank { return lhs.rank < rhs.rank }
+                return (lhs.manifest.completedAt ?? lhs.manifest.pinnedAt)
+                    < (rhs.manifest.completedAt ?? rhs.manifest.pinnedAt)
+            }
+            .map(\.manifest)
 
         var freed: Int64 = 0
         var evicted: [MediaID] = []

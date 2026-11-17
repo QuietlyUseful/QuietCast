@@ -18,9 +18,11 @@ import os
 /// would be the kind of promise that gets an app deleted.
 ///
 /// Thin on purpose — every decision it acts on (what is new, what to say, what
-/// has already been said) is in `QuietCastCore` where tests can reach it.
+/// has already been said) is in `QuietCastCore` where tests can reach it, and
+/// where Android's notifications follow the same rules: this is only iOS's
+/// `AnnouncementPosting`, and `EpisodeAnnouncer` does the announcing.
 @MainActor
-final class EpisodeNotifier {
+final class EpisodeNotifier: AnnouncementPosting {
 
     private let centre: UNUserNotificationCenter
     private let announced: AnnouncedEpisodes
@@ -28,7 +30,7 @@ final class EpisodeNotifier {
     /// grant or refuse permission on a real notification centre.
     private let currentAuthorisation: @MainActor () async -> UNAuthorizationStatus
     /// Hands one request to the system. The same seam, for the same reason.
-    private let post: @MainActor (UNNotificationRequest) async throws -> Void
+    private let deliver: @MainActor (UNNotificationRequest) async throws -> Void
 
     private static let log = Logger(
         subsystem: "uk.co.quietlyuseful.quietcast",
@@ -46,7 +48,7 @@ final class EpisodeNotifier {
         self.currentAuthorisation = currentAuthorisation ?? {
             await centre.notificationSettings().authorizationStatus
         }
-        self.post = post ?? { try await centre.add($0) }
+        self.deliver = post ?? { try await centre.add($0) }
     }
 
     // MARK: - Permission
@@ -90,64 +92,34 @@ final class EpisodeNotifier {
 
     // MARK: - Posting
 
-    /// Announces whatever of these has not been announced before.
+    func mayPost() async -> Bool {
+        Self.mayPost(await authorizationStatus)
+    }
+
+    func post(_ announcement: EpisodeAnnouncement) async throws {
+        let content = UNMutableNotificationContent()
+        content.title = announcement.title
+        content.body = announcement.body
+        content.sound = .default
+        // What a tap opens: `EpisodeNotificationRoute` reads it back, and
+        // `NotificationResponder` acts on it.
+        content.userInfo = EpisodeNotificationRoute.userInfo(for: announcement)
+        // `trigger: nil` delivers immediately. The app is already awake in
+        // the background having just asked the server; scheduling it for
+        // later would only add a way for it to be lost.
+        try await deliver(UNNotificationRequest(
+            identifier: announcement.identifier,
+            content: content,
+            trigger: nil
+        ))
+    }
+
+    /// Announces whatever of these has not been announced before
+    /// (`EpisodeAnnouncer`, in Core).
     ///
     /// - Returns: how many notifications were posted, for the log.
     @discardableResult
     func announce(_ episodes: [NewEpisode]) async -> Int {
-        guard !episodes.isEmpty else { return 0 }
-        guard Self.mayPost(await authorizationStatus) else {
-            // Denied or never asked. Silently doing nothing is right: the sweep
-            // still ran and still downloaded, and nagging about a permission is
-            // the settings screen's job, not a background task's.
-            return 0
-        }
-
-        let fresh = announced.unannounced(from: episodes)
-        guard !fresh.isEmpty else { return 0 }
-
-        let announcements = EpisodeAnnouncements.build(for: fresh)
-        var posted: [EpisodeAnnouncement] = []
-        for announcement in announcements {
-            let content = UNMutableNotificationContent()
-            content.title = announcement.title
-            content.body = announcement.body
-            content.sound = .default
-            // What a tap opens: `EpisodeNotificationRoute` reads it back, and
-            // `NotificationResponder` acts on it.
-            content.userInfo = EpisodeNotificationRoute.userInfo(for: announcement)
-            // `trigger: nil` delivers immediately. The app is already awake in
-            // the background having just asked the server; scheduling it for
-            // later would only add a way for it to be lost.
-            let request = UNNotificationRequest(
-                identifier: announcement.identifier,
-                content: content,
-                trigger: nil
-            )
-            do {
-                try await post(request)
-                posted.append(announcement)
-            } catch {
-                Self.log.error(
-                    "Could not post announcement: \(LogSafe.describe(error), privacy: .public)"
-                )
-            }
-        }
-
-        // **Only what actually posted.** This used to remember every fresh
-        // episode whatever happened above, the opposite of what its comment
-        // promised: a post the system refused was never tried again. A summary
-        // stands for every episode it counts, so its success covers them all.
-        let delivered = fresh.filter { episode in
-            posted.contains { $0.episodeID == nil || $0.episodeID == episode.id }
-        }
-        announced.remember(delivered)
-        Self.log.info(
-            """
-            Posted \(posted.count, privacy: .public) of \(announcements.count, privacy: .public) \
-            notification(s) for \(fresh.count, privacy: .public) new episode(s)
-            """
-        )
-        return posted.count
+        await EpisodeAnnouncer(poster: self, announced: announced).announce(episodes)
     }
 }

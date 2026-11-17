@@ -86,3 +86,90 @@ struct StoreFileTests {
         #expect(try setAside(beside: folder.appending(path: "quietcast-progress.json")).isEmpty)
     }
 }
+
+/// A store file the system will not let the app read **yet** (§3.91): a
+/// background launch before the phone's first unlock. It used to be moved
+/// aside like a damaged one, and nothing reads a set-aside file back.
+@Suite("Store files that are locked at launch")
+@MainActor
+struct LockedStoreFileTests {
+    private func directory() throws -> URL {
+        let url = URL.temporaryDirectory.appending(path: "qc-locked-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+        return url
+    }
+
+    private func lock(_ url: URL) throws {
+        try FileManager.default.setAttributes([.posixPermissions: 0o000], ofItemAtPath: url.path)
+    }
+
+    private func unlock(_ url: URL) throws {
+        try FileManager.default.setAttributes([.posixPermissions: 0o644], ofItemAtPath: url.path)
+    }
+
+    private func names(in folder: URL) throws -> [String] {
+        try FileManager.default.contentsOfDirectory(atPath: folder.path)
+    }
+
+    @Test("Positions locked at launch are left in place, and read once they can be")
+    func progressSurvivesALockedLaunch() async throws {
+        let folder = try directory()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let book = MediaID(serverID: UUID(), kind: .audiobook, remoteID: "book")
+        let episode = MediaID(serverID: book.serverID, kind: .podcast, remoteID: "show", subID: "ep")
+        await ProgressStore(directory: folder).record(book, position: 4_000, duration: 40_000)
+        let file = folder.appending(path: "quietcast-progress.json")
+
+        try lock(file)
+        let launched = ProgressStore(directory: folder)
+        #expect(try names(in: folder) == ["quietcast-progress.json"], "the locked file was moved aside")
+        // Recorded while locked: kept in memory, not written over the file.
+        await launched.record(episode, position: 30, duration: 600)
+
+        try unlock(file)
+        #expect(await launched.progress(for: book)?.position == 4_000, "the book's place was lost")
+        #expect(await launched.progress(for: episode)?.position == 30)
+        await launched.record(episode, position: 40, duration: 600)
+
+        let relaunched = ProgressStore(directory: folder)
+        #expect(await relaunched.progress(for: book)?.position == 4_000)
+        #expect(await relaunched.progress(for: episode)?.position == 40)
+    }
+
+    @Test("Download records locked at launch are left in place, and read once they can be")
+    func downloadsSurviveALockedLaunch() async throws {
+        let folder = try directory()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let id = MediaID(serverID: UUID(), kind: .audiobook, remoteID: "book")
+        let part = DownloadPart(index: 0, startOffset: 0, duration: 100, fileName: "part-0.mp3")
+        await DownloadStore(rootDirectory: folder).save(DownloadManifest(id: id, title: "Book", parts: [part]))
+        let file = folder.appending(path: "QuietCastDownloads/manifests.json")
+
+        try lock(file)
+        let launched = DownloadStore(rootDirectory: folder)
+        #expect(await launched.all().isEmpty)
+        #expect(try names(in: file.deletingLastPathComponent()).allSatisfy { !$0.contains("unreadable") })
+
+        try unlock(file)
+        await launched.reconcile()
+        #expect(await launched.manifest(for: id) != nil, "every download record was lost to a locked launch")
+    }
+
+    @Test("Saved queues locked at launch are left in place, and read once they can be")
+    func queuesSurviveALockedLaunch() throws {
+        let folder = try directory()
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let track = MediaEntry(id: MediaID(serverID: UUID(), kind: .music, remoteID: "tr-1"), role: .track, title: "Halflight")
+        PlaybackSnapshotStore(directory: folder)
+            .save(PlaybackSnapshot(queue: PlaybackQueue(entries: [track], startingAt: 0), itemTime: 91, updatedAt: Date()))
+        let file = folder.appending(path: "last-played.json")
+
+        try lock(file)
+        let launched = PlaybackSnapshotStore(directory: folder)
+        #expect(launched.snapshot(for: .music) == nil)
+
+        try unlock(file)
+        #expect(launched.resumables.first?.itemTime == 91, "the album's place was lost to a locked launch")
+        #expect(try names(in: folder) == ["last-played.json"])
+    }
+}

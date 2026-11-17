@@ -1,5 +1,5 @@
 import Foundation
-import os
+import Synchronization
 
 /// Lets exactly one caller through, whichever thread it arrives on.
 ///
@@ -18,7 +18,7 @@ import os
 /// was being read and written concurrently with no synchronisation at all.
 public final class OnceOnlyLatch: Sendable {
 
-    private let isClaimed = OSAllocatedUnfairLock(initialState: false)
+    private let isClaimed = Mutex(false)
 
     public init() {}
 

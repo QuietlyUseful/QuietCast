@@ -64,6 +64,25 @@ struct DownloadSectionsTests {
         #expect(sections.complete.isEmpty)
     }
 
+    /// The report (2026-10-21): a 78-track playlist of lossless files over a
+    /// slow uplink read "0 of 78" with a bar a 78th wide while three transfers
+    /// ran, and was taken for stuck. The bytes so far must be on the line.
+    @Test("A group still arriving says how much has come so far")
+    @MainActor
+    func subtitleCarriesBytesInFlight() throws {
+        var moving = track(2, of: "pl-1", state: .downloading(fractionCompleted: 0.4))
+        moving.parts[0].downloadedBytes = 12_197_332
+        let manifests = [track(1, of: "pl-1", state: .pending), moving, track(3, of: "pl-1", state: .pending)]
+        let group = try #require(DownloadSections(manifests: manifests).downloading.first)
+
+        let line = DownloadsDisplay.subtitle(for: group)
+        #expect(line.contains(SettingsSummary.bytes(12_197_332)))
+
+        // Before a byte has arrived there is nothing to say but the count.
+        let waiting = try #require(DownloadSections(manifests: [track(1, of: "pl-1", state: .pending)]).downloading.first)
+        #expect(!DownloadsDisplay.subtitle(for: waiting).contains(SettingsSummary.bytes(0)))
+    }
+
     @Test("Two playlists downloading at once are two rows")
     func twoPlaylists() {
         let manifests = [

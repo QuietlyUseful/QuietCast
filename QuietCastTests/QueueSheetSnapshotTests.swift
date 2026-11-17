@@ -64,7 +64,7 @@ struct QueueSheetSnapshotTests {
         let host = UIHostingController(rootView: sheet
             .environment(ServerStore(
                 credentials: InMemoryCredentialStore(),
-                defaults: UserDefaults(suiteName: "quietcast.tests.\(UUID().uuidString)")!
+                defaults: TestDefaults.named("quietcast.tests.\(UUID().uuidString)")
             ))
             .environment(\.colorScheme, .dark)
         )

@@ -371,6 +371,13 @@ struct CarPlayContentTests {
         #expect(CarPlayContent.actions(for: tracks) == [.playAll, .shuffle])
     }
 
+    @Test("A single offers Play all alone")
+    func offersPlayAllForASingle() {
+        // One track has one order; Shuffle there is a row to read for nothing.
+        let single = [entry("Sports car", role: .track, kind: .music, remote: "tr-1")]
+        #expect(CarPlayContent.actions(for: single) == [.playAll])
+    }
+
     @Test("A podcast's episodes play through but do not shuffle")
     func offersPlayAllForEpisodes() {
         // Rearranging a feed scrambles something whose order is the point.
@@ -413,7 +420,7 @@ struct CarPlayContentTests {
     func musicCategoriesMatchTheLibrary() {
         #expect(
             CarPlayContent.categories(for: .music) ==
-                [.downloaded, .filter(.albums), .filter(.artists), .filter(.playlists), .filter(.favourites)]
+                [.downloaded, .filter(.albums), .filter(.artists), .filter(.playlists), .filter(.genres), .filter(.favourites)]
         )
     }
 
@@ -553,15 +560,19 @@ struct CarPlayDownloadedTests {
         #expect(CarPlayContent.downloaded(from: manifests, kind: nil).count == 3)
     }
 
-    /// Only `.completed` downloads. A part-finished book offered here would stop
-    /// mid-chapter with no server to fall back to for the rest.
-    @Test("A download still in flight is not offered as offline audio")
-    func partialsAreNotOffered() {
+    /// Anything with a file on the device. A book missing a part plays the
+    /// parts it has (§3.90), and leaving it out of the car's list is how a
+    /// book with 36 of 38 files "wasn't there to select" (§3.91). Nothing
+    /// fetched yet is nothing to offer.
+    @Test("A book with files still to come is offered; one with none is not")
+    func partDownloadedBooksAreOffered() {
         var pending = downloadedManifest("book-2", kind: .audiobook, title: "Half A Book")
         pending.parts.append(
             DownloadPart(index: 1, startOffset: 240, duration: 240, fileName: "part-1.mp3", state: .pending)
         )
+        #expect(CarPlayContent.downloaded(from: [pending], kind: .audiobook).count == 1)
 
+        for index in pending.parts.indices { pending.parts[index].state = .pending }
         #expect(CarPlayContent.downloaded(from: [pending], kind: .audiobook).isEmpty)
     }
 
@@ -808,5 +819,103 @@ struct CarPlayDepthTests {
             #expect(kept == min(depth, CarPlayContent.maximumTemplateDepth - 2))
             #expect(kept >= 1)
         }
+    }
+
+    // MARK: - The redesign (1.3 F7)
+
+    private func resumeRow(_ name: String) -> CarPlayRow {
+        CarPlayRow(
+            id: MediaID(serverID: UUID(), kind: .audiobook, remoteID: name),
+            title: name, subtitle: nil, isPlayable: true, isDownloaded: false
+        )
+    }
+
+    @Test("Resume draws its first few items as cards and lists the rest; one item alone is a row")
+    func resumeCards() {
+        let six = (0..<6).map { resumeRow("b\($0)") }
+        let layout = CarPlayContent.resumeLayout(six)
+        #expect(layout.cards == Array(six.prefix(CarPlayContent.maximumResumeCards)))
+        #expect(layout.rows == Array(six.dropFirst(CarPlayContent.maximumResumeCards)))
+        #expect(layout.cards.count + layout.rows.count == six.count, "an item was dropped between the cards and the rows")
+
+        let one = CarPlayContent.resumeLayout([six[0]])
+        #expect(one.cards.isEmpty && one.rows == [six[0]])
+        #expect(CarPlayContent.resumeLayout([]).rows.isEmpty)
+    }
+
+    @Test("Every category is a button or a row, never both and never lost, whatever the car has room for")
+    func rootLayoutLosesNothing() {
+        for tab in [CarPlayTab.music, .books, .podcasts] {
+            let all = CarPlayContent.categories(for: tab)
+            for limit in 0...8 {
+                let layout = CarPlayContent.rootLayout(for: tab, buttonLimit: limit)
+                #expect(layout.buttons + layout.rows == all, "\(tab) at \(limit)")
+                #expect(layout.buttons.count <= limit)
+            }
+            #expect(CarPlayContent.rootLayout(for: tab, buttonLimit: 2).buttons.first == .downloaded)
+        }
+        #expect(CarPlayContent.rootLayout(for: .resume, buttonLimit: 4).buttons.isEmpty)
+    }
+
+    @Test("A row part way through carries how far; one not started, finished or music carries nothing")
+    func rowsCarryProgress() {
+        let server = UUID()
+        let book = MediaEntry(id: MediaID(serverID: server, kind: .audiobook, remoteID: "b"), role: .book, title: "Book", duration: 3_600)
+        func progress(_ position: TimeInterval, finished: Bool = false) -> LocalProgress {
+            LocalProgress(id: book.id, position: position, duration: 3_600, isFinished: finished, updatedAt: Date())
+        }
+        let started = CarPlayContent.rows(for: [book], progress: { _ in progress(900) })[0]
+        #expect(started.heard?.fraction == 0.25)
+        #expect(started.hasPortraitCover)
+        #expect(CarPlayContent.rows(for: [book])[0].heard == nil)
+        #expect(CarPlayContent.rows(for: [book], progress: { _ in progress(2) })[0].heard == nil, "two seconds in is not started")
+        #expect(CarPlayContent.rows(for: [book], progress: { _ in progress(3_590, finished: true) })[0].heard == nil)
+    }
+
+    @Test("Under a cover, something part way through says only how long is left; one not started keeps its line")
+    func coverDetail() {
+        var row = CarPlayRow(
+            id: MediaID(serverID: UUID(), kind: .audiobook, remoteID: "b"),
+            title: "Book", subtitle: "2h 17m · Offline", isPlayable: true, isDownloaded: true
+        )
+        #expect(CarPlayContent.coverDetail(for: row) == "2h 17m · Offline")
+
+        row.heard = CarPlayRow.Heard(elapsed: 3_600, duration: 3_600 + 18 * 60)
+        let line = CarPlayContent.coverDetail(for: row)
+        #expect(line?.contains("18m") == true)
+        #expect(line?.contains("Offline") == false, "\(line ?? "nil") is the whole row line again")
+    }
+
+    @Test("A playlist's header counts its tracks once")
+    func playlistHeaderCountsOnce() {
+        let server = UUID()
+        let list = MediaEntry(
+            id: MediaID(serverID: server, kind: .music, remoteID: "pl"),
+            role: .playlist, title: "Bangers", subtitle: "150 tracks"
+        )
+        let tracks = (0..<3).map {
+            MediaEntry(id: MediaID(serverID: server, kind: .music, remoteID: "t\($0)"), role: .track, title: "T")
+        }
+        let line = CarPlayContent.header(for: list, children: tracks)?.subtitle ?? ""
+        #expect(line.contains("·") == false, "\(line) says it twice")
+        #expect(line.contains("3"))
+        #expect(CarPlayContent.header(for: list, children: [])?.subtitle == "150 tracks")
+    }
+
+    @Test("A header says who made it and how much there is; folders and single items have none")
+    func headers() {
+        let server = UUID()
+        let album = MediaEntry(id: MediaID(serverID: server, kind: .music, remoteID: "al"), role: .album, title: "Halflight", subtitle: "Mono Atlas")
+        let tracks = (0..<3).map {
+            MediaEntry(id: MediaID(serverID: server, kind: .music, remoteID: "t\($0)"), role: .track, title: "T\($0)")
+        }
+        let header = CarPlayContent.header(for: album, children: tracks)
+        #expect(header?.title == "Halflight")
+        #expect(header?.subtitle?.hasPrefix("Mono Atlas · ") == true)
+        #expect(header?.subtitle?.contains("3") == true)
+
+        let artist = MediaEntry(id: MediaID(serverID: server, kind: .music, remoteID: "ar"), role: .artist, title: "Mono Atlas")
+        #expect(CarPlayContent.header(for: artist, children: [album]) == nil)
+        #expect(CarPlayContent.header(for: tracks[0], children: []) == nil)
     }
 }

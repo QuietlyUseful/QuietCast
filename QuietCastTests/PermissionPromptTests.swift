@@ -33,6 +33,8 @@ struct PermissionPromptTests {
             .compactMapValues { $0 as? String }
     }
 
+    // iOS only: Reads the iOS app's Info.plist; Android asks for no such permission.
+    #if canImport(Darwin)
     @Test("The app does ask for local network access, with a reason")
     func declaresTheReason() {
         // `Bundle.main.infoDictionary` is already localised, so this is the
@@ -40,6 +42,7 @@ struct PermissionPromptTests {
         // the point.
         #expect(Self.declared["NSLocalNetworkUsageDescription"]?.isEmpty == false)
     }
+    #endif
 
     @Test("Every reason is translated into every language")
     func everyReasonInEveryLanguage() {

@@ -17,6 +17,9 @@ import Observation
 @Observable
 public final class AppServices {
 
+    #if canImport(StoreKit)
+    /// The phone's. Android's composition root is the bridge's `AppModel`,
+    /// which makes its own over Play Billing.
     public static let shared: AppServices = {
         #if DEBUG
         // The App Store's pictures: the real app over a library made for the
@@ -38,6 +41,7 @@ public final class AppServices {
         #endif
         return StoreKitPurchases()
     }
+    #endif
 
     public let servers: ServerStore
     public let player: PlaybackController
@@ -206,10 +210,50 @@ public final class AppServices {
         wireBackgroundDownloads()
         wirePurchases()
         wireServerRemoval()
+        wireRemotePlay()
         // Earlier builds wrote signed URLs, request headers and
         // Audiobookshelf's refresh token into the system's shared URL cache and
         // cookie jar. Nothing uses either now; this empties them (§3.73).
         LegacyHTTPState.purge()
+    }
+
+    /// Runs a piece of work that has to finish with the app off the screen.
+    ///
+    /// The app sets this to take a background-task assertion
+    /// (`BackgroundTime`), which Core cannot reach. Without one it is a plain
+    /// task, which is what a test and Android want.
+    @ObservationIgnored public var runInBackground: @MainActor (String, @escaping @MainActor () async -> Void) -> Void = { _, work in
+        Task { await work() }
+    }
+
+    /// "Play", said to a player holding nothing, carries on with the last
+    /// thing the listener was doing.
+    ///
+    /// **In `init`, like the two above it, and for the same reason.** The
+    /// process this matters for has no window and no car scene: iOS woke or
+    /// launched it in the background to deliver one remote command, the
+    /// "play" a car sends when the phone connects, and whatever is not wired
+    /// by the time `AppServices.shared` exists is not there to answer it.
+    ///
+    /// `.listenerAsked`, the trigger Siri's "play" already uses. The system
+    /// sends this command to one app, the one that was playing last, so there
+    /// is no other app's audio to stand aside for, and a button is a button:
+    /// a press on a headset cannot be told from a car's own, and both mean
+    /// play. Answered at once from the saved queues, which are read from disk
+    /// when their store is made; the loading runs under a background
+    /// assertion, because a process woken for one command is suspended again
+    /// in moments unless audio has started, and a queue that is not
+    /// downloaded waits for a server first.
+    ///
+    /// The closure is stored on `player` and captures `self` weakly: no cycle.
+    private func wireRemotePlay() {
+        player.onPlayWithNothingLoaded = { [weak self] in
+            guard let self, !self.lastPlayed.resumables.isEmpty else { return false }
+            self.runInBackground("Resume from a remote play") { [weak self] in
+                await self?.resume(for: .listenerAsked)
+            }
+            return true
+        }
     }
 
     /// Removing a server takes its downloads' resume data with it: each is a
@@ -457,6 +501,17 @@ public final class AppServices {
         }
         // So the storage limit never deletes the audio being read from.
         downloads.currentlyPlaying = { [player] in player.item?.id }
+        // And so the limit takes what has been played before what is part
+        // heard: a recorded position that is not finished, or a place in a
+        // queue the listener can carry on with (an album has no position).
+        downloads.listeningState = { [progress, lastPlayed] id in
+            if let known = progress.knownProgress[id] {
+                if known.isFinished { return .played }
+                if known.position > 0 { return .inProgress }
+            }
+            let queued = lastPlayed.resumables.contains { $0.entries.contains { $0.id == id } }
+            return queued ? .inProgress : .untouched
+        }
         // And so three transfers do not saturate the connection the player is
         // streaming through — see `DownloadConcurrency`.
         downloads.isStreaming = { [player] in player.isStreaming }
@@ -557,6 +612,15 @@ public final class AppServices {
 
             guard let downloads else { return }
             guard player.item?.id == id, let current = player.item else { return }
+            // Loaded from disk with files missing: its timeline has no entry
+            // for the part that just arrived, so there is nothing to swap. The
+            // item is built again from what is on disk now (§3.91).
+            if current.isMissingAudio {
+                if let rebuilt = await downloads.offlineItem(for: id) {
+                    player.adoptDownloadedParts(from: rebuilt)
+                }
+                return
+            }
             let updated = await downloads.localise(current)
             player.adoptSources(from: updated.timeline)
         }
@@ -570,6 +634,9 @@ public final class AppServices {
         // the player does not own: no cycle.
         listening.onSkipIntervalsChanged = { [player] in
             player.skipIntervalsChanged()
+        }
+        listening.onVolumeLevellingChanged = { [player] in
+            player.refreshLevelVolume()
         }
 
         // Each step that can wait is named, and a watch reports the one it
@@ -671,6 +738,9 @@ public final class AppServices {
         // are queued with nothing fetching them. Only once servers are attached:
         // a retry with no server to ask would spend the part's attempts on the
         // app not being ready.
+        // Before `resume()`, which is what tries marked parts again: the
+        // parts §3.98's fault deleted are marked here, once.
+        await downloads.repairCondemnedParts()
         await downloads.resume()
         // Last, and only ever once: a one-shot repair of podcast manifests
         // that captured "2 hr ago" as their subtitle instead of the show's
@@ -688,7 +758,7 @@ public final class AppServices {
     /// Reads the preferences the settings screen writes through as they change.
     /// This is the launch that had no settings screen open.
     private func applyDownloadPreferences() async {
-        let defaults = UserDefaults.standard
+        let defaults = PlatformDefaults.standard
         downloads.preferredQuality = defaults.string(forKey: PreferenceKey.downloadQuality)
             .flatMap(DownloadQuality.init) ?? .original
         downloads.storageLimit = defaults.string(forKey: PreferenceKey.downloadStorageLimit)
@@ -829,7 +899,12 @@ public final class AppServices {
             // waiting for one that is unreachable is the bug this whole path was
             // reported for. A downloaded book resolves entirely from disk
             // through `resolveOffline`, wired in `prepare()` above.
-            if let current = snapshot.current, !downloads.isDownloaded(current.id) {
+            // **`canPlayOffline`, not `isDownloaded`.** A book missing a part
+            // or two is not fully downloaded, but it still has hours of audio on
+            // the phone and `offlineItem` plays them; gating on the stricter
+            // "whole thing is here" sent exactly that book to `bootstrap()` and
+            // sat it on `connectAll()` for the length of a tunnel (§3.58).
+            if let current = snapshot.current, !downloads.canPlayOffline(current.id) {
                 await bootstrap()
                 // Re-checked after the suspension, and after every one below.
                 // `bootstrap()` can take seconds against a slow server, and a tap
@@ -908,7 +983,10 @@ public final class AppServices {
         // `connectAll()`, which on a weak signal does not fail — it waits, up
         // to two minutes — so tapping a fully downloaded book on a walk sat
         // silent with its audio on the device the whole time.
-        if let current = snapshot.current, !downloads.isDownloaded(current.id) {
+        // `canPlayOffline`, not `isDownloaded`: a partially-downloaded book has
+        // audio on disk to start from, and must not wait on `connectAll()` to
+        // do it (§3.58).
+        if let current = snapshot.current, !downloads.canPlayOffline(current.id) {
             await bootstrap()
         }
         prepareForPlayback()
@@ -950,3 +1028,32 @@ public final class AppServices {
         }
     }
 }
+
+#if DEBUG
+extension Showcase {
+    /// Everything `AppServices` owns, pointed at the showcase: iOS's
+    /// `-quietcastShowcase`, and every debug build on Android.
+    @MainActor
+    public static func makeServices(purchases: any PurchaseProviding) -> AppServices {
+        let root = FileManager.default.temporaryDirectory
+            .appending(path: "quietcast-showcase", directoryHint: .isDirectory)
+        // A fresh start each launch: a photograph should not depend on what
+        // the last tour happened to leave playing.
+        try? FileManager.default.removeItem(at: root)
+        try? FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+
+        let (servers, defaults) = makeServers()
+        return AppServices(
+            servers: servers,
+            progress: ProgressCoordinator(store: ProgressStore(directory: root.appending(path: "progress"))),
+            downloads: DownloadManager(
+                store: DownloadStore(rootDirectory: root.appending(path: "downloads")),
+                sessionIdentifier: "quietcast.showcase.downloads"
+            ),
+            listening: ListeningSettings(defaults: defaults),
+            lastPlayed: PlaybackSnapshotStore(directory: root.appending(path: "last-played")),
+            pro: ProStore(purchases: purchases, defaults: defaults)
+        )
+    }
+}
+#endif

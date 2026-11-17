@@ -1,0 +1,22 @@
+{
+  "%lld of %lld tracks · %@ so far": {
+    "ar": "%lld من %lld مقطعًا · %@ حتى الآن",
+    "de": "%lld von %lld Titeln · bisher %@",
+    "es": "%lld de %lld pistas · %@ hasta ahora",
+    "fr": "%lld pistes sur %lld · %@ pour l’instant",
+    "it": "%lld di %lld brani · %@ finora",
+    "nl": "%lld van %lld nummers · %@ tot nu toe",
+    "pt-BR": "%lld de %lld faixas · %@ até agora",
+    "tr": "%lld/%lld parça · şimdiye kadar %@"
+  },
+  "%lld of %lld episodes · %@ so far": {
+    "ar": "%lld من %lld حلقة · %@ حتى الآن",
+    "de": "%lld von %lld Folgen · bisher %@",
+    "es": "%lld de %lld episodios · %@ hasta ahora",
+    "fr": "%lld épisodes sur %lld · %@ pour l’instant",
+    "it": "%lld di %lld episodi · %@ finora",
+    "nl": "%lld van %lld afleveringen · %@ tot nu toe",
+    "pt-BR": "%lld de %lld episódios · %@ até agora",
+    "tr": "%lld/%lld bölüm · şimdiye kadar %@"
+  }
+}

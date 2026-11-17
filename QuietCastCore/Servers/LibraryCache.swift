@@ -1,5 +1,4 @@
 import Foundation
-import os
 
 /// On-disk cache of browse results.
 ///
@@ -102,13 +101,15 @@ public actor LibraryCache {
 
     /// The freshness window that applies to one browse target.
     public static func staleness(for target: BrowseRequest.Target) -> TimeInterval {
+        // Every playlist is already on the short window; the Favourite
+        // songs page (`NavidromeServer.favouriteSongsID`) is one of them.
         switch target {
         case .playlists, .playlist,
              .recentlyAdded, .recentlyPlayed, .favourites, .inProgress,
              .latestEpisodes:
             derivedStaleness
         case .libraryRoot, .artists, .artist, .album, .podcast,
-             .authors, .author, .series, .seriesBooks:
+             .authors, .author, .series, .seriesBooks, .genres, .genre:
             defaultStaleness
         }
     }
@@ -264,6 +265,8 @@ public actor LibraryCache {
         case .series: "series"
         case let .seriesBooks(id): "series_\(id)"
         case .latestEpisodes: "latest_episodes"
+        case .genres: "genres"
+        case let .genre(name): "genre_\(name)"
         }
     }
 

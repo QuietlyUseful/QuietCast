@@ -30,7 +30,7 @@ public final class PinnedHosts: @unchecked Sendable {
     /// the session's delegate answers from here. `ServerStore` publishing pins
     /// in its initialiser was only first because `AppServices.init` happens to
     /// list its parameters in that order.
-    public static let shared = PinnedHosts(savedIn: .standard)
+    public static let shared = PinnedHosts(savedIn: PlatformDefaults.standard)
 
     private let lock = NSLock()
     private var fingerprints: [PinScope: String] = [:]
@@ -38,7 +38,7 @@ public final class PinnedHosts: @unchecked Sendable {
     init() {}
 
     /// Starts from the pins saved with the server list in `defaults`.
-    init(savedIn defaults: UserDefaults) {
+    init(savedIn defaults: any KeyValueStore) {
         fingerprints = Self.pins(for: ServerStore.savedDescriptors(in: defaults))
     }
 
@@ -68,7 +68,7 @@ public final class PinnedHosts: @unchecked Sendable {
         self.fingerprints = fingerprints
     }
 
-    func fingerprint(for scope: PinScope) -> String? {
+    public func fingerprint(for scope: PinScope) -> String? {
         lock.lock()
         defer { lock.unlock() }
         return fingerprints[scope]
@@ -80,7 +80,7 @@ public final class PinnedHosts: @unchecked Sendable {
     }
 }
 
-/// A `URLSession` that honours the user's pins, for fetches that do not belong
+/// The transport that honours the user's pins, for fetches that do not belong
 /// to one server's client. **Fetch through `data(from:)`, never through
 /// `shared` directly**: that is where a URL is signed, and where its signature
 /// is taken back out of anything that fails.
@@ -93,26 +93,27 @@ public final class PinnedHosts: @unchecked Sendable {
 /// URL with its credentials taken out, and a download keeps its own copy, so
 /// there is nothing a second cache was adding.
 public enum PinnedURLSession {
-    public static let shared: URLSession = {
-        let configuration = URLSessionConfiguration.ephemeral
-        configuration.urlCache = nil
-        configuration.requestCachePolicy = .reloadIgnoringLocalCacheData
-        configuration.tlsMinimumSupportedProtocolVersion = .TLSv12
-        configuration.httpAdditionalHeaders = ["User-Agent": ServerHTTPClient.userAgent]
-        // A cover is a few hundred kilobytes and should arrive in seconds. Left
-        // to the defaults, a request idle for under a minute at a time could
-        // run for seven days, so a server dripping a byte every fifty seconds
-        // held a fetch slot for a week (pre-submission hardening TR1).
-        configuration.timeoutIntervalForRequest = 20
-        configuration.timeoutIntervalForResource = 60
-        return URLSession(
-            configuration: configuration,
-            delegate: ServerTrustEvaluator { scope in
-                PinnedHosts.shared.fingerprint(for: scope)
-            },
-            delegateQueue: nil
+    /// Cross-host redirects allowed, because a cover may be served from
+    /// elsewhere; what the request carried comes off first
+    /// (`RedirectPolicy.stripped`). The pin is looked up per request, from
+    /// whichever server the address is on.
+    static var policy: HTTPTransportPolicy {
+        HTTPTransportPolicy(
+            pin: { scope in PinnedHosts.shared.fingerprint(for: scope) },
+            allowsCrossHostRedirects: true,
+            // A cover is a few hundred kilobytes and should arrive in
+            // seconds. Left to the defaults, a request idle for under a
+            // minute at a time could run for seven days, so a server dripping
+            // a byte every fifty seconds held a fetch slot for a week
+            // (pre-submission hardening TR1).
+            requestTimeout: 20,
+            resourceTimeout: 60
         )
-    }()
+    }
+
+    /// Made on first use, which on Android is after the bridge has installed
+    /// its transport (`PlatformHTTP.install`, from `Application.onCreate`).
+    static let shared: any HTTPTransport = PlatformHTTP.makeTransport(policy)
 
     /// Fetches `url`, signed by whichever of the listener's servers it is on.
     ///
@@ -121,14 +122,24 @@ public enum PinnedURLSession {
     /// (`MediaServer.artworkURL(for:size:)`), so nothing that keeps one, a
     /// download record, a saved queue, a cache's file name, can keep a
     /// credential by accident. A URL on no server of the listener's goes as it
-    /// is. A file URL, which a downloaded cover is, goes as it is too.
+    /// is.
+    ///
+    /// **A file URL, which a downloaded cover is, is read from disk here**,
+    /// under the same cap: Apple's `URLSession` loads one and Android's does
+    /// not, and the car draws a downloaded album's cover from exactly that.
     ///
     /// A thrown `URLError` is redacted on the way out, because its description
     /// is the request's whole URL and that is now the signed one.
     public static func data(from url: URL) async throws -> (Data, URLResponse) {
+        if url.isFileURL { return try file(url, limit: maximumBytes) }
         let request = await SigningServers.shared.request(for: url)
         do {
-            return try await bounded(request, in: shared, limit: maximumBytes)
+            // **`data(for:)` buffered whatever came**, and every cover the app
+            // draws comes through here: the in-app cache, the lock screen, the
+            // Watch and a download's cover. A broken or hostile server
+            // answering one with an endless body had the app killed for
+            // memory, and again at the next cover (forensic audit H3).
+            return try await shared.data(for: request, limit: maximumBytes)
         } catch {
             throw CredentialRedaction.redacting(error)
         }
@@ -139,31 +150,11 @@ public enum PinnedURLSession {
     /// original is still nowhere near this.
     static let maximumBytes = 16 * 1024 * 1024
 
-    /// The body, read until it ends or passes `limit`.
-    ///
-    /// **`data(for:)` buffered whatever came**, and every cover the app draws
-    /// comes through here: the in-app cache, the lock screen, the Watch and a
-    /// download's cover. A broken or hostile server answering one with an
-    /// endless body had the app killed for memory, and again at the next
-    /// cover. The same shape as `ServerHTTPClient`'s cap (forensic audit H3),
-    /// which only that client had: refused early when the declared length is
-    /// over, and cut off as soon as the body passes it.
-    static func bounded(_ request: URLRequest, in session: URLSession, limit: Int) async throws -> (Data, URLResponse) {
-        let (bytes, response) = try await session.bytes(for: request)
-        if response.expectedContentLength > Int64(limit) {
-            bytes.task.cancel()
-            throw URLError(.dataLengthExceedsMaximum)
-        }
-        var data = Data()
-        if response.expectedContentLength > 0 { data.reserveCapacity(Int(response.expectedContentLength)) }
-        for try await byte in bytes {
-            data.append(byte)
-            if data.count > limit {
-                bytes.task.cancel()
-                throw URLError(.dataLengthExceedsMaximum)
-            }
-        }
-        return (data, response)
+    static func file(_ url: URL, limit: Int) throws -> (Data, URLResponse) {
+        let size = (try? url.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
+        guard size <= limit else { throw URLError(.dataLengthExceedsMaximum) }
+        let data = try Data(contentsOf: url)
+        return (data, URLResponse(url: url, mimeType: nil, expectedContentLength: data.count, textEncodingName: nil))
     }
 }
 

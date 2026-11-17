@@ -30,14 +30,14 @@ struct RedirectStrippingTests {
         return await withCheckedContinuation { continuation in
             switch delegate {
             case .covers:
-                ServerTrustEvaluator { _ in nil }.urlSession(
+                (PinnedURLSession.shared as! URLSessionTransport).delegate.urlSession(
                     URLSession.shared, task: task, willPerformHTTPRedirection: response, newRequest: redirected
                 ) { continuation.resume(returning: $0) }
             case .downloads:
                 DownloadManager(
                     store: DownloadStore(rootDirectory: URL.temporaryDirectory.appending(path: "qc-strip-\(UUID().uuidString)")),
                     sessionIdentifier: "quietcast.tests.strip.\(UUID().uuidString)"
-                ).urlSession(
+                ).backgroundEngine.urlSession(
                     URLSession.shared, task: task, willPerformHTTPRedirection: response, newRequest: redirected
                 ) { continuation.resume(returning: $0) }
             case .streams:

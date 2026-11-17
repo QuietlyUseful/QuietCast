@@ -75,6 +75,31 @@ sync_catalog() {
     exit 2
   fi
 
+  # **Refuse a build that failed, or is older than the source.** A file that
+  # did not compile has no `.stringsdata`, or last time's, and `sync` calls
+  # every string it does not see stale, which `apply.py` then deletes: a
+  # failed build once took 18,000 lines out of the app's catalogue
+  # (2026-10-18), compiling 37 of the app's 67 files. Every source file of
+  # the target's own folder must have been extracted. (Not "since it last
+  # changed": the build system skips a file whose content has not changed,
+  # so a touched file keeps its older extraction, which is still right.)
+  local source extracted stale=()
+  while IFS= read -r source; do
+    name="$(basename "$source" .swift)"
+    extracted=""
+    for file in "${files[@]}"; do
+      [[ "$(basename "$file" .stringsdata)" == "$name" ]] && extracted="$file"
+    done
+    if [[ -z "$extracted" ]]; then
+      stale+=("${source#"$ROOT"/}")
+    fi
+  done < <(find "$ROOT/${sources[0]}" -name '*.swift')
+  if (( ${#stale[@]} > 0 )); then
+    echo "refusing: $target has ${#stale[@]} source file(s) never extracted, so its build failed; build it first:" >&2
+    printf '  %s\n' "${stale[@]:0:10}" >&2
+    exit 2
+  fi
+
   xcrun xcstringstool sync "$catalog" --stringsdata "${files[@]}"
   echo "$target: synced from ${#files[@]} files"
 }
@@ -84,6 +109,8 @@ sync_catalog "$ROOT/QuietCastCore/Localizable.xcstrings" QuietCastCore QuietCast
 # The Watch app compiles two of Core's files as its own, so its sources are
 # in both folders.
 sync_catalog "$ROOT/QuietCastWatch/Localizable.xcstrings" QuietCastWatch QuietCastWatch QuietCastCore
+# The widgets are a bundle of their own too (1.3), with one of Core's files.
+sync_catalog "$ROOT/QuietCastWidgets/Localizable.xcstrings" QuietCastWidgets QuietCastWidgets QuietCastCore
 
 status=0
 ( cd "$ROOT" && python3 tools/l10n/apply.py ) || status=1
@@ -94,6 +121,7 @@ status=0
 # Editing an `.xcstrings` does not reliably rebuild it: the build system has
 # been seen to test the previous strings. Touching it does.
 touch "$ROOT/QuietCast/Localizable.xcstrings" "$ROOT/QuietCastCore/Localizable.xcstrings" \
-  "$ROOT/QuietCastWatch/Localizable.xcstrings" "$ROOT/QuietCast/AppShortcuts.xcstrings"
+  "$ROOT/QuietCastWatch/Localizable.xcstrings" "$ROOT/QuietCastWidgets/Localizable.xcstrings" \
+  "$ROOT/QuietCast/AppShortcuts.xcstrings"
 
 exit "$status"

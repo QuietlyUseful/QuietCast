@@ -1,5 +1,4 @@
 import Foundation
-import os
 import Observation
 
 /// Owns the set of configured servers, their live connections and their
@@ -52,13 +51,13 @@ public final class ServerStore {
     var serverFactory: @MainActor (ServerDescriptor, ServerCredential, @escaping @Sendable (ServerCredential) -> Void) -> any MediaServer = {
         ServerStore.makeServer(descriptor: $0, credential: $1, credentialUpdated: $2)
     }
-    @ObservationIgnored private let defaults: UserDefaults
+    @ObservationIgnored private let defaults: any KeyValueStore
     /// Internal rather than private for one reader: `Showcase`, which seeds a
     /// preferences suite of its own with two made-up servers in exactly the
     /// shape this store reads.
     @ObservationIgnored nonisolated static let descriptorsKey = "quietcast.servers.descriptors"
 
-    public init(credentials: CredentialStoring = KeychainCredentialStore(), defaults: UserDefaults = .standard) {
+    public init(credentials: CredentialStoring = PlatformCredentials.store(), defaults: any KeyValueStore = PlatformDefaults.standard) {
         self.credentials = credentials
         self.defaults = defaults
         connections = loadDescriptors().map {
@@ -156,6 +155,18 @@ public final class ServerStore {
     /// remove tracks, with the change visible to every other client.
     public func supportsPlaylistEditing(for kind: MediaKind) -> Bool {
         connection(providing: kind)?.capabilities?.supportsPlaylistEditing ?? false
+    }
+
+    /// Whether the server behind a media kind answers `getSimilarSongs2`
+    /// and `getRandomSongs`: Navidrome. Audiobookshelf has neither.
+    public func supportsRadio(for kind: MediaKind) -> Bool {
+        connection(providing: kind)?.descriptor.kind == .navidrome
+    }
+
+    /// Whether a Library list offers Shuffle all: Music's, on a server that
+    /// picks songs at random.
+    public func offersShuffleAll(on filter: LibraryFilter) -> Bool {
+        filter.kind == .music && supportsRadio(for: .music)
     }
 
     public func server(id: UUID) -> (any MediaServer)? { servers[id] }
@@ -544,6 +555,7 @@ public final class ServerStore {
         let indices = Array(connections.indices)
         guard indices.count > 1 else {
             for index in indices { await connect(at: index) }
+            retryUnreachableServers()
             return
         }
         // Unstructured tasks rather than a task group: a group's child closure
@@ -555,6 +567,87 @@ public final class ServerStore {
             Task { await self.connect(at: index) }
         }
         for task in running { await task.value }
+        retryUnreachableServers()
+    }
+
+    // MARK: - Coming back by itself
+
+    /// Whether a failed connection is the network's doing, and so worth
+    /// trying again with nobody asking: no route, a timeout, a server or a
+    /// proxy briefly unwell. A refused sign-in or a certificate that changed
+    /// is the listener's to look at, and is never retried.
+    public nonisolated static func isWorthRetrying(_ error: ServerError) -> Bool {
+        switch error {
+        case .network, .cancelled: true
+        case let .httpStatus(code, _): code >= 500
+        default: false
+        }
+    }
+
+    /// The first wait before a server that could not be reached is tried
+    /// again, doubling to `longestRetryDelay`.
+    nonisolated static let firstRetryDelay: Duration = .seconds(10)
+    nonisolated static let longestRetryDelay: Duration = .seconds(120)
+
+    @ObservationIgnored private var retryTask: Task<Void, Never>?
+    /// Replaced by tests, which cannot wait ten seconds.
+    @ObservationIgnored var retryDelay: (first: Duration, longest: Duration) = (firstRetryDelay, longestRetryDelay)
+
+    private var unreachableServerIDs: [UUID] {
+        connections.compactMap { connection in
+            if case let .failed(error) = connection.status, Self.isWorthRetrying(error) { return connection.id }
+            return nil
+        }
+    }
+
+    /// Keeps trying servers that could not be reached, until they answer
+    /// (§3.91).
+    ///
+    /// **Nothing did.** `connectAll()` runs once per launch, so an app opened
+    /// in a garage, a lift or a car park showed "connection error" for both
+    /// servers until the listener tapped Retry or relaunched, however long
+    /// they then spent on Wi-Fi; and until they did, positions listened to
+    /// offline were not sent and downloads did not restart, since both wait
+    /// on a connected server. Each attempt already waits for a network for
+    /// up to two minutes (`waitsForConnectivity`), so in practice a server
+    /// comes back within moments of the signal doing so. A connection
+    /// changing is what every screen, the downloads and the progress sync
+    /// already re-attach on.
+    public func retryUnreachableServers() {
+        guard retryTask == nil, !unreachableServerIDs.isEmpty else { return }
+        let delays = retryDelay
+        retryTask = Task { [weak self] in
+            var delay = delays.first
+            while !Task.isCancelled {
+                try? await Task.sleep(for: delay)
+                guard !Task.isCancelled, let self else { return }
+                let waiting = self.unreachableServerIDs
+                guard !waiting.isEmpty else {
+                    self.retryTask = nil
+                    return
+                }
+                ServerLog.library.info(
+                    "Trying \(waiting.count, privacy: .public) unreachable server(s) again"
+                )
+                for id in waiting {
+                    guard let index = self.connections.firstIndex(where: { $0.id == id }) else { continue }
+                    await self.connect(at: index)
+                }
+                delay = min(delay * 2, delays.longest)
+            }
+        }
+    }
+
+    /// Tries unreachable servers now, without waiting out the current delay:
+    /// for the app coming back to the screen.
+    public func retryUnreachableServersNow() async {
+        retryTask?.cancel()
+        retryTask = nil
+        for id in unreachableServerIDs {
+            guard let index = connections.firstIndex(where: { $0.id == id }) else { continue }
+            await connect(at: index)
+        }
+        retryUnreachableServers()
     }
 
     /// Bumped each time the listener asks for everything to be fetched from
@@ -589,6 +682,7 @@ public final class ServerStore {
     public func reconnect(id: UUID) async {
         guard let index = connections.firstIndex(where: { $0.id == id }) else { return }
         await connect(at: index)
+        retryUnreachableServers()
     }
 
     private func connect(at index: Int) async {
@@ -649,7 +743,7 @@ public final class ServerStore {
     /// instead of offering a bare "trust anyway" switch. Nothing here changes
     /// what the app trusts.
     public func inspectCertificate(at baseURL: URL) async -> UntrustedCertificateInfo? {
-        await CertificateInspector().inspect(url: Self.normalise(baseURL))
+        await PlatformHTTP.inspectCertificate(url: Self.normalise(baseURL))
     }
 
     public func remove(id: UUID) {
@@ -763,7 +857,7 @@ public final class ServerStore {
     /// The server list as saved, read without a store. For `PinnedHosts`,
     /// which has to know the pins before any store exists (a background
     /// relaunch), and so cannot wait for the main actor.
-    nonisolated static func savedDescriptors(in defaults: UserDefaults) -> [ServerDescriptor] {
+    nonisolated static func savedDescriptors(in defaults: any KeyValueStore) -> [ServerDescriptor] {
         guard let data = defaults.data(forKey: descriptorsKey) else { return [] }
         return (try? JSONDecoder().decode([ServerDescriptor].self, from: data)) ?? []
     }

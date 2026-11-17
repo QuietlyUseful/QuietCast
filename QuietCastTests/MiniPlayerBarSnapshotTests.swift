@@ -43,7 +43,7 @@ struct MiniPlayerBarSnapshotTests {
             .environment(DownloadManager())
             .environment(ServerStore(
                 credentials: InMemoryCredentialStore(),
-                defaults: UserDefaults(suiteName: "quietcast.tests.\(UUID().uuidString)")!
+                defaults: TestDefaults.named("quietcast.tests.\(UUID().uuidString)")
             ))
             .frame(width: 402, height: 100)
             .background(Color.black)
@@ -96,7 +96,7 @@ struct MiniPlayerBarSnapshotTests {
             .environment(DownloadManager())
             .environment(ServerStore(
                 credentials: InMemoryCredentialStore(),
-                defaults: UserDefaults(suiteName: "quietcast.tests.\(UUID().uuidString)")!
+                defaults: TestDefaults.named("quietcast.tests.\(UUID().uuidString)")
             ))
             .frame(width: width, height: 56)
             .clipped()

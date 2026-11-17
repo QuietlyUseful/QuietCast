@@ -1,0 +1,6 @@
+{
+  "Move up": {"ar": "نقل لأعلى", "de": "Nach oben", "es": "Subir", "fr": "Monter", "it": "Sposta su", "nl": "Omhoog", "pt-BR": "Mover para cima", "tr": "Yukarı taşı"},
+  "Move down": {"ar": "نقل لأسفل", "de": "Nach unten", "es": "Bajar", "fr": "Descendre", "it": "Sposta giù", "nl": "Omlaag", "pt-BR": "Mover para baixo", "tr": "Aşağı taşı"},
+  "Reordered %@": {"ar": "أُعيد ترتيب %@", "de": "%@ neu sortiert", "es": "Se reordenó %@", "fr": "%@ réordonnée", "it": "%@ riordinata", "nl": "%@ opnieuw geordend", "pt-BR": "%@ reordenada", "tr": "%@ yeniden sıralandı"},
+  "Couldn't reorder %@": {"ar": "تعذّرت إعادة ترتيب %@", "de": "%@ konnte nicht neu sortiert werden", "es": "No se pudo reordenar %@", "fr": "Impossible de réordonner %@", "it": "Impossibile riordinare %@", "nl": "Kon %@ niet opnieuw ordenen", "pt-BR": "Não foi possível reordenar %@", "tr": "%@ yeniden sıralanamadı"}
+}

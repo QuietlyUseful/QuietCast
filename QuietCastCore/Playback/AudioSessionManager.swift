@@ -1,54 +1,7 @@
+#if canImport(MediaPlayer)
 import AVFoundation
 import Foundation
 import MediaPlayer
-import os
-
-enum PlaybackLog {
-    private static let subsystem = "uk.co.quietlyuseful.quietcast"
-    static let engine = Logger(subsystem: subsystem, category: "playback.engine")
-    static let session = Logger(subsystem: subsystem, category: "playback.session")
-}
-
-/// The audio session, behind a protocol so `PlaybackController` can be tested
-/// without one — activating a real session in a unit test either fails or
-/// interferes with whatever else is playing on the machine.
-public protocol AudioSessionControlling: Sendable {
-    /// Configures and activates the session, returning once it is active.
-    ///
-    /// `async` so the work can leave the main thread: activation can block
-    /// for as long as the system takes to hand over the route, and Xcode
-    /// reports it as a hang risk when it runs on the main thread (forensic
-    /// audit G9). Callers await it **before** setting a rate, so sound never
-    /// starts ahead of its session.
-    func activate(forSpokenWord: Bool) async throws
-    func deactivate() throws
-
-    /// Whether **another app** is playing audio right now.
-    ///
-    /// Asked before anything starts on its own. Auto-resume used to ask only
-    /// whether *this* app was playing, which is a different question with the
-    /// same shape: a driver got into a car with a video app already going, the
-    /// CarPlay scene came up, and QuietCast took the session and started
-    /// something of its own choosing over the top of it.
-    ///
-    /// Defaulted to `false` so a test double is unaffected — the doubles in this
-    /// project exist to keep a real session out of a unit test, and none of them
-    /// has an opinion about other apps.
-    var isOtherAudioPlaying: Bool { get }
-
-    /// A one-line description of the live session and its output route, for
-    /// the log. Never branched on — it exists so a device log can say what the
-    /// system actually thought was going on.
-    ///
-    /// Defaulted for the same reason as `isOtherAudioPlaying`: a test double
-    /// has no session to describe.
-    var stateDescription: String { get }
-}
-
-public extension AudioSessionControlling {
-    var isOtherAudioPlaying: Bool { false }
-    var stateDescription: String { "no session" }
-}
 
 public struct AudioSessionManager: AudioSessionControlling {
     /// One change to the session: activate for a kind, or deactivate.
@@ -213,36 +166,6 @@ public struct AudioSessionManager: AudioSessionControlling {
     }
 }
 
-/// Publishes to the lock screen, Control Centre and CarPlay.
-public protocol NowPlayingPresenting: Sendable {
-    @MainActor func update(item: PlaybackItem, itemTime: TimeInterval, duration: TimeInterval, rate: Double)
-    @MainActor func clear()
-
-    /// Supplies a way to turn an opaque `.remote` cover reference into a URL.
-    ///
-    /// Defaulted to a no-op so a test double is unaffected, but **not optional
-    /// in practice**: without it `.remote` is a dead end here, and `.remote` is
-    /// exactly what a downloaded item ends up carrying.
-    @MainActor func setArtworkResolver(_ resolve: (@Sendable (ArtworkRef) async -> URL?)?)
-
-    /// Hands the cover over again, for a screen that has only just arrived.
-    /// See `NowPlayingPresenter.republishArtwork()`.
-    @MainActor func republishArtwork()
-}
-
-public extension NowPlayingPresenting {
-    @MainActor func setArtworkResolver(_ resolve: (@Sendable (ArtworkRef) async -> URL?)?) {}
-
-    /// Nothing to hand over, for a test double.
-    @MainActor func republishArtwork() {}
-
-    /// With the listener's chosen speed as well. Defaulted to the plain
-    /// update so a test double is unaffected.
-    @MainActor func update(item: PlaybackItem, itemTime: TimeInterval, duration: TimeInterval, rate: Double, defaultRate: Double) {
-        update(item: item, itemTime: itemTime, duration: duration, rate: rate)
-    }
-}
-
 public final class NowPlayingPresenter: NowPlayingPresenting, @unchecked Sendable {
     /// The item whose artwork is **on screen**, so it is fetched once per item
     /// rather than on every pause, seek and position update.
@@ -353,6 +276,18 @@ public final class NowPlayingPresenter: NowPlayingPresenting, @unchecked Sendabl
 
         info[MPNowPlayingInfoPropertyMediaType] = MPNowPlayingInfoMediaType.audio.rawValue
 
+        // **Which item this is, so a write is not a new one.** Without it the
+        // system gives every dictionary a random content item id, and each
+        // play, pause, seek and cover replaced the item anything was reading.
+        // In the car (2026-10-20) CarPlay's own Play command caused a write
+        // 0.3s before CarPlay asked for the cover of the item it had been
+        // shown: "Got nil items for artwork request", cached against the
+        // cover's hash, which a republish cannot change, and a placeholder
+        // for the rest of the drive. Measured in the Simulator: with this set,
+        // a write for the same item invalidates nothing. The other writes in
+        // this file start from the published dictionary, so they carry it.
+        info[MPNowPlayingInfoPropertyExternalContentIdentifier] = item.id.description
+
         // Keep whatever artwork was already published while a new one loads,
         // rather than blanking the lock screen between tracks.
         if let existing = MPNowPlayingInfoCenter.default().nowPlayingInfo?[MPMediaItemPropertyArtwork] {
@@ -434,6 +369,14 @@ public final class NowPlayingPresenter: NowPlayingPresenting, @unchecked Sendabl
     /// `nowPlayingInfo` the whole time, and a placeholder on the car. The
     /// object is rebuilt rather than written back, because the same object
     /// written again is the very thing that had not reached it.
+    ///
+    /// **A new object is not a new cover to the car, though.** The system
+    /// names a cover by a hash of its image (measured in the Simulator,
+    /// 2026-10-20: a new object and a new `UIImage` of the same pixels kept
+    /// the same artwork id), and CarPlay caches by that name, a failure
+    /// included. So this cannot undo a cover the car failed to fetch; what
+    /// prevents the failure is the item keeping its identity across writes,
+    /// in `update`.
     ///
     /// With no cover yet, the item is forgotten as fetched, so the next
     /// `update` asks for it.
@@ -697,23 +640,36 @@ public final class RemoteCommandBridge {
         }
         NowPlayingTrace.note("remoteCommands: every target removed, re-adding")
 
+        // Play and pause are logged in a Release build too, with nothing in
+        // them but the fact: whether a car said "play" at all, and whether
+        // there was anything loaded to play, is the first question about any
+        // report of a drive that started in silence, and no log held it.
         centre.playCommand.addTarget { [weak self] _ in
             NowPlayingTrace.note("remote command received: play")
             guard let controller = self?.controller else { return .noActionableNowPlayingItem }
-            controller.resume()
-            return .success
+            let loaded = controller.item != nil
+            let handled = controller.remotePlay()
+            PlaybackLog.session.info(
+                "Remote command: play, loaded: \(loaded, privacy: .public), handled: \(handled, privacy: .public)"
+            )
+            return handled ? .success : .noActionableNowPlayingItem
         }
         centre.pauseCommand.addTarget { [weak self] _ in
             NowPlayingTrace.note("remote command received: pause")
             guard let controller = self?.controller else { return .noActionableNowPlayingItem }
+            PlaybackLog.session.info("Remote command: pause")
             controller.pause()
             return .success
         }
         centre.togglePlayPauseCommand.addTarget { [weak self] _ in
             NowPlayingTrace.note("remote command received: togglePlayPause")
             guard let controller = self?.controller else { return .noActionableNowPlayingItem }
-            controller.togglePlayPause()
-            return .success
+            let loaded = controller.item != nil
+            let handled = controller.remoteTogglePlayPause()
+            PlaybackLog.session.info(
+                "Remote command: togglePlayPause, loaded: \(loaded, privacy: .public), handled: \(handled, privacy: .public)"
+            )
+            return handled ? .success : .noActionableNowPlayingItem
         }
 
         centre.skipBackwardCommand.preferredIntervals = [NSNumber(value: skipBack)]
@@ -856,8 +812,12 @@ public final class RemoteCommandBridge {
     /// write, so setting repeat again on a shuffle press, or shuffle again
     /// when the item changed, flickered buttons that had not changed (C9).
     public func syncModes(shuffled: Bool, repeatMode: RepeatMode, caller: String = #function, file: String = #fileID, line: Int = #line) {
+        syncModes(shuffled: shuffled, repeatMode: repeatMode, site: NowPlayingTrace.site(caller, file, line))
+    }
+
+    public func syncModes(shuffled: Bool, repeatMode: RepeatMode, site: String) {
         let centre = MPRemoteCommandCenter.shared()
-        NowPlayingTrace.note("syncModes(shuffled: \(shuffled), repeat: \(repeatMode)) from \(NowPlayingTrace.site(caller, file, line)); current shuffle \(centre.changeShuffleModeCommand.currentShuffleType.rawValue), repeat \(centre.changeRepeatModeCommand.currentRepeatType.rawValue), enabled \(centre.changeShuffleModeCommand.isEnabled)/\(centre.changeRepeatModeCommand.isEnabled)")
+        NowPlayingTrace.note("syncModes(shuffled: \(shuffled), repeat: \(repeatMode)) from \(site); current shuffle \(centre.changeShuffleModeCommand.currentShuffleType.rawValue), repeat \(centre.changeRepeatModeCommand.currentRepeatType.rawValue), enabled \(centre.changeShuffleModeCommand.isEnabled)/\(centre.changeRepeatModeCommand.isEnabled)")
         let shuffleType: MPShuffleType = shuffled ? .items : .off
         if centre.changeShuffleModeCommand.currentShuffleType != shuffleType {
             centre.changeShuffleModeCommand.currentShuffleType = shuffleType
@@ -915,3 +875,180 @@ protocol RemoteCommandSwitch: AnyObject {
 }
 
 extension MPRemoteCommand: RemoteCommandSwitch {}
+
+// MARK: - The session's events, from AVAudioSession
+
+public extension AudioSessionControlling {
+    @MainActor func observeEvents(_ handle: @escaping @MainActor (AudioSessionEvent) -> Void) -> AnyObject? {
+        #if os(iOS)
+        AudioSessionEvents(handle)
+        #else
+        nil
+        #endif
+    }
+
+    var phoneSetsVolume: Bool {
+        #if os(iOS)
+        PlaybackController.phoneSetsVolume(outputs: AVAudioSession.sharedInstance().currentRoute.outputs.map(\.portType))
+        #else
+        true
+        #endif
+    }
+}
+
+#if os(iOS)
+/// `AVAudioSession`'s interruption and route-change notifications, for as
+/// long as this is held.
+///
+/// **An interruption silences the player at the system level whether or not
+/// this app hears about it**, and once nothing here did: `status` stayed
+/// `.playing` through a whole phone call and there was nothing to start audio
+/// again once it was over. "It just stops and never comes back." A lost route
+/// is the same one step removed: the system silences it without an
+/// interruption, `status` kept saying `.playing`, and that stale `true` is what
+/// `AutoResume` read as "already playing" the next time the car reappeared.
+/// Both are registered with `queue: .main`, so `assumeIsolated` states a
+/// fact.
+@MainActor
+final class AudioSessionEvents {
+    private var observers: [NSObjectProtocol] = []
+
+    init(_ handle: @escaping @MainActor (AudioSessionEvent) -> Void) {
+        observers.append(NotificationCenter.default.addObserver(
+            forName: AVAudioSession.interruptionNotification,
+            object: nil,
+            queue: .main
+        ) { notification in
+            let rawType = notification.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt
+            let rawOptions = notification.userInfo?[AVAudioSessionInterruptionOptionKey] as? UInt
+            let shouldResume = rawOptions.map {
+                AVAudioSession.InterruptionOptions(rawValue: $0).contains(.shouldResume)
+            } ?? false
+            MainActor.assumeIsolated {
+                switch rawType {
+                case AVAudioSession.InterruptionType.began.rawValue:
+                    handle(.interruptionBegan)
+                case AVAudioSession.InterruptionType.ended.rawValue:
+                    handle(.interruptionEnded(shouldResume: shouldResume))
+                default:
+                    break
+                }
+            }
+        })
+
+        // `.categoryChange` fires constantly as this app configures its own
+        // session; only the device going away is a lost route.
+        observers.append(NotificationCenter.default.addObserver(
+            forName: AVAudioSession.routeChangeNotification,
+            object: nil,
+            queue: .main
+        ) { notification in
+            let raw = notification.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt
+            MainActor.assumeIsolated {
+                handle(.routeChanged(deviceLost: raw == AVAudioSession.RouteChangeReason.oldDeviceUnavailable.rawValue))
+            }
+        })
+        observers.append(NotificationCenter.default.addObserver(
+            forName: AVAudioSession.mediaServicesWereResetNotification,
+            object: nil,
+            queue: .main
+        ) { _ in
+            MainActor.assumeIsolated { handle(.mediaServicesReset) }
+        })
+    }
+
+    isolated deinit {
+        for observer in observers { NotificationCenter.default.removeObserver(observer) }
+    }
+}
+
+extension PlaybackController {
+    /// Whether the phone's volume is the volume the listener hears.
+    ///
+    /// **Not through CarPlay**: the car owns the volume there, and
+    /// `MPVolumeView` hides its slider for that route. The player's volume row
+    /// is that view between two speaker symbols, so in a car it was the two
+    /// symbols with nothing between them, which looked like a control nobody
+    /// had built (the developer's phone, 2026-10-04, out [CarAudio]).
+    nonisolated static func phoneSetsVolume(outputs: [AVAudioSession.Port]) -> Bool {
+        !outputs.contains(.carAudio)
+    }
+}
+#endif
+
+extension RemoteCommandBridge: RemoteCommandsControlling {
+    public func activate() {
+        activate(skipBack: 15, skipForward: 30)
+    }
+}
+
+// MARK: - The trace of what is published to MediaPlayer
+
+extension NowPlayingTrace {
+    // MARK: - Now Playing info
+
+    #if DEBUG
+    /// The last dictionary published, to say what each publish changed.
+    @MainActor fileprivate static var lastInfo: [String: Any]?
+    #endif
+
+    /// Logs a publish of `nowPlayingInfo`: every key that changed, with old and
+    /// new values, and whether the artwork is a new object.
+    @MainActor
+    static func publishing(_ info: [String: Any]?, from site: String) {
+        #if DEBUG
+        defer { lastInfo = info }
+        guard let info else {
+            note("nowPlayingInfo = nil from \(site)")
+            return
+        }
+        guard let old = lastInfo else {
+            note("nowPlayingInfo first publish from \(site): \(describe(info))")
+            return
+        }
+        var changes: [String] = []
+        for key in Set(old.keys).union(info.keys).sorted() {
+            let before = old[key].map(render) ?? "absent"
+            let after = info[key].map(render) ?? "absent"
+            if before != after { changes.append("\(short(key)) \(before) -> \(after)") }
+        }
+        note("nowPlayingInfo publish from \(site): \(changes.isEmpty ? "no changes (identical dictionary written again)" : changes.joined(separator: "; "))")
+        #endif
+    }
+
+    @MainActor
+    static func playbackState(_ state: MPNowPlayingPlaybackState, skipped: Bool) {
+        #if DEBUG
+        let name = switch state {
+        case .playing: "playing"
+        case .paused: "paused"
+        case .stopped: "stopped"
+        case .interrupted: "interrupted"
+        case .unknown: "unknown"
+        @unknown default: "raw \(state.rawValue)"
+        }
+        note("playbackState \(name)\(skipped ? " (unchanged, not written)" : " written")")
+        #endif
+    }
+
+    #if DEBUG
+    fileprivate static func describe(_ info: [String: Any]) -> String {
+        info.keys.sorted().map { "\(short($0))=\(render(info[$0]!))" }.joined(separator: ", ")
+    }
+
+    fileprivate static func render(_ value: Any) -> String {
+        if let artwork = value as? MPMediaItemArtwork {
+            return "artwork#\(String(UInt(bitPattern: ObjectIdentifier(artwork).hashValue), radix: 16))"
+        }
+        if let number = value as? NSNumber { return number.stringValue }
+        if let string = value as? String { return "\"\(string.prefix(40))\"" }
+        return String(describing: value).prefix(60).description
+    }
+
+    fileprivate static func short(_ key: String) -> String {
+        key.replacingOccurrences(of: "MPNowPlayingInfoProperty", with: "")
+            .replacingOccurrences(of: "MPMediaItemProperty", with: "")
+    }
+    #endif
+}
+#endif

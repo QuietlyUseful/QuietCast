@@ -36,7 +36,7 @@ struct DownloadRowView: View {
             } else {
                 Button(action: onPlay) { content }
                     .buttonStyle(.quietPressRow)
-                    .disabled(!manifest.state.isPlayableOffline)
+                    .disabled(!manifest.hasAudioOnDevice)
             }
         }
         .tag(manifest.id)
@@ -155,32 +155,14 @@ struct DownloadRowView: View {
 
     // MARK: - Derived state
 
-    private var isActive: Bool {
-        switch manifest.state {
-        case .queued, .downloading: true
-        case .completed, .partial, .failed: false
-        }
-    }
+    // Every rule here is Core's (`DownloadRowDisplay`), Android's too.
+    private var isActive: Bool { DownloadRowDisplay.isActive(manifest) }
 
-    /// A part-finished download is worth retrying too — it is the case where
-    /// the user already has most of the bytes and only the tail is missing.
-    private var canRetry: Bool {
-        switch manifest.state {
-        case .failed, .partial: true
-        case .queued, .downloading, .completed: false
-        }
-    }
+    private var canRetry: Bool { DownloadRowDisplay.canRetry(manifest) }
 
-    /// A download the listener stopped is resumed; one the server refused is
-    /// retried. Same call, and not the same sentence.
-    private var wasCancelled: Bool {
-        guard case let .failed(reason) = manifest.state else { return false }
-        return reason == DownloadManager.cancelledReason
-    }
+    private var wasCancelled: Bool { DownloadRowDisplay.wasCancelled(manifest) }
 
-    private var retryTitle: String {
-        wasCancelled ? String(localized: "Resume") : String(localized: "Retry")
-    }
+    private var retryTitle: String { DownloadRowDisplay.retryTitle(manifest) }
 
     /// How far through it the listener is, from the one shared rule. Music
     /// has no recorded position, so it always reads as its length.
@@ -193,60 +175,19 @@ struct DownloadRowView: View {
         return nil
     }
 
-    /// What a listener wants from a finished download, in order: when an
-    /// episode came out, how long it is or how much is left, then its size.
-    /// It showed only the size (forensic audit V7). The date is formatted here,
-    /// in `body`, because a relative date is only true when drawn (§3.57).
-    private var completedText: String {
-        var parts: [String] = []
-        if manifest.id.kind == .podcast, let published = manifest.publishedAt {
-            parts.append(published.relativeDescription)
-        }
-        switch listening {
-        case let .notStarted(duration):
-            if let duration { parts.append(duration.formattedDuration) }
-        case let .inProgress(_, remaining):
-            if let remaining { parts.append(remaining.formattedRemaining) }
-        case .finished:
-            parts.append(String(localized: "Played"))
-        }
-        parts.append(Self.bytes(manifest.downloadedBytes))
-        return parts.joined(separator: " · ")
-    }
-
     private var statusText: String {
-        switch manifest.state {
-        case .queued:
-            String(localized: "Waiting")
-        case let .downloading(fraction):
-            String(localized: "\(Int(saturating: fraction * 100))% · \(Self.bytes(manifest.downloadedBytes))")
-        case .completed:
-            completedText
-        case let .partial(completed, total):
-            // The honest line. A part-downloaded book stops where its first
-            // missing file begins, and that is what someone about to lose
-            // signal needs to know.
-            String(localized: "\(completed) of \(total) files · plays offline to \((manifest.offlineLimit ?? 0).formattedDuration)")
-        case let .failed(reason):
-            // The cancelled reason is a constant compared elsewhere, so it is
-            // stored untranslated and translated here, for display only.
-            reason == DownloadManager.cancelledReason ? String(localized: "Cancelled") : reason
-        }
+        DownloadRowDisplay.status(manifest, progress: progress.progress(for: manifest.id))
     }
 
     private var statusColour: Color {
-        // A download the listener stopped is not a failure, and colouring it
-        // in the same red as an expired sign-in would report their own
-        // decision back to them as something that went wrong.
-        if wasCancelled { return QuietColours.textSecondary }
-        switch manifest.state {
-        case .failed: return QuietColours.destructive
-        case .partial: return QuietColours.warning
-        default: return QuietColours.textSecondary
+        switch DownloadRowDisplay.tone(manifest) {
+        case .failure: QuietColours.destructive
+        case .warning: QuietColours.warning
+        case .neutral: QuietColours.textSecondary
         }
     }
 
     private static func bytes(_ count: Int64) -> String {
-        ByteCountFormatter.string(fromByteCount: count, countStyle: .file)
+        SettingsSummary.bytes(count)
     }
 }

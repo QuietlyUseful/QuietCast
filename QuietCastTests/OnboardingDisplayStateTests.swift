@@ -47,7 +47,13 @@ struct OnboardingDisplayStateTests {
         // Credentials really do go to the Keychain, and nothing is sent to a
         // third party — the app talks only to the user's own servers. If either
         // ever stops being true, this test should be what stops the claim.
+        #if os(Android)
+        // On Android they are sealed by a Keystore key in files never backed
+        // up (`EncryptedFileCredentialStore`, `KeystoreSealing`).
+        #expect(copy.localizedCaseInsensitiveContains("encrypted on this device and never backed up"))
+        #else
         #expect(copy.localizedCaseInsensitiveContains("Keychain"))
+        #endif
         #expect(copy.localizedCaseInsensitiveContains("no accounts"))
     }
 }

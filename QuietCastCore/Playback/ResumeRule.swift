@@ -6,9 +6,10 @@ import Foundation
 /// car is a reason to make a noise; opening an app is not, and neither is a
 /// speaker appearing in a kitchen.
 public enum ResumeTrigger: Equatable, Sendable, CaseIterable {
-    /// CarPlay connected, or its scene came up. This means a car and nothing
-    /// else.
-    case carPlay
+    /// A car's own system connected: CarPlay (its scene came up) or Android
+    /// Auto. This means a car and nothing else. Was `carPlay`, before a
+    /// second car shared the rule.
+    case carConnected
     /// A Bluetooth audio route appeared. Usually a car stereo — but iOS reports
     /// a kitchen speaker and most headphones the same way, so this is a guess.
     case bluetoothAudio
@@ -27,7 +28,7 @@ public enum ResumeTrigger: Equatable, Sendable, CaseIterable {
     /// is an explicit request.
     public var obeysTheCarSetting: Bool {
         switch self {
-        case .carPlay, .bluetoothAudio: true
+        case .carConnected, .bluetoothAudio: true
         case .appOpened, .listenerAsked: false
         }
     }
@@ -35,7 +36,7 @@ public enum ResumeTrigger: Equatable, Sendable, CaseIterable {
     /// Whether this signal is allowed to make a sound at all.
     public var mayStartPlayback: Bool {
         switch self {
-        case .carPlay, .bluetoothAudio, .listenerAsked: true
+        case .carConnected, .bluetoothAudio, .listenerAsked: true
         case .appOpened: false
         }
     }
@@ -59,7 +60,7 @@ public enum ResumeTrigger: Equatable, Sendable, CaseIterable {
     /// ask for a car in the first place.
     public var maximumAge: TimeInterval? {
         switch self {
-        case .carPlay: 36 * 60 * 60
+        case .carConnected: 36 * 60 * 60
         case .bluetoothAudio: 12 * 60 * 60
         case .appOpened, .listenerAsked: nil
         }
@@ -79,7 +80,7 @@ public enum ResumeTrigger: Equatable, Sendable, CaseIterable {
     /// because taking a `.playback` session interrupts whoever has it.
     public var claimsSessionWhenCueing: Bool {
         switch self {
-        case .carPlay: true
+        case .carConnected: true
         case .bluetoothAudio, .appOpened, .listenerAsked: false
         }
     }

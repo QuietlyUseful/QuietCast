@@ -34,6 +34,13 @@ struct LibraryView: View {
     /// avoids for the same reason: a view with more than one silently keeps
     /// only the last one registered.
     @State private var addingToPlaylist: MediaEntry?
+    @State private var isNamingNewPlaylist = false
+    @State private var newPlaylistName = ""
+    /// Rename and Delete from a playlist's row (§3.89): the prompts, in
+    /// Core's words, hosted here for the whole list.
+    @State private var renamingPlaylist: MediaEntry?
+    @State private var renameName = ""
+    @State private var deletingPlaylist: MediaEntry?
     /// A `Binding`, not owned here — so a "See all" request from Home has
     /// something to pop, reset from the root's `applyPendingLibraryFilter()`
     /// rather than from an `.onChange` in this view. See that function and
@@ -65,11 +72,11 @@ struct LibraryView: View {
                 // A server that failed to connect used to just remove its
                 // sections, so a library silently emptied with nothing saying
                 // why. An expired token has to be visible and actionable.
-                ForEach(servers.failedConnections) { connection in
+                ForEach(servers.failureNotices) { notice in
                     ServerFailureBanner(
-                        connection: connection,
-                        onSignIn: { signingIntoKind = connection.descriptor.kind },
-                        onRetry: { Task { await servers.reconnect(id: connection.id) } }
+                        notice: notice,
+                        onSignIn: { signingIntoKind = notice.kind },
+                        onRetry: { Task { await servers.reconnect(id: notice.id) } }
                     )
                 }
 
@@ -123,6 +130,27 @@ struct LibraryView: View {
             // and a sort row would be the one that finally made the grid
             // pointless. It is also where Apple Music puts it.
             .toolbar {
+                // Shuffle all, a hundred songs the server picks at random
+                // (`AppServices.shuffleAll`): "just play something".
+                if servers.offersShuffleAll(on: store.filter) {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button {
+                            shuffleAll()
+                        } label: {
+                            Label(AppServices.shuffleAllTitle, systemImage: "shuffle")
+                        }
+                    }
+                }
+                if servers.offersNewPlaylist(on: store.filter) {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button {
+                            newPlaylistName = ""
+                            isNamingNewPlaylist = true
+                        } label: {
+                            Label("New Playlist", systemImage: "plus")
+                        }
+                    }
+                }
                 ToolbarItem(placement: .topBarTrailing) {
                     layoutToggle
                 }
@@ -155,6 +183,47 @@ struct LibraryView: View {
             }
             .onChange(of: servers.contentGeneration) {
                 Task { await store.load(force: true) }
+            }
+            .alert("New Playlist", isPresented: $isNamingNewPlaylist) {
+                TextField("Playlist name", text: $newPlaylistName)
+                Button("Cancel", role: .cancel) {}
+                Button("Create") { createPlaylist() }
+                    .disabled(PlaylistAdding.trimmedName(newPlaylistName).isEmpty)
+            }
+        }
+        // On the stack, so every page pushed on it has it too.
+        .environment(\.quietOpenPage) { path.append($0) }
+        .alert(Text(PlaylistAdding.renameTitle), isPresented: Binding(get: { renamingPlaylist != nil }, set: { if !$0 { renamingPlaylist = nil } }), presenting: renamingPlaylist) { playlist in
+            TextField(PlaylistAdding.namePlaceholder, text: $renameName)
+            Button(PlaylistAdding.renameButton) { rename(playlist, to: renameName) }
+                .disabled(PlaylistAdding.trimmedName(renameName).isEmpty)
+            Button(PlaylistAdding.cancelButton, role: .cancel) {}
+        }
+        .confirmationDialog(Text(deletingPlaylist.map(PlaylistAdding.deleteQuestion(for:)) ?? ""), isPresented: Binding(get: { deletingPlaylist != nil }, set: { if !$0 { deletingPlaylist = nil } }), titleVisibility: .visible, presenting: deletingPlaylist) { playlist in
+            Button(PlaylistAdding.deleteButton, role: .destructive) { delete(playlist) }
+            Button(PlaylistAdding.cancelButton, role: .cancel) {}
+        } message: { _ in
+            Text(PlaylistAdding.deleteExplanation)
+        }
+    }
+
+    /// Rename and Delete, from a row's menu: Core's (`AppServices.rename`,
+    /// `delete`), the list fetched again after.
+    private func rename(_ playlist: MediaEntry, to name: String) {
+        Task {
+            let outcome = await AppServices.shared.rename(playlist, to: name)
+            router.showToast(translated: outcome.message, isFailure: !outcome.added)
+            if outcome.added { await store.load(force: true) }
+        }
+    }
+
+    private func delete(_ playlist: MediaEntry) {
+        Task {
+            let outcome = await AppServices.shared.delete(playlist)
+            router.showToast(translated: outcome.message, isFailure: !outcome.added)
+            if outcome.added {
+                QuietHaptics.removal.play()
+                await store.load(force: true)
             }
         }
     }
@@ -207,16 +276,16 @@ struct LibraryView: View {
     /// the device the whole time this screen was blank.
     @ViewBuilder
     private var notConnected: some View {
-        let offline = OfflineLibrary.shelves(from: downloads.manifests)
-        if !offline.isEmpty {
-            offlineLibrary(offline)
-        } else if servers.hasAnyServer {
+        switch NoServerContent(manifests: downloads.manifests, hasAnyServer: servers.hasAnyServer) {
+        case .downloads:
+            offlineLibrary(OfflineLibrary.shelves(from: downloads.manifests))
+        case .unreachable:
             ContentUnavailableView {
                 Label("Can't reach your server", systemImage: "wifi.slash")
             } description: {
                 Text("Your library will come back once it answers again.")
             }
-        } else {
+        case .nothingConnected:
             ContentUnavailableView {
                 Label("Nothing connected", systemImage: "externaldrive.badge.wifi")
             } description: {
@@ -335,16 +404,8 @@ struct LibraryView: View {
     /// can roll into the next; that is also what makes next/previous meaningful
     /// on the lock screen.
     private func play(_ entry: MediaEntry) {
-        player.resolveItem = { [store] entry in
-            try await store.playbackItem(for: entry)
-        }
-
-        let playable = store.visibleEntries.filter(\.isPlayable)
-        guard let index = playable.firstIndex(of: entry) else {
-            Task { await player.play(entry: entry) }
-            return
-        }
-        Task { await player.play(entries: playable, startingAt: index) }
+        // The rule is Core's (`AppServices.play(_:within:)`), Android's too.
+        Task { await AppServices.shared.play(entry, within: store.visibleEntries) }
     }
 
     /// What this section is drawn as, honouring a choice the listener has made
@@ -365,6 +426,22 @@ struct LibraryView: View {
     /// it, and a trip to Settings to change how one shelf draws is a trip
     /// nobody makes. Hidden where the choice would do nothing (`episodes`,
     /// see `offersLayoutChoice`) rather than shown and inert.
+    /// Made on the server (`AppServices.createPlaylist`), then the list
+    /// fetched again so it is there.
+    private func createPlaylist() {
+        let name = newPlaylistName
+        newPlaylistName = ""
+        Task {
+            let outcome = await AppServices.shared.createPlaylist(named: name)
+            router.showToast(translated: outcome.message, isFailure: !outcome.added)
+            guard outcome.added else { return }
+            QuietHaptics.toggle.play()
+            await store.load(force: true)
+            // Straight into it, where Add songs is, as Spotify lands you.
+            if let playlist = outcome.playlist { path.append(playlist) }
+        }
+    }
+
     @ViewBuilder
     private var layoutToggle: some View {
         if store.filter.offersLayoutChoice {
@@ -401,56 +478,80 @@ struct LibraryView: View {
                     Label("Nothing here", systemImage: store.filter.emptySymbolName)
                 } description: {
                     Text(store.filter.emptyMessage)
+                    // Who can add one, where a listener who cannot would
+                    // look for the button.
+                    if PodcastSubscribing.emptyAction(on: store.filter, canAdd: AppServices.shared.canAddPodcasts) == .askAdmin {
+                        Text(verbatim: PodcastSubscribing.adminOnly)
+                    }
+                } actions: {
+                    if PodcastSubscribing.emptyAction(on: store.filter, canAdd: AppServices.shared.canAddPodcasts) == .add {
+                        Button {
+                            router.route(to: .addPodcast(term: nil))
+                        } label: {
+                            Text(verbatim: PodcastSubscribing.title)
+                        }
+                        .buttonStyle(.borderedProminent)
+                        .tint(QuietAccent.podcast.colour)
+                    }
                 }
             } else {
-                switch layout {
-                case .grid: entryGrid
-                case .list: entryList
+                Group {
+                    switch layout {
+                    case .grid: entryGrid
+                    case .list: entryList
+                    }
+                }
+                .overlay(alignment: .trailing) {
+                    // The A to Z rail, on Artists (`AlphabetIndex.offers`):
+                    // the whole index is on the page, so every letter lands.
+                    if AlphabetIndex.offers(filter: store.filter), !letterIndex.marks.isEmpty {
+                        QuietLetterRail(index: letterIndex, accent: QuietAccent(store.filter.kind).colour) { position in
+                            guard store.visibleEntries.indices.contains(position) else { return }
+                            scrolledID = store.visibleEntries[position].id
+                        }
+                    }
                 }
             }
         }
     }
 
+    private func shuffleAll() {
+        QuietHaptics.toggle.play()
+        Task {
+            if case let .said(text) = await AppServices.shared.shuffleAll() {
+                router.showToast(translated: text, isFailure: true)
+            }
+        }
+    }
+
+    private var letterIndex: AlphabetIndex {
+        AlphabetIndex(titles: store.visibleEntries.map(\.title))
+    }
+
     // MARK: - Layouts
 
-    /// Wraps a cell in whichever gesture its role deserves.
-    ///
-    /// An episode or a track is played; everything else opens.
-    ///
-    /// **A book opens too, despite being playable.** It is the one thing here
-    /// that is both: it has audio of its own, so `isPlayable` is true and the
-    /// queue is right to treat it as an item — but it is also twenty hours long
-    /// with fifty chapters, a blurb and a narrator, and tapping it in a library
-    /// dropped you straight into hour one with no way to look first. An album of
-    /// the same length opens; so does a podcast. The book was the odd one out,
-    /// and it was the case where looking first matters most.
+    /// Wraps a cell in whichever gesture its role deserves: Core's
+    /// `EntryTap` decides, and why a book and an episode open rather than
+    /// play is written down there.
     ///
     /// - Parameter inList: a `NavigationLink` in a `List` keeps its own styling,
     ///   chevron included, which is the row's only sign that it opens rather
     ///   than plays. In a grid the same style tints the whole tile blue.
-    ///
-    /// **A podcast episode is the same case as a book.** It is playable on
-    /// its own, but this list is always "Latest" or "Unplayed" — a shelf of
-    /// things not yet started — never an in-progress view, so tapping one
-    /// opens its show rather than starting it, the same reasoning Home's own
-    /// "New episodes" shelf follows. The `NavigationLink` pushes
-    /// `podcastShowEntry` rather than the episode itself, since an episode
-    /// has no page of its own for `CollectionDetailView` to open.
     @ViewBuilder
     private func cell<Content: View>(
         for entry: MediaEntry,
         inList: Bool = false,
         @ViewBuilder content: () -> Content
     ) -> some View {
-        let navigationTarget = entry.podcastShowEntry ?? entry
         Group {
-            if entry.isPlayable, entry.role != .book, entry.role != .episode {
+            switch entry.tap(in: .browsing) {
+            case .play:
                 Button { play(entry) } label: { content() }
                     .buttonStyle(inList ? .quietPressRow : .quietPress)
-            } else if inList {
-                NavigationLink(value: navigationTarget) { content() }
-            } else {
-                NavigationLink(value: navigationTarget) { content() }
+            case let .open(target) where inList:
+                NavigationLink(value: target) { content() }
+            case let .open(target):
+                NavigationLink(value: target) { content() }
                     .buttonStyle(.quietPress)
             }
         }
@@ -476,6 +577,8 @@ struct LibraryView: View {
             addToQueue: { queue(entry, next: false) },
             toggleFavourite: { toggleFavourite(entry) },
             addToPlaylist: { addingToPlaylist = entry },
+            renamePlaylist: { renamingPlaylist = entry; renameName = entry.title },
+            deletePlaylist: { deletingPlaylist = entry },
             toggleDownload: { Task { await toggleDownload(entry) } },
             toggleFinished: {
                 Task { await QuietPlayedToggle.toggle(entry, progress: progress, router: router) }
@@ -535,9 +638,23 @@ struct LibraryView: View {
         QuietDownloadFeedback.present(outcome, on: router)
     }
 
+    /// Core's rule (`PodcastSubscribing.offersAddTile`): Shows, for the
+    /// server's admin.
+    private var offersAddPodcastTile: Bool {
+        PodcastSubscribing.offersAddTile(on: store.filter, canAdd: AppServices.shared.canAddPodcasts)
+    }
+
     private var entryGrid: some View {
         ScrollView {
             QuietCoverGrid {
+                if offersAddPodcastTile {
+                    Button {
+                        router.route(to: .addPodcast(term: nil))
+                    } label: {
+                        AddPodcastTile()
+                    }
+                    .buttonStyle(.quietPress)
+                }
                 ForEach(store.visibleEntries) { entry in
                     cell(for: entry) {
                         MediaTile(
@@ -565,6 +682,15 @@ struct LibraryView: View {
 
     private var entryList: some View {
         List {
+            if offersAddPodcastTile {
+                Button {
+                    router.route(to: .addPodcast(term: nil))
+                } label: {
+                    AddPodcastRow()
+                }
+                .buttonStyle(.quietPressRow)
+                .listRowBackground(QuietColours.surface)
+            }
             ForEach(store.visibleEntries) { entry in
                 cell(for: entry, inList: true) {
                     MediaRow(
@@ -792,6 +918,71 @@ struct MediaArtwork: View {
     }
 }
 
+/// The first tile of Shows for a server's admin: where a cover would be, a
+/// plus on the podcast colour, with its two lines under it as every tile
+/// has. Apple Music leads Playlists with New Playlist the same way.
+private struct AddPodcastTile: View {
+    var body: some View {
+        VStack(alignment: .leading, spacing: QuietMetrics.Spacing.tight) {
+            RoundedRectangle(cornerRadius: QuietMetrics.Radius.medium, style: .continuous)
+                .fill(QuietAccent.podcast.softColour)
+                .aspectRatio(1, contentMode: .fit)
+                .overlay {
+                    Image(systemName: "plus")
+                        .font(.largeTitle.weight(.medium))
+                        .foregroundStyle(QuietAccent.podcast.colour)
+                }
+                .overlay {
+                    RoundedRectangle(cornerRadius: QuietMetrics.Radius.medium, style: .continuous)
+                        .strokeBorder(QuietAccent.podcast.colour.opacity(0.35), style: StrokeStyle(lineWidth: 1.5, dash: [6, 5]))
+                }
+            Text(verbatim: PodcastSubscribing.title)
+                .font(QuietTypography.compactItemTitle)
+                .foregroundStyle(QuietColours.textPrimary)
+                .lineLimit(1)
+            Text(verbatim: PodcastSubscribing.tileSubtitle)
+                .font(QuietTypography.compactItemSubtitle)
+                .foregroundStyle(QuietColours.textSecondary)
+                .lineLimit(1)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: PodcastSubscribing.title))
+        .accessibilityAddTraits(.isButton)
+    }
+}
+
+/// The same, as the first row when Shows is drawn as a list.
+private struct AddPodcastRow: View {
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
+        let edge = QuietMetrics.Artwork.thumbnail(for: typeSize)
+        HStack(spacing: 12) {
+            RoundedRectangle(cornerRadius: QuietMetrics.Radius.forArtwork(edge: edge), style: .continuous)
+                .fill(QuietAccent.podcast.softColour)
+                .frame(width: edge, height: edge)
+                .overlay {
+                    Image(systemName: "plus")
+                        .font(.body.weight(.semibold))
+                        .foregroundStyle(QuietAccent.podcast.colour)
+                }
+            VStack(alignment: .leading, spacing: 2) {
+                Text(verbatim: PodcastSubscribing.title)
+                    .font(QuietTypography.itemTitle)
+                    .foregroundStyle(QuietColours.textPrimary)
+                Text(verbatim: PodcastSubscribing.tileSubtitle)
+                    .font(QuietTypography.itemSubtitle)
+                    .foregroundStyle(QuietColours.textSecondary)
+            }
+        }
+        .quietTappableRow()
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: PodcastSubscribing.title))
+        .accessibilityAddTraits(.isButton)
+    }
+}
+
 private struct MediaTile: View {
     let entry: MediaEntry
     let store: MusicLibraryStore
@@ -963,6 +1154,7 @@ extension MediaEntry.Role {
         case .artist, .author: "person.fill"
         case .series: "books.vertical"
         case .playlist: "list.bullet"
+        case .genre: "guitars"
         case .episode: "waveform"
         case .album, .track, .book, .podcast: nil
         }

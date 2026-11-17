@@ -45,14 +45,13 @@ extension DownloadManifest {
 public enum OfflineLibrary {
     /// Playable downloads, newest-completed first, grouped by kind.
     ///
-    /// Only `.completed` downloads are offered — a `.partial` book stops part
-    /// way through, and offering it here from a screen with no server to fall
-    /// back to for the rest would promise more than it can deliver.
+    /// Anything with audio on the device is offered. A book missing a file
+    /// plays the parts it has (§3.90), and its row says how many are here.
     public static func shelves(
         from manifests: [DownloadManifest]
     ) -> [(kind: MediaKind, entries: [MediaEntry])] {
         let playable = manifests
-            .filter { $0.state.isPlayableOffline }
+            .filter(\.hasAudioOnDevice)
             .sorted { ($0.completedAt ?? $0.pinnedAt) > ($1.completedAt ?? $1.pinnedAt) }
 
         return MediaKind.allCases.compactMap { kind in
@@ -88,7 +87,7 @@ public enum OfflineLibrary {
         in manifests: [DownloadManifest]
     ) -> [MediaEntry] {
         manifests
-            .filter { $0.groupID == groupID && $0.state.isPlayableOffline }
+            .filter { $0.groupID == groupID && $0.hasAudioOnDevice }
             .sorted { lhs, rhs in
                 switch (lhs.groupIndex, rhs.groupIndex) {
                 case let (l?, r?): return l < r
@@ -112,5 +111,58 @@ public enum OfflineLibrary {
                 || (manifest.subtitle?.localizedCaseInsensitiveContains(needle) ?? false)
         }
         return shelves(from: matching)
+    }
+}
+
+/// What a screen that browses shows when no server answers, moved out of
+/// iOS's Library and Search so Android's say the same: **what is on the
+/// device first**, then which of two dead ends this is. "Nothing connected"
+/// to someone whose server merely is not answering reads as an invitation to
+/// set it up again, and it hid the downloads sitting on the device.
+public enum NoServerContent: Equatable, Sendable {
+    /// Downloads to offer, by kind (`OfflineLibrary.shelves`).
+    case downloads
+    /// A server is set up, and is not answering.
+    case unreachable
+    /// No server has been set up.
+    case nothingConnected
+
+    public init(manifests: [DownloadManifest], hasAnyServer: Bool) {
+        if manifests.contains(where: \.hasAudioOnDevice) {
+            self = .downloads
+        } else {
+            self = hasAnyServer ? .unreachable : .nothingConnected
+        }
+    }
+}
+
+/// Search with no server to ask: the downloads, filtered by the same field.
+/// Search is the one screen whose whole purpose needs a server, so this is a
+/// different source, not a differently worded dead end.
+public enum OfflineSearchState: Equatable, Sendable {
+    /// Nothing typed, and downloads to search.
+    case ready
+    /// Nothing typed, and nothing on the device: `NoServerContent`'s dead ends.
+    case unreachable
+    case nothingConnected
+    /// Shorter than a server would be asked (`SearchStore.minimumLength`).
+    case tooShort
+    case nothingFound
+    /// `OfflineLibrary.search` has something.
+    case found
+
+    public init(query: String, manifests: [DownloadManifest], hasAnyServer: Bool) {
+        let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        if trimmed.isEmpty {
+            switch NoServerContent(manifests: manifests, hasAnyServer: hasAnyServer) {
+            case .downloads: self = .ready
+            case .unreachable: self = .unreachable
+            case .nothingConnected: self = .nothingConnected
+            }
+        } else if trimmed.count < SearchStore.minimumLength {
+            self = .tooShort
+        } else {
+            self = OfflineLibrary.search(trimmed, in: manifests).isEmpty ? .nothingFound : .found
+        }
     }
 }

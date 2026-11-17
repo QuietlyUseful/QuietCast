@@ -5,7 +5,7 @@ yourself: **Navidrome** for music, **Audiobookshelf** for audiobooks and
 podcasts. With CarPlay, an Apple Watch remote and Siri. No accounts, no ads, no
 analytics and no third-party code.
 
-This is the source of QuietCast **1.0**, as of 2026-10-10.
+This is the source of QuietCast **1.3**, as of 2026-11-17.
 
 ## Why the source is here
 

@@ -1,6 +1,5 @@
 import Foundation
 import Observation
-import os
 
 /// Keeps playback positions consistent between this device and the servers.
 ///
@@ -85,6 +84,7 @@ public final class ProgressCoordinator {
     }
 
     public func loadLocalPositions() async {
+        await loadFinishRules()
         let stored = await store.all()
         guard !stored.isEmpty else { return }
         var merged = knownProgress
@@ -126,6 +126,29 @@ public final class ProgressCoordinator {
         }
         guard !rules.isEmpty else { return }
         await store.setFinishRules(rules)
+        await loadFinishRules()
+    }
+
+    /// The store's rules, copied here so a screen can ask synchronously.
+    private func loadFinishRules() async {
+        var rules: [MediaKind: FinishRule] = [:]
+        for kind in MediaKind.allCases where kind.resumesPosition {
+            rules[kind] = await store.finishRule(for: kind)
+        }
+        finishRules = rules
+    }
+
+    /// When each kind counts as finished, as the server says: the store's
+    /// rule, never a second copy of it.
+    public private(set) var finishRules: [MediaKind: FinishRule] = [:]
+
+    /// Whether `position` of `duration` is finished for `id`'s kind, by the
+    /// server's rule. The spoken player's Mark played button asked a
+    /// hard-coded five seconds, while the store used the server's ten by
+    /// default: between the two, the book was finished and the button still
+    /// offered "Mark played" (§3.44's two copies of a decision, 2026-10-17).
+    public func isFinished(_ id: MediaID, position: TimeInterval, duration: TimeInterval) -> Bool {
+        (finishRules[id.kind] ?? .audiobookshelfDefault).isFinished(position: position, duration: duration)
     }
 
     /// One entry per underlying connection, in a stable order.
@@ -163,7 +186,11 @@ public final class ProgressCoordinator {
     public func startPosition(for id: MediaID) async -> TimeInterval {
         guard id.kind.resumesPosition else { return 0 }
 
-        if syncs(id.kind), Self.shouldPull(lastPull: lastPull) {
+        // Not again straight after one that got no answer (§3.91): with the
+        // server out of reach every start waited the whole budget, three
+        // seconds of silence before each downloaded book or episode.
+        if syncs(id.kind), Self.shouldPull(lastPull: lastPull),
+           !Self.pulledInVainRecently(lastFailure: lastPullFailure) {
             await pullRemote(for: id, within: Self.resumePullBudget)
         }
 
@@ -176,6 +203,16 @@ public final class ProgressCoordinator {
             )
         }
         return position
+    }
+
+    /// When a pull made for a start last went unanswered.
+    @ObservationIgnored private var lastPullFailure: Date?
+    /// How long an unanswered pull stands in for the next one.
+    nonisolated static let failedPullCooldown: TimeInterval = 60
+
+    nonisolated static func pulledInVainRecently(lastFailure: Date?, now: Date = Date()) -> Bool {
+        guard let lastFailure else { return false }
+        return now.timeIntervalSince(lastFailure) < failedPullCooldown
     }
 
     static func shouldPull(lastPull: Date?, now: Date = Date()) -> Bool {
@@ -217,6 +254,7 @@ public final class ProgressCoordinator {
         do {
             let remote = try await server.fetchProgress(since: nil)
             lastPull = Date()
+            lastPullFailure = nil
             for entry in remote where entry.id != activeItem {
                 if await store.merge(entry) {
                     knownProgress[entry.id] = await store.progress(for: entry.id)
@@ -224,6 +262,7 @@ public final class ProgressCoordinator {
             }
         } catch {
             // Offline is not an error here — the local position still applies.
+            lastPullFailure = Date()
             ServerLog.library.debug(
                 "Progress pull failed: \(LogSafe.describe(error), privacy: .public)"
             )

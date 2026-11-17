@@ -18,7 +18,11 @@ struct PrivacySettingsView: View {
             Section {
                 SettingsTextRow(
                     title: "Where your data goes",
-                    detail: "Only to the servers you connect. QuietCast has no accounts, no analytics, no crash reporting and no third-party services of any kind."
+                    detail: "Only to the servers you connect, with one exception, described under Adding a podcast below. QuietCast has no accounts, no analytics, no crash reporting and no third-party services of any kind."
+                )
+                SettingsTextRow(
+                    title: "Adding a podcast",
+                    detail: "If you are your Audiobookshelf server's admin and search for a podcast to add, your server does the searching. The cover pictures in those results are fetched by this iPhone from the podcast directory's image servers, which are Apple's, or from the podcast's own host. Nothing about you, your servers or your library is sent with them, and it happens only on that screen."
                 )
                 SettingsTextRow(
                     title: "Search",

@@ -44,6 +44,11 @@ public struct DownloadPart: Hashable, Codable, Sendable, Identifiable {
     /// otherwise a part that fails to start once per launch retries for ever and
     /// never reaches the limit that is supposed to stop it.
     public var attemptCount: Int
+    /// Whether a failure was the connection's rather than the server's
+    /// answer, so the part is worth fetching again unasked the next time
+    /// the app has a server (`DownloadManager.reviveInterruptedParts`).
+    /// False for anything else, and for every part saved before it existed.
+    public var retriesLater: Bool = false
 
     public var id: Int { index }
 
@@ -84,6 +89,7 @@ public struct DownloadPart: Hashable, Codable, Sendable, Identifiable {
         expectedBytes = try container.decodeIfPresent(Int64.self, forKey: .expectedBytes)
         downloadedBytes = try container.decode(Int64.self, forKey: .downloadedBytes)
         attemptCount = try container.decodeIfPresent(Int.self, forKey: .attemptCount) ?? 0
+        retriesLater = try container.decodeIfPresent(Bool.self, forKey: .retriesLater) ?? false
     }
 }
 
@@ -132,6 +138,10 @@ public struct DownloadManifest: Hashable, Codable, Sendable, Identifiable {
     /// every manifest written before it was captured, until
     /// `DownloadManager.repairPodcastMetadata` fills it in.
     public var publishedAt: Date?
+    /// How loud the server says a track is, captured for volume levelling
+    /// (1.3 F8). Absent from every manifest written before it was captured:
+    /// that track plays as it always did until it is downloaded again.
+    public var replayGain: ReplayGain?
     public var parts: [DownloadPart]
     public var quality: StreamQuality
     public var pinnedAt: Date
@@ -312,6 +322,7 @@ public struct DownloadManifest: Hashable, Codable, Sendable, Identifiable {
         case id, title, subtitle, parts, quality, pinnedAt, completedAt
         case artworkURL, isKept, groupID, groupTitle, groupIndex, groupIsPlaylist
         case sourceQuality, chapters, artworkFileName, album, publishedAt
+        case replayGain
     }
 
     /// Hand-written for the same reason `DownloadPart`'s is: a `Codable`
@@ -339,6 +350,7 @@ public struct DownloadManifest: Hashable, Codable, Sendable, Identifiable {
         artworkFileName = try container.decodeIfPresent(String.self, forKey: .artworkFileName)
         album = try container.decodeIfPresent(String.self, forKey: .album)
         publishedAt = try container.decodeIfPresent(Date.self, forKey: .publishedAt)
+        replayGain = try container.decodeIfPresent(ReplayGain.self, forKey: .replayGain)
         // Never read back: it is a path, and a path does not survive an app
         // update. `DownloadStore` stamps it on the way out instead.
         directory = nil
@@ -367,6 +379,7 @@ public struct DownloadManifest: Hashable, Codable, Sendable, Identifiable {
         try container.encodeIfPresent(artworkFileName, forKey: .artworkFileName)
         try container.encodeIfPresent(album, forKey: .album)
         try container.encodeIfPresent(publishedAt, forKey: .publishedAt)
+        try container.encodeIfPresent(replayGain, forKey: .replayGain)
     }
 
     // MARK: - Aggregate state
@@ -428,6 +441,27 @@ public struct DownloadManifest: Hashable, Codable, Sendable, Identifiable {
 
     public var downloadedBytes: Int64 {
         parts.reduce(0) { $0 + $1.downloadedBytes }
+    }
+
+    /// Whether any of this is on the device to play: every finished part
+    /// plays with no server (`DownloadManager.offlineItem`), whatever became
+    /// of the rest.
+    ///
+    /// What a screen asks before listing or offering a download with no
+    /// server to fall back to. `state.isPlayableOffline`, which is "all of
+    /// it", was asked instead in six places, so a book missing one file was
+    /// left out of the offline Library, Home and Search, the car's
+    /// Downloads and Siri, and could not be played from its own row (§3.91).
+    public var hasAudioOnDevice: Bool {
+        parts.contains { $0.state.isCompleted }
+    }
+
+    /// Whether the finished parts run from the start with no gap before the
+    /// first missing one: "plays offline to …" is then the whole truth.
+    public var missingPartsAreAtTheEnd: Bool {
+        let ordered = parts.sorted { $0.index < $1.index }
+        guard let firstMissing = ordered.firstIndex(where: { !$0.state.isCompleted }) else { return true }
+        return ordered[firstMissing...].allSatisfy { !$0.state.isCompleted }
     }
 
     /// How long the audio this describes runs, summed over its parts.
@@ -494,12 +528,35 @@ public struct DownloadManifest: Hashable, Codable, Sendable, Identifiable {
             chapters: item.chapters
         )
         manifest.album = item.album
+        manifest.replayGain = item.replayGain
         return manifest
     }
 
     /// Marks a file whose type is not yet known. Anything still carrying this
     /// cannot be played and must be fetched again.
     public static let placeholderExtension = ".pending"
+
+    /// Whether this download's files are still the item's files: the same
+    /// number of them, each as long and starting where it did.
+    ///
+    /// A part is fetched, and swapped into a timeline, **by its index**. When
+    /// the book's files change on the server (a rescan, duplicates removed,
+    /// an edition replaced) the indexes name different audio, and nothing
+    /// noticed: a retried part was the server's new file filed at the old
+    /// offset, and a downloaded file was played in a slot it no longer
+    /// belonged to (§3.91).
+    public func matches(_ timeline: Timeline) -> Bool {
+        guard parts.count == timeline.parts.count else { return false }
+        return parts.allSatisfy { part in
+            guard let other = timeline.part(at: part.index) else { return false }
+            return abs(other.duration - part.duration) <= Self.shapeTolerance
+                && abs(other.startOffset - part.startOffset) <= Self.shapeTolerance
+        }
+    }
+
+    /// Servers round a file's length differently from one answer to the
+    /// next; a different file is out by far more.
+    static let shapeTolerance: TimeInterval = 2
 
     /// Rewrites a timeline to play from disk wherever a part has completed.
     ///

@@ -120,8 +120,8 @@ public struct PlaybackSpeed: Hashable, Codable, Sendable, Comparable {
 
 public enum SleepTimer: Hashable, Sendable {
     case minutes(Int)
-    /// Stops at the end of the current chapter for a book, or the episode for a
-    /// podcast — the player decides which, because only it knows what is loaded.
+    /// Stops at the end of the chapter playing, or of the whole item when it
+    /// has no chapters: `stop(for:)` says which, and the label says the same.
     case endOfEpisode
 
     public static let supported: [SleepTimer] = [
@@ -133,5 +133,115 @@ public enum SleepTimer: Hashable, Sendable {
         case let .minutes(value): CoreStrings.text("\(value) minutes")
         case .endOfEpisode: CoreStrings.text("End of episode")
         }
+    }
+
+    /// Where `.endOfEpisode` stops for what is loaded (1.1 B1).
+    public enum Stop: Sendable, Equatable {
+        case chapter
+        case track
+        case episode
+        case book
+    }
+
+    /// One answer for the label and for the player, which stops at the end of
+    /// the chapter playing whenever the item has chapters. The label used to
+    /// be decided by kind alone, in the view: a podcast with chapters said
+    /// "End of episode" and stopped at the end of a chapter, and a book with
+    /// none said "End of chapter" and played to its end.
+    public static func stop(for item: PlaybackItem?) -> Stop {
+        guard let item else { return .chapter }
+        if !item.chapters.isEmpty { return .chapter }
+        return switch item.kind {
+        case .music: .track
+        case .podcast: .episode
+        case .audiobook: .book
+        }
+    }
+
+    /// The option's name for what is loaded. A countdown is the same
+    /// whatever is playing.
+    public func label(for item: PlaybackItem?) -> String {
+        guard case .endOfEpisode = self else { return label }
+        return switch Self.stop(for: item) {
+        case .chapter: CoreStrings.text("End of chapter")
+        case .track: CoreStrings.text("End of track")
+        case .episode: CoreStrings.text("End of episode")
+        case .book: CoreStrings.text("End of book")
+        }
+    }
+}
+
+/// How the sleep timer lowers the player as it ends (1.1 F1), rather than
+/// stopping dead. The player's own volume, never the system's.
+public enum SleepFade {
+    /// How long before the stop the fade begins, in seconds heard.
+    public static let duration: TimeInterval = 30
+
+    /// The player's volume with `remaining` seconds to the stop: full until
+    /// the last `duration`, then down to silence. Squared, because the ear
+    /// hears amplitude on a curve: a straight line sounds like nothing
+    /// happening and then a sudden drop at the end.
+    public static func volume(remaining: TimeInterval) -> Float {
+        guard remaining.isFinite else { return 1 }
+        let fraction = min(1, max(0, remaining / duration))
+        return Float(fraction * fraction)
+    }
+
+    /// Where to leave a book or podcast the timer has paused: back by the
+    /// fade, which the listener was most likely asleep for, so pressing play
+    /// picks up from something they heard. Nil for music, which keeps no
+    /// position, and when nothing was playing at the stop, because then
+    /// nothing was missed.
+    public static func resumePoint(stoppedAt: TimeInterval, wasPlaying: Bool, kind: MediaKind) -> TimeInterval? {
+        guard wasPlaying, kind.resumesPosition else { return nil }
+        return max(0, stoppedAt - duration)
+    }
+}
+
+extension SleepFade {
+    /// How much longer a shake buys (1.3 F5), in seconds.
+    public static let shakeExtension: TimeInterval = 10 * 60
+}
+
+/// Tells a deliberate shake of the phone from being carried (1.3 F5).
+///
+/// Here rather than beside the accelerometer, because it is a rule: how hard,
+/// how many times and how close together. The platform only supplies the
+/// numbers (CoreMotion on iPhone, `SensorManager` on Android), in units of
+/// gravity, so one phone lying still reads 1.
+///
+/// A shake is `joltsNeeded` jolts inside `window` seconds. A step while
+/// walking peaks near 1.5 g and comes about twice a second, so neither the
+/// threshold nor the count is met by a phone in a pocket; a phone picked up
+/// off a bedside table is one jolt, not three.
+public struct ShakeRecogniser: Sendable {
+    /// Acceleration, in g, that counts as a jolt.
+    public static let threshold: Double = 2.2
+    public static let joltsNeeded = 3
+    public static let window: TimeInterval = 1.0
+    /// Samples this close together are one jolt seen twice.
+    public static let joltSpacing: TimeInterval = 0.08
+    /// After a shake, how long before another can be told: one shake is one
+    /// extension, however long the hand keeps going.
+    public static let rest: TimeInterval = 2.0
+
+    private var jolts: [TimeInterval] = []
+    private var lastShake: TimeInterval?
+
+    public init() {}
+
+    /// One accelerometer reading, in g, at `time` seconds on any steady
+    /// clock. True when this reading completes a shake.
+    public mutating func feed(x: Double, y: Double, z: Double, at time: TimeInterval) -> Bool {
+        if let lastShake, time - lastShake < Self.rest { return false }
+        let magnitude = (x * x + y * y + z * z).squareRoot()
+        guard magnitude.isFinite, magnitude >= Self.threshold else { return false }
+        if let last = jolts.last, time - last < Self.joltSpacing { return false }
+        jolts.append(time)
+        jolts.removeAll { time - $0 > Self.window }
+        guard jolts.count >= Self.joltsNeeded else { return false }
+        jolts.removeAll()
+        lastShake = time
+        return true
     }
 }

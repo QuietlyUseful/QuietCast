@@ -1,0 +1,72 @@
+{
+  "Pick up the book, podcast or album you were last listening to.": {
+    "ar": "تابع الكتاب أو البودكاست أو الألبوم الذي كنت تستمع إليه آخر مرة.",
+    "de": "Mach mit dem Buch, Podcast oder Album weiter, das du zuletzt gehört hast.",
+    "es": "Retoma el libro, el pódcast o el álbum que estabas escuchando.",
+    "fr": "Reprenez le livre, le podcast ou l’album que vous écoutiez en dernier.",
+    "it": "Riprendi il libro, il podcast o l’album che stavi ascoltando.",
+    "nl": "Ga verder met het boek, de podcast of het album waar je het laatst naar luisterde.",
+    "pt-BR": "Retome o livro, o podcast ou o álbum que você estava ouvindo.",
+    "tr": "En son dinlediğiniz kitaba, podcast’e veya albüme kaldığınız yerden devam edin."
+  },
+  "What is playing, or what you last listened to.": {
+    "ar": "ما يُشغَّل الآن، أو آخر ما استمعت إليه.",
+    "de": "Was gerade läuft oder was du zuletzt gehört hast.",
+    "es": "Lo que está sonando o lo último que escuchaste.",
+    "fr": "Ce qui est en lecture, ou ce que vous avez écouté en dernier.",
+    "it": "Cosa è in riproduzione o cosa hai ascoltato per ultimo.",
+    "nl": "Wat er nu speelt, of waar je het laatst naar luisterde.",
+    "pt-BR": "O que está tocando ou o que você ouviu por último.",
+    "tr": "Şu an çalan ya da en son dinlediğiniz içerik."
+  },
+  "Level the volume of music": {
+    "ar": "موازنة مستوى صوت الموسيقى",
+    "de": "Lautstärke von Musik angleichen",
+    "es": "Nivelar el volumen de la música",
+    "fr": "Égaliser le volume de la musique",
+    "it": "Uniforma il volume della musica",
+    "nl": "Volume van muziek gelijktrekken",
+    "pt-BR": "Nivelar o volume das músicas",
+    "tr": "Müziğin ses düzeyini dengele"
+  },
+  "Plays tracks at a similar loudness, using the levels your Navidrome server has read from your files. Loud tracks are turned down; a track with no level saved plays as it is. An album played in order keeps its own quiet and loud songs.": {
+    "ar": "يشغّل المقاطع بمستوى صوت متقارب، بالاعتماد على المستويات التي قرأها خادم Navidrome من ملفاتك. تُخفَّض المقاطع العالية؛ والمقطع الذي لا مستوى محفوظًا له يُشغَّل كما هو. الألبوم الذي يُشغَّل بالترتيب يحتفظ بأغانيه الهادئة والعالية كما هي.",
+    "de": "Spielt Titel mit ähnlicher Lautstärke, anhand der Pegel, die dein Navidrome-Server aus deinen Dateien gelesen hat. Laute Titel werden leiser gestellt; ein Titel ohne gespeicherten Pegel wird unverändert gespielt. Ein Album, das der Reihe nach läuft, behält seine leisen und lauten Stücke.",
+    "es": "Reproduce las pistas con un volumen similar, usando los niveles que tu servidor Navidrome ha leído de tus archivos. Las pistas fuertes se bajan; una pista sin nivel guardado suena tal cual. Un álbum reproducido en orden conserva sus canciones suaves y fuertes.",
+    "fr": "Lit les titres à un volume similaire, à partir des niveaux que votre serveur Navidrome a lus dans vos fichiers. Les titres forts sont baissés ; un titre sans niveau enregistré est lu tel quel. Un album lu dans l’ordre garde ses morceaux doux et forts.",
+    "it": "Riproduce i brani a un volume simile, usando i livelli che il tuo server Navidrome ha letto dai tuoi file. I brani forti vengono abbassati; un brano senza livello salvato viene riprodotto così com’è. Un album riprodotto in ordine mantiene i suoi brani più piano e più forti.",
+    "nl": "Speelt nummers op een vergelijkbaar volume af, met de niveaus die je Navidrome-server uit je bestanden heeft gelezen. Luide nummers worden zachter gezet; een nummer zonder opgeslagen niveau speelt zoals het is. Een album dat op volgorde speelt, houdt zijn eigen zachte en luide nummers.",
+    "pt-BR": "Reproduz as faixas em um volume parecido, usando os níveis que seu servidor Navidrome leu dos seus arquivos. Faixas altas são abaixadas; uma faixa sem nível salvo toca como está. Um álbum tocado em ordem mantém suas músicas mais baixas e mais altas.",
+    "tr": "Parçaları, Navidrome sunucunuzun dosyalarınızdan okuduğu düzeyleri kullanarak benzer bir ses yüksekliğinde çalar. Yüksek sesli parçalar kısılır; kayıtlı düzeyi olmayan parça olduğu gibi çalar. Sırayla çalınan bir albüm kendi sessiz ve yüksek şarkılarını korur."
+  },
+  "Shake for more time": {
+    "ar": "هزّ الهاتف لوقت إضافي",
+    "de": "Schütteln für mehr Zeit",
+    "es": "Agitar para más tiempo",
+    "fr": "Secouer pour prolonger",
+    "it": "Scuoti per avere più tempo",
+    "nl": "Schudden voor meer tijd",
+    "pt-BR": "Agitar para mais tempo",
+    "tr": "Daha fazla süre için salla"
+  },
+  "As the sleep timer fades out, shake your iPhone to bring the sound back and carry on for ten more minutes.": {
+    "ar": "عندما يبدأ مؤقت النوم بخفض الصوت، هزّ iPhone لإعادة الصوت والمتابعة عشر دقائق أخرى.",
+    "de": "Wenn der Sleeptimer ausblendet, schüttle dein iPhone, um den Ton zurückzuholen und zehn Minuten weiterzuhören.",
+    "es": "Cuando el temporizador de reposo empiece a atenuar el sonido, agita tu iPhone para recuperarlo y seguir diez minutos más.",
+    "fr": "Quand la minuterie de sommeil baisse le son, secouez votre iPhone pour le rétablir et continuer dix minutes de plus.",
+    "it": "Quando il timer di spegnimento inizia a sfumare, scuoti il tuo iPhone per riportare l’audio e continuare per altri dieci minuti.",
+    "nl": "Als de slaaptimer het geluid laat wegsterven, schud je iPhone om het geluid terug te halen en nog tien minuten door te gaan.",
+    "pt-BR": "Quando o timer de sono começar a diminuir o som, agite seu iPhone para trazer o som de volta e continuar por mais dez minutos.",
+    "tr": "Uyku zamanlayıcısı sesi kısarken, sesi geri getirmek ve on dakika daha devam etmek için iPhone’unuzu sallayın."
+  },
+  "Paused": {
+    "ar": "متوقف مؤقتًا",
+    "de": "Pausiert",
+    "es": "En pausa",
+    "fr": "En pause",
+    "it": "In pausa",
+    "nl": "Gepauzeerd",
+    "pt-BR": "Pausado",
+    "tr": "Duraklatıldı"
+  }
+}

@@ -52,7 +52,19 @@ final class ReviewerJourneyUITests: XCTestCase {
             photograph: true
         )
 
+        // iOS's own "Save Password?" can rise over the sheet seconds after the
+        // second sign-in, and a Done tapped under it goes nowhere: the sheet
+        // stayed up and Pro was never offered (2026-10-17, twice).
+        robot.dismissSavePasswordPromptIfShown(timeout: 6)
         robot.button("Done").tap()
+
+        // 1.1: a new listener is shown QuietCast Pro once, with "Not now".
+        // The review notes say so; a reviewer must be able to decline it.
+        let notNow = robot.button("Not now")
+        robot.wait(for: notNow, "QuietCast Pro, offered once after connecting", timeout: 20)
+        robot.pause(1.5)  // the sheet finishes rising before it is photographed
+        robot.shot("pro-introduction")
+        notNow.tap()
 
         // "Home, Library and Search then fill with that server's content."
         let newMusic = robot.text("New music")

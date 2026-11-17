@@ -107,17 +107,16 @@ struct SelfSignedServerTests {
             descriptor(port: musicPort, pin: try LocalTLSServer.Identity.first.fingerprint()),
             descriptor(port: booksPort, pin: try LocalTLSServer.Identity.second.fingerprint())
         ]))
-        let session = URLSession(
-            configuration: .ephemeral,
-            delegate: ServerTrustEvaluator { pins.fingerprint(for: $0) },
-            delegateQueue: nil
-        )
-        defer { session.invalidateAndCancel() }
+        let transport = URLSessionTransport(HTTPTransportPolicy(
+            pin: { pins.fingerprint(for: $0) },
+            allowsCrossHostRedirects: true, requestTimeout: 20, resourceTimeout: 60
+        ))
+        defer { transport.invalidate() }
 
         // Filed by host alone, the second pin overwrote the first, and one of
         // these two failed its handshake.
-        let (_, first) = try await session.data(from: URL(string: "https://127.0.0.1:\(musicPort)/cover")!)
-        let (_, second) = try await session.data(from: URL(string: "https://127.0.0.1:\(booksPort)/cover")!)
+        let (_, first) = try await transport.data(for: URLRequest(url: URL(string: "https://127.0.0.1:\(musicPort)/cover")!), limit: 1_000_000)
+        let (_, second) = try await transport.data(for: URLRequest(url: URL(string: "https://127.0.0.1:\(booksPort)/cover")!), limit: 1_000_000)
         #expect((first as? HTTPURLResponse)?.statusCode == 200)
         #expect((second as? HTTPURLResponse)?.statusCode == 200)
 
@@ -128,7 +127,7 @@ struct SelfSignedServerTests {
 
     @Test("The pins are known before any store exists, from the saved server list")
     func pinsAreSeededFromTheSavedList() throws {
-        let defaults = UserDefaults(suiteName: "quietcast.tests.\(UUID().uuidString)")!
+        let defaults = TestDefaults.named("quietcast.tests.\(UUID().uuidString)")
         let saved = descriptor(port: 4533, pin: "AA:BB")
         defaults.set(try JSONEncoder().encode([saved]), forKey: ServerStore.descriptorsKey)
 

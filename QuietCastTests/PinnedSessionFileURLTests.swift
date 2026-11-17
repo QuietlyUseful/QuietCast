@@ -27,7 +27,7 @@ struct PinnedSessionFileURLTests {
         let expected = Data((0..<2048).map { UInt8($0 % 251) })
         try expected.write(to: file)
 
-        let (data, _) = try await PinnedURLSession.shared.data(from: file)
+        let (data, _) = try await PinnedURLSession.data(from: file)
         #expect(data == expected)
     }
 }

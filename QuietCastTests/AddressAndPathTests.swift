@@ -20,6 +20,31 @@ struct AddressAndPathTests {
         }
     }
 
+    @Test("An address with a space in it is refused for that, before anything is sent")
+    @MainActor
+    func spaceInAddress() async {
+        // Android's keyboard suggestion typed "music " (2026-10-21); the
+        // listener read "not a valid address" and was sure it was.
+        let store = ServerStore(credentials: InMemoryCredentialStore(),
+                                defaults: TestDefaults.named("qc.address.\(UUID().uuidString)"))
+        var sent = false
+        store.serverFactory = { descriptor, _, _ in sent = true; return RenewingStubServer(descriptor: descriptor) }
+        for typed in ["https://music example.test", "music example.test", "music.example.test /rest", "music\t.example.test"] {
+            var form = ServerSetupForm(kind: .navidrome)
+            form.address = typed
+            form.username = "jacob"
+            form.secret = "hunter2"
+            #expect(await form.connect(to: store) == .failed(ServerSetupForm.spaceInAddress), "\(typed)")
+        }
+        #expect(!sent)
+        // Android's field keeps no space at all: the word a keyboard
+        // suggested, then the "." typed after it.
+        #expect(ServerSetupForm.addressAsTyped("https://music ") + "." == "https://music.")
+        #expect(ServerSetupForm.addressAsTyped(" music.example.test:4533/rest\n") == "music.example.test:4533/rest")
+        // Around it is only what was pasted, and is trimmed as it always was.
+        #expect(!ServerSetupForm.hasSpaceInside("  https://music.example.test \n"))
+    }
+
     @Test("A path that climbs is not inside the server it starts under")
     func dotSegmentsAreNotInside() {
         let base = URL(string: "https://home.example/abs")!

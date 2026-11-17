@@ -24,33 +24,23 @@ import CarPlay
 @MainActor
 final class CarPlayCoordinator: NSObject {
     private let interfaceController: CPInterfaceController
+    /// The Up Next list on screen, if one is. See `jumpToQueueSlot`.
+    private weak var upNextTemplate: CPListTemplate?
     private let services: AppServices
 
     private var templatesByTab: [CarPlayTab: CPListTemplate] = [:]
     private var rowsByTab: [CarPlayTab: [CarPlayRow]] = [:]
-    /// The same store Home uses, so "Resume" in the car and "Continue listening"
-    /// on the phone are the same list built by the same rules — including the
-    /// server lookup that turns a saved position into something with a title.
-    private let home = HomeStore()
+    /// The covers under each browse tab's buttons, once its server has
+    /// answered (1.3 F7). Kept so a root rebuilt mid-drive, when Pro changes
+    /// or a tab appears, is drawn with them rather than bare.
+    private var shelvesByTab: [CarPlayTab: CarPlayShelf] = [:]
     /// Which tabs the root was built with, so it is only rebuilt when the set
     /// actually changes.
     private var rootTabs: [CarPlayTab] = []
-    /// Entries behind the rows, so choosing one can be played without asking the
-    /// server what it was again.
-    private var entriesByID: [MediaID: MediaEntry] = [:]
-    private var loadingTabs: Set<CarPlayTab> = []
-    /// The downloaded collection behind a row, keyed by every id that should
-    /// lead to it.
-    ///
-    /// Two questions, one answer. A **collection** row on the Downloaded screen
-    /// is not playable, so choosing it looks the group up here and lists it. A
-    /// **track** row inside that list is playable, so choosing it looks up the
-    /// same array and starts the whole collection from that track — which is
-    /// what tapping a track in an album does on the phone, and the difference
-    /// between a driver getting a playlist and getting one song followed by
-    /// silence. The collection row's own id is its first member's, so both
-    /// lookups land on the same entry; `isPlayable` is what tells them apart.
-    private var offlineCollections: [MediaID: [MediaEntry]] = [:]
+    /// What the car lists and what a choice plays (`CarLibrary`), shared with
+    /// Android Auto: Resume, categories, downloads, collections, and the
+    /// entries behind every row. This file draws it.
+    private let library: CarLibrary
 
     /// Removes this coordinator's registration with `AppServices.observePlayback`.
     ///
@@ -90,7 +80,15 @@ final class CarPlayCoordinator: NSObject {
     /// Bounded, because these are decoded at `imageSize * 3` and a long drive
     /// through a large library would otherwise accumulate them for the whole
     /// connection.
-    private var resolvedArtwork: [MediaID: UIImage] = [:]
+    private var resolvedArtwork: [String: UIImage] = [:]
+
+    /// A remembered cover's key. A list row's cover is kept under the id
+    /// alone (`side: nil`); a larger one, for a card or a header, under its
+    /// size too, so a small cover is never handed to a large slot.
+    private static func artworkKey(_ id: MediaID, side: CGFloat?) -> String {
+        guard let side, side > CarPlayTemplates.listSide else { return id.description }
+        return "\(id.description)@\(Int(side))"
+    }
 
     /// Set by `stop()`. After it, nothing may reach the interface controller.
     ///
@@ -116,6 +114,7 @@ final class CarPlayCoordinator: NSObject {
         self.interfaceController = interfaceController
         CarPlayTemplates.carTraits = interfaceController.carTraitCollection
         self.services = services
+        self.library = CarLibrary(services: services)
         super.init()
         CPNowPlayingTemplate.shared.add(self)
         // Which screens the car shows: Now Playing is brought up to date as it
@@ -155,7 +154,7 @@ final class CarPlayCoordinator: NSObject {
     /// releasing it is enough depends on how the template holds its observers,
     /// which Apple does not document either way. If it holds them strongly,
     /// nothing here ever deallocates: one coordinator leaks per connection,
-    /// and with it `entriesByID`, `offlineCollections`, and every row image it
+    /// and with it its `CarLibrary`, and every row image it
     /// resolved at `imageSize * 3`. A car is connected to and disconnected
     /// from several times a day.
     ///
@@ -217,7 +216,7 @@ final class CarPlayCoordinator: NSObject {
     ///
     /// The class comment above has always said *"Nothing may block. Templates
     /// appear immediately and fill in as the servers answer."* That was the
-    /// intent and the machinery for it already existed — `loadingTabs`,
+    /// intent and the machinery for it already existed — a loading state,
     /// `CarPlayTemplates.update`, a root that rebuilds when the tab set changes.
     /// `start()` simply did not use it.
     ///
@@ -276,7 +275,7 @@ final class CarPlayCoordinator: NSObject {
         //    list they are looking at to show them a paused screen.
         Task { [weak self] in
             guard let self else { return }
-            let decision = await services.resume(for: .carPlay)
+            let decision = await services.resume(for: .carConnected)
             // The audio carries on after a disconnect, as it should; only the
             // screen does not. `showNowPlaying` checks `isStopped` itself.
             guard case .play = decision else { return }
@@ -293,7 +292,6 @@ final class CarPlayCoordinator: NSObject {
         guard !Task.isCancelled else { return }
         await services.serversDidChange()
         guard !Task.isCancelled else { return }
-        home.attach(servers: services.servers.serversByKind)
         await loadAll()
     }
 
@@ -324,11 +322,15 @@ final class CarPlayCoordinator: NSObject {
                 ? CarPlayTemplates.list(
                     for: tab,
                     rows: rowsByTab[tab] ?? [],
-                    isLoading: loadingTabs.contains(tab),
+                    isLoading: false,
                     footnote: footnote(for: tab),
                     delegate: self
                 )
-                : CarPlayTemplates.categoryList(for: tab, delegate: self)
+                : CarPlayTemplates.tabRoot(
+                    for: tab,
+                    shelf: shelvesByTab[tab],
+                    delegate: self
+                )
             templatesByTab[tab] = template
             return template
         }
@@ -339,10 +341,7 @@ final class CarPlayCoordinator: NSObject {
             // The app's name is the one title that never translates.
             let empty = CPListTemplate(title: "QuietCast", sections: [])
             let message = CPListItem(
-                text: CarPlayContent.emptyRootMessage(
-                    hasServer: !services.servers.configuredKinds.isEmpty,
-                    browsingUnlocked: browsingUnlocked
-                ),
+                text: library.emptyRootMessage,
                 detailText: nil
             )
             message.isEnabled = false
@@ -373,31 +372,10 @@ final class CarPlayCoordinator: NSObject {
     /// shows its tab with its own empty message, which is the honest outcome and
     /// the one the browse tabs were already written to handle.
     private var availableTabs: [CarPlayTab] {
-        CarPlayContent.availableTabs(
-            connectedKinds: services.servers.configuredKinds,
-            // **From local state, not from the resolved rows.** The line above
-            // takes `configuredKinds` so the bar cannot reshape under a driver
-            // once the servers reply; this one used `!resumableEntries.isEmpty`,
-            // which at `setRoot()` time can only see *downloaded* items — so a
-            // streamed book eight hours in produced no Resume tab, and
-            // `loadAll()` then re-rooted the whole tab bar seconds into the
-            // drive. Both inputs are answered without the network now.
-            hasResumable: CarPlayContent.hasSomethingToResume(
-                snapshots: services.lastPlayed.resumables,
-                progress: services.progress.knownProgress
-            ),
-            // From what the App Store said last launch until it answers
-            // again, so this too needs no network. See `watchPro()`.
-            browsingUnlocked: browsingUnlocked,
-            // The head unit's own ceiling. Exceeding it drops tabs silently, and
-            // which ones go is not a decision to leave to the car.
-            limit: CPTabBarTemplate.maximumTabCount
-        )
-    }
-
-    /// Whether the browse tabs are on offer: `ProFeature.carPlayLibrary`.
-    private var browsingUnlocked: Bool {
-        services.pro.isUnlocked(.carPlayLibrary)
+        // From local state only (`CarLibrary.tabs`), so the bar cannot
+        // reshape under a driver once the servers reply; the head unit's own
+        // ceiling, since exceeding it drops tabs silently.
+        library.tabs(limit: CPTabBarTemplate.maximumTabCount)
     }
 
     /// Redraws the root when QuietCast Pro is bought, restored or refunded.
@@ -455,116 +433,36 @@ final class CarPlayCoordinator: NSObject {
         await loadResume()
         guard !Task.isCancelled else { return }
         if rootTabs != availableTabs { setRoot() }
+        await loadShelves()
     }
 
-    /// Resume, built by the same store and the same rules as the phone's Home.
+    /// The covers under each browse tab's buttons. After Resume, which is
+    /// what the drive starts with; one request per tab, each tab filled in
+    /// as its own server answers. A tab whose shelf does not arrive is
+    /// complete without it.
+    private func loadShelves() async {
+        for tab in rootTabs where tab.libraryTab != nil {
+            guard let shelf = await library.shelf(for: tab) else { continue }
+            guard !Task.isCancelled, !isStopped else { return }
+            shelvesByTab[tab] = shelf
+            guard let template = templatesByTab[tab] else { continue }
+            CarPlayTemplates.updateTabRoot(template, for: tab, shelf: shelf, delegate: self)
+            Self.log.info("Shelf \(tab.rawValue, privacy: .public): \(shelf.rows.count, privacy: .public) cover(s)")
+        }
+    }
+
+    /// Resume, built by the same store and the same rules as the phone's Home
+    /// (`CarLibrary.refreshResume`).
     private func loadResume() async {
-        await services.progress.refreshAll()
+        let listing = await library.refreshResume()
         guard !Task.isCancelled else { return }
-        await home.refreshContinueListening(progress: services.progress.knownProgress)
-        guard !Task.isCancelled else { return }
-        let entries = home.continueListening
-        for entry in entries { entriesByID[entry.id] = entry }
-        apply(rows(for: entries), to: .resume)
+        apply(listing.rows, to: .resume)
     }
 
+    /// Resume from the device alone, before any server has answered.
     private func loadOffline(_ tab: CarPlayTab) {
         guard case .resume = tab else { return }
-        let entries = resumableEntries
-        for entry in entries { entriesByID[entry.id] = entry }
-        apply(rows(for: entries), to: tab)
-    }
-
-    private func load(_ tab: CarPlayTab) async {
-        guard let kind = tab.requiredKind else { return loadOffline(tab) }
-        guard let server = services.servers.server(providing: kind) else { return }
-
-        loadingTabs.insert(tab)
-        refresh(tab)
-        defer {
-            loadingTabs.remove(tab)
-            refresh(tab)
-        }
-
-        // What each tab opens on. Books and music are browsed; podcasts open on
-        // the newest episodes across every show, because a show is not something
-        // you can play.
-        let target: BrowseRequest.Target = switch tab {
-        case .books: .recentlyAdded(kind: .audiobook)
-        case .podcasts: .latestEpisodes
-        case .music: .recentlyAdded(kind: .music)
-        case .resume, .downloads: .recentlyAdded(kind: kind)
-        }
-
-        do {
-            let page = try await server.browse(
-                BrowseRequest(target: target, offset: 0, limit: CarPlayContent.maximumRows)
-            )
-            for entry in page.entries { entriesByID[entry.id] = entry }
-            apply(rows(for: page.entries), to: tab)
-            Self.log.info(
-                "Loaded \(page.entries.count, privacy: .public) rows for \(tab.rawValue, privacy: .public)"
-            )
-        } catch {
-            // A failure leaves the tab's empty message rather than an error a
-            // driver would have to read and act on.
-            Self.log.error(
-                "\(tab.rawValue, privacy: .public) failed: \(LogSafe.describe(error), privacy: .public)"
-            )
-        }
-    }
-
-    /// What the Resume tab has to offer.
-    ///
-    /// Was built by mapping saved positions through `entriesByID` — a cache
-    /// populated only by browsing — or through downloads. On a cold CarPlay
-    /// launch both are empty, so this returned nothing, the tab was filtered out
-    /// of the root, and the root was never rebuilt. The one screen a drive
-    /// starts with could not appear at all.
-    private var resumableEntries: [MediaEntry] {
-        let resolved = home.continueListening
-        guard resolved.isEmpty else { return resolved }
-        // Falls back to what can be described from a manifest alone, which is
-        // what keeps Resume working with no signal.
-        return services.progress.knownProgress.values
-            // `HomeStore.startedThreshold`, not a hardcoded 30. The car had its
-            // own copy and Home had lowered its to 5 to agree with
-            // Audiobookshelf's own Continue Listening — so an episode dipped
-            // into for twenty seconds showed on the phone and not in the car.
-            .filter {
-                $0.id.kind.resumesPosition
-                    && !$0.isFinished
-                    && $0.position > HomeStore.startedThreshold
-            }
-            .sorted { $0.updatedAt > $1.updatedAt }
-            .prefix(CarPlayContent.maximumRows)
-            .compactMap { downloadedEntry(for: $0.id) }
-    }
-
-    /// A resumable item that is downloaded can be described from its manifest
-    /// alone, which is what makes Resume work with no signal.
-    private func downloadedEntry(for id: MediaID) -> MediaEntry? {
-        guard let manifest = services.downloads.manifest(for: id) else { return nil }
-        // Built through `offlineRole` and `artworkURL` rather than by hand: the
-        // hand-written version guessed the role from the kind, and dropped the
-        // cover the manifest was carrying — so a resumable book had a blank
-        // square beside it on the one screen that has no server to ask.
-        return MediaEntry(
-            id: id,
-            role: id.kind.offlineRole,
-            title: manifest.title,
-            subtitle: manifest.subtitle,
-            artwork: manifest.artwork,
-            duration: manifest.offlineDuration
-        )
-    }
-
-    private func rows(for entries: [MediaEntry]) -> [CarPlayRow] {
-        CarPlayContent.rows(
-            for: entries,
-            progress: { [services] in services.progress.progress(for: $0) },
-            isDownloaded: { [services] in services.downloads.isDownloaded($0) }
-        )
+        apply(library.resumeFromDevice().rows, to: tab)
     }
 
     private func apply(_ rows: [CarPlayRow], to tab: CarPlayTab) {
@@ -578,7 +476,7 @@ final class CarPlayCoordinator: NSObject {
             template,
             for: tab,
             rows: rowsByTab[tab] ?? [],
-            isLoading: loadingTabs.contains(tab),
+            isLoading: false,
             footnote: footnote(for: tab),
             delegate: self
         )
@@ -588,46 +486,19 @@ final class CarPlayCoordinator: NSObject {
     /// Only Resume has one, and only for a listener with a server and
     /// without QuietCast Pro.
     private func footnote(for tab: CarPlayTab) -> String? {
-        guard tab == .resume, !browsingUnlocked, !services.servers.configuredKinds.isEmpty else {
-            return nil
-        }
-        return CarPlayContent.libraryLockedMessage
+        tab == .resume ? library.resumeFootnote : nil
     }
 
     // MARK: - Playing
 
+    /// A row that plays (`CarLibrary.play`): a track inside a downloaded
+    /// collection starts the collection from there, and downloaded audio
+    /// resolves from disk, so this works with no server.
     private func play(_ row: CarPlayRow) async {
-        // A track chosen inside a downloaded album or playlist starts the whole
-        // collection from there. Playing it alone would leave a driver with one
-        // track and then silence, which is not what choosing a track in a list
-        // means anywhere else in this app.
-        if let entries = offlineCollections[row.id],
-           let index = entries.firstIndex(where: { $0.id == row.id }) {
-            services.prepareForOfflinePlayback()
-            await services.player.play(entries: entries, startingAt: index)
-            showNowPlaying()
-            return
-        }
-
-        // Downloaded audio is resolved from disk first, so this works with no
-        // server reachable — which in a car is the case that matters. It no
-        // longer overwrites `resolveItem` with a downloads-only closure that
-        // outlived the tap: `prepareForOfflinePlayback` falls through to the
-        // server for anything not on the device, and every other path here
-        // replaces it before playing anyway.
-        if services.downloads.isDownloaded(row.id) {
-            services.prepareForOfflinePlayback()
-        } else {
-            services.prepareForPlayback()
-        }
-
-        guard let entry = entriesByID[row.id]
-            ?? services.downloads.manifest(for: row.id)?.asMediaEntry
-        else {
+        guard await library.play(row.id) else {
             Self.log.error("No entry behind the chosen row")
             return
         }
-        await services.player.play(entry: entry)
         showNowPlaying()
     }
 
@@ -649,28 +520,12 @@ final class CarPlayCoordinator: NSObject {
     /// starting index from the same twenty-four. Nothing on a car screen can
     /// show that happening.
     private func playAll(_ entries: [MediaEntry], shuffled: Bool) async {
-        let playable = CarPlayContent.playableEntries(from: entries)
-        guard !playable.isEmpty else {
+        guard await library.playAll(entries, shuffled: shuffled) else {
             Self.log.error("Play all found nothing playable in the list")
             return
         }
-
-        // A list built from the device resolves from the device — see
-        // `AppServices.prepareForOfflinePlayback`. Asked of the entries rather
-        // than of the tab, because "Downloaded" is reached from every browse
-        // tab and the tab alone cannot say which list is on screen.
-        if playable.contains(where: { offlineCollections[$0.id] != nil }) {
-            services.prepareForOfflinePlayback()
-        } else {
-            services.prepareForPlayback()
-        }
-        let start = shuffled ? Int.random(in: playable.indices) : 0
-        await services.player.play(entries: playable, startingAt: start)
-        if shuffled {
-            services.player.setShuffled(true)
-        }
         Self.log.info(
-            "Playing \(playable.count, privacy: .public) of \(entries.count, privacy: .public) entries\(shuffled ? ", shuffled" : "", privacy: .public)"
+            "Playing \(CarPlayContent.playableEntries(from: entries).count, privacy: .public) of \(entries.count, privacy: .public) entries\(shuffled ? ", shuffled" : "", privacy: .public)"
         )
         showNowPlaying()
     }
@@ -733,56 +588,22 @@ final class CarPlayCoordinator: NSObject {
         CarPlayTemplates.update(template, for: tab, rows: [], isLoading: true, delegate: self)
         push(template, what: "Push")
 
-        guard let server = services.servers.server(providing: filter.kind) else {
-            CarPlayTemplates.update(
-                template,
-                for: tab,
-                rows: [],
-                isLoading: false,
-                isReachable: false,
-                delegate: self
-            )
-            Self.log.error(
-                "\(filter.rawValue, privacy: .public) has no server to ask"
-            )
-            return
-        }
-
-        do {
-            let page = try await server.browse(
-                BrowseRequest(target: filter.target, offset: 0, limit: CarPlayContent.maximumRows)
-            )
-            // Unplayed hides what has been listened to, exactly as on the phone.
-            let entries = filter.hidesFinished
-                ? page.entries.filter { services.progress.progress(for: $0.id)?.isFinished != true }
-                : page.entries
-            for entry in entries { entriesByID[entry.id] = entry }
-            CarPlayTemplates.update(
-                template,
-                for: tab,
-                rows: rows(for: entries),
-                isLoading: false,
-                delegate: self
-            )
-            Self.log.info(
-                "\(filter.rawValue, privacy: .public): \(entries.count, privacy: .public) row(s)"
-            )
-        } catch {
-            // `isReachable: false`, so this says the server did not answer
-            // rather than reporting an empty library. The two want different
-            // things from a driver and only one of them is true.
-            CarPlayTemplates.update(
-                template,
-                for: tab,
-                rows: [],
-                isLoading: false,
-                isReachable: false,
-                delegate: self
-            )
-            Self.log.error(
-                "\(filter.rawValue, privacy: .public) failed: \(LogSafe.describe(error), privacy: .public)"
-            )
-        }
+        // What the server said, or that it did not answer
+        // (`CarLibrary.listing`): `isReachable: false` says so rather than
+        // reporting an empty library, which wants something different from a
+        // driver and is not true.
+        let listing = await library.listing(for: .category(tab, category))
+        CarPlayTemplates.update(
+            template,
+            for: tab,
+            rows: listing.rows,
+            isLoading: false,
+            isReachable: listing.isReachable,
+            delegate: self
+        )
+        Self.log.info(
+            "\(filter.rawValue, privacy: .public): \(listing.rows.count, privacy: .public) row(s)\(listing.isReachable ? "" : ", unreachable", privacy: .public)"
+        )
     }
 
     /// Everything on this device for one kind.
@@ -811,27 +632,14 @@ final class CarPlayCoordinator: NSObject {
     /// is how the two would drift.
     private func fillDownloaded(_ template: CPListTemplate, for tab: CarPlayTab) {
         // Grouped, so a downloaded playlist is one row that opens rather than
-        // forty rows that each play one track. See `CarPlayContent.downloaded`.
-        let entries = CarPlayContent.downloaded(
-            from: services.downloads.manifests,
-            kind: tab.requiredKind,
-            progress: { [services] in services.progress.progress(for: $0) }
-        )
-
-        for entry in entries {
-            let members = entry.manifests.map(\.asMediaEntry)
-            for member in members { entriesByID[member.id] = member }
-            guard entry.isCollection else { continue }
-            offlineCollections[entry.id] = members
-        }
-
-        let rows = entries.map(\.row)
+        // forty rows that each play one track (`CarLibrary.downloaded`).
+        let rows = library.downloaded(for: tab).rows
         CarPlayTemplates.update(
             template,
             for: .downloads,
             rows: rows,
             isLoading: false,
-            knownArtwork: { [weak self] row in self?.resolvedArtwork[row.id] },
+            knownArtwork: { [weak self] row in self?.resolvedArtwork[Self.artworkKey(row.id, side: nil)] },
             delegate: self
         )
         Self.log.info("Downloaded \(tab.rawValue, privacy: .public): \(rows.count, privacy: .public) row(s)")
@@ -847,125 +655,50 @@ final class CarPlayCoordinator: NSObject {
         fillDownloaded(template, for: tab)
     }
 
-    /// Opens a downloaded album, playlist or show — the members of one row on
-    /// the Downloaded screen.
-    ///
-    /// No `await` anywhere: everything shown here came off disk when the screen
-    /// above it was built, and this is the screen somebody opens *because* the
-    /// signal has gone. `open(_:in:)`, the browsing counterpart, cannot say the
-    /// same — it asks a server what is inside.
-    private func openOfflineCollection(_ entries: [MediaEntry], title: String, in tab: CarPlayTab) {
-        // Every member leads back to the whole, so choosing a track starts the
-        // collection from there rather than on its own.
-        for entry in entries { offlineCollections[entry.id] = entries }
-
+    /// Opens a downloaded album, playlist or show: the members of one row on
+    /// the Downloaded screen, from the device, with no network.
+    private func openOfflineCollection(_ node: CarLibrary.Node, title: String, in tab: CarPlayTab) async {
+        let listing = await library.listing(for: node)
         let template = CPListTemplate(title: CarPlayContent.trimmed(title), sections: [])
         CarPlayTemplates.update(
             template,
             for: .downloads,
-            rows: rows(for: entries),
+            rows: listing.rows,
             isLoading: false,
             // The one place somebody meant to play a collection rather than
-            // pick from one — and the row that was missing entirely, which is
-            // why a downloaded playlist could not be played at all.
-            actions: CarPlayContent.actions(for: entries),
-            // The whole collection, not the twenty-four rows drawn from it.
-            // A downloaded album is read off the manifests with no server cap
-            // at all, so this was the list most likely to exceed the display
-            // limit and least likely to be noticed doing it.
-            actionEntries: entries,
+            // pick from one, over the whole collection, not the rows drawn.
+            actions: listing.actions,
+            actionEntries: listing.actionEntries,
             delegate: self
         )
         push(template, what: "Push")
-        Self.log.info(
-            "Downloaded collection: \(entries.count, privacy: .public) row(s)"
-        )
+        Self.log.info("Downloaded collection: \(listing.rows.count, privacy: .public) row(s)")
     }
 
-    /// Opens a list: a podcast show's episodes, an album's tracks.
-    private func open(_ row: CarPlayRow, in tab: CarPlayTab) async {
-        // The entry is this app's own bookkeeping — a row with nothing behind
-        // it is a programming error, not a server that went away — so this one
-        // stays above the push. The *server* check does not; see below.
-        guard let entry = entriesByID[row.id] else {
-            Self.log.error("No entry behind the row being opened")
-            return
-        }
-
-        let target: BrowseRequest.Target? = switch entry.role {
-        case .album: .album(id: entry.id.remoteID)
-        case .podcast: .podcast(id: entry.id.remoteID)
-        case .artist: .artist(id: entry.id.remoteID)
-        case .author: .author(id: entry.id.remoteID)
-        case .series: .seriesBooks(id: entry.id.remoteID)
-        case .playlist: .playlist(id: entry.id.remoteID)
-        case .book, .track, .episode: nil
-        }
-        guard let target else { return }
-
-        let template = CPListTemplate(title: CarPlayContent.trimmed(entry.title), sections: [])
+    /// Opens a list from its server: a show's episodes, an album's tracks.
+    ///
+    /// **Pushed before the server is consulted**, so a tap with the server
+    /// down still lands on a screen that says so.
+    private func open(_ row: CarPlayRow, node: CarLibrary.Node, in tab: CarPlayTab) async {
+        let template = CPListTemplate(title: CarPlayContent.trimmed(row.title), sections: [])
         CarPlayTemplates.update(template, for: tab, rows: [], isLoading: true, delegate: self)
         push(template, what: "Push")
 
-        guard let server = services.servers.server(providing: entry.id.kind) else {
-            CarPlayTemplates.update(
-                template,
-                for: tab,
-                rows: [],
-                isLoading: false,
-                isReachable: false,
-                delegate: self
-            )
-            Self.log.error("Nothing to open this from; no server for its kind")
-            return
-        }
-
-        do {
-            // **`maximumPlayableEntries`, not `maximumRows`.** The rows a driver
-            // reads are truncated by `rows(for:)` on the way to the screen; what
-            // "Play all" queues is the whole collection, and asking for only
-            // twenty-four of it is what made that action silently play a prefix.
-            // These endpoints are unpaged server-side for Subsonic and one
-            // request either way for Audiobookshelf, so the larger limit costs
-            // nothing extra.
-            let page = try await server.browse(
-                BrowseRequest(
-                    target: target,
-                    offset: 0,
-                    limit: CarPlayContent.maximumPlayableEntries
-                )
-            )
-            for child in page.entries { entriesByID[child.id] = child }
-            CarPlayTemplates.update(
-                template,
-                for: tab,
-                rows: rows(for: page.entries),
-                isLoading: false,
-                // Opening an album or a playlist is the one place someone meant
-                // to play a collection rather than pick from one.
-                actions: CarPlayContent.actions(for: page.entries),
-                actionEntries: page.entries,
-                delegate: self
-            )
-            Self.log.info(
-                """
-                Opened a collection: \(page.entries.count, privacy: .public) entries, \
-                \(min(page.entries.count, CarPlayContent.maximumRows), privacy: .public) shown
-                """
-            )
-        } catch {
-            CarPlayTemplates.update(
-                template,
-                for: tab,
-                rows: [],
-                isLoading: false,
-                isReachable: false,
-                delegate: self
-            )
-            Self.log.error(
-                "Opening \(entry.title, privacy: .private) failed: \(LogSafe.describe(error), privacy: .public)"
-            )
-        }
+        let listing = await library.listing(for: node)
+        CarPlayTemplates.update(
+            template,
+            for: tab,
+            rows: listing.rows,
+            isLoading: false,
+            isReachable: listing.isReachable,
+            actions: listing.actions,
+            actionEntries: listing.actionEntries,
+            header: listing.header,
+            delegate: self
+        )
+        Self.log.info(
+            "Opened a collection: \(listing.actionEntries.count, privacy: .public) entries, \(listing.rows.count, privacy: .public) shown"
+        )
     }
 }
 
@@ -981,11 +714,9 @@ extension CarPlayCoordinator: CarPlayNowPlayingDelegate {
 
     func cycleRepeat() {
         Self.log.info("Now Playing button: repeat")
-        services.player.repeatMode = switch services.player.repeatMode {
-        case .off: .all
-        case .all: .one
-        case .one: .off
-        }
+        // Core's cycle (`PlayerDisplay.nextRepeatMode`), as the phone's player
+        // and Android Auto use; this was a copy of it.
+        services.player.repeatMode = PlayerDisplay.nextRepeatMode(after: services.player.repeatMode)
         refreshNowPlaying()
     }
 
@@ -1003,8 +734,23 @@ extension CarPlayCoordinator: CarPlayNowPlayingDelegate {
         refreshNowPlaying()
     }
 
+    /// Jumps, then goes back to Now Playing.
+    ///
+    /// The Up Next list is built once, when it is pushed. Left on screen
+    /// after a jump it went on showing the queue as it had been, the chosen
+    /// row still lit, with rows above it that were now behind the playhead
+    /// (CarPlay Simulator, 2026-11-14). The driver chose something to hear;
+    /// Now Playing is where that is shown.
     func jumpToQueueSlot(at entryIndex: Int) {
-        Task { await services.player.jumpToQueueEntry(at: entryIndex) }
+        Task {
+            await services.player.jumpToQueueEntry(at: entryIndex)
+            guard !isStopped, let list = upNextTemplate, interfaceController.topTemplate === list else { return }
+            interfaceController.popTemplate(animated: true) { _, error in
+                if let error {
+                    Self.log.error("Leaving Up next failed: \(LogSafe.describe(error), privacy: .public)")
+                }
+            }
+        }
     }
 
     /// Now Playing is about to be on the car's screen, whoever put it there.
@@ -1060,7 +806,9 @@ extension CarPlayCoordinator: CPNowPlayingTemplateObserver {
             guard let self else { return }
             let slots = services.player.queue.upNextSlots
             guard !slots.isEmpty else { return }
-            push(CarPlayTemplates.upNext(slots: slots, delegate: self), what: "Up next")
+            let list = CarPlayTemplates.upNext(slots: slots, delegate: self)
+            upNextTemplate = list
+            push(list, what: "Up next")
         }
     }
 }
@@ -1092,12 +840,16 @@ extension CarPlayCoordinator: CarPlayTemplateDelegate {
             guard let self else { return }
             if row.isPlayable {
                 await play(row)
-            } else if let entries = offlineCollections[row.id] {
-                // Checked before `open`, which asks a server what is inside.
-                // This one already knows, from disk.
-                openOfflineCollection(entries, title: row.title, in: tab)
+            } else if let node = library.node(opening: row, in: tab) {
+                // A downloaded collection is listed from disk; anything else
+                // asks its server what is inside.
+                if case .collection = node {
+                    await openOfflineCollection(node, title: row.title, in: tab)
+                } else {
+                    await open(row, node: node, in: tab)
+                }
             } else {
-                await open(row, in: tab)
+                Self.log.error("No entry behind the row being opened")
             }
         }
     }
@@ -1116,23 +868,26 @@ extension CarPlayCoordinator: CarPlayTemplateDelegate {
     /// from entity IDs, so the URL has to come from the adapter rather than be
     /// built here. Downloaded items answer from disk, which is what makes covers
     /// appear in a tunnel.
-    func artwork(for row: CarPlayRow) async -> UIImage? {
+    func artwork(_ artwork: ArtworkRef, for id: MediaID, side: CGFloat) async -> UIImage? {
+        let key = Self.artworkKey(id, side: side)
+        if let known = resolvedArtwork[key] { return known }
         let url: URL?
-        switch row.artwork {
+        switch artwork {
         case let .url(value), let .local(value):
             url = value
-        case let .remote(id):
-            url = try? await services.servers.server(providing: id.kind)?
-                .artworkURL(for: id, size: 240)
+        case let .remote(cover):
+            // A card or a header is drawn several times the size of a row's
+            // cover, so it asks the server for more of it.
+            url = try? await services.servers.server(providing: cover.kind)?
+                .artworkURL(for: cover, size: side > CarPlayTemplates.listSide ? 600 : 240)
         case .none:
-            url = services.downloads.manifest(for: row.id)?.displayArtworkURL
+            url = services.downloads.manifest(for: id)?.displayArtworkURL
         }
 
         guard let url else { return nil }
-        let size = CarPlayTemplates.imageSize
         let image = try? await ArtworkCache.shared.image(
             for: url,
-            maxPixelSize: max(size.width, size.height) * 3
+            maxPixelSize: side * 3
         )
 
         // Remembered so a screen that rebuilds its rows — see
@@ -1144,7 +899,7 @@ extension CarPlayCoordinator: CarPlayTemplateDelegate {
             if resolvedArtwork.count >= Self.maximumRememberedCovers {
                 resolvedArtwork.removeAll(keepingCapacity: true)
             }
-            resolvedArtwork[row.id] = image
+            resolvedArtwork[key] = image
         }
         return image
     }

@@ -28,6 +28,24 @@ struct ListeningControlsSettingsView: View {
             }
 
             Section {
+                Toggle("Level the volume of music", isOn: levelsVolume)
+            } header: {
+                Text("Music")
+            } footer: {
+                // Says what it cannot do, because a listener who turns it on
+                // for one quiet album would otherwise think it was broken.
+                Text("Plays tracks at a similar loudness, using the levels your Navidrome server has read from your files. Loud tracks are turned down; a track with no level saved plays as it is. An album played in order keeps its own quiet and loud songs.")
+            }
+
+            Section {
+                Toggle("Shake for more time", isOn: $listening.shakeExtendsSleep)
+            } header: {
+                Text("Sleep timer")
+            } footer: {
+                Text("As the sleep timer fades out, shake your iPhone to bring the sound back and carry on for ten more minutes.")
+            }
+
+            Section {
                 Toggle("Carry on in the car", isOn: $listening.resumesInCar)
             } header: {
                 Text("In the car")
@@ -48,6 +66,15 @@ struct ListeningControlsSettingsView: View {
         Binding(
             get: { Int((listening.defaultSpeed.rawValue / PlaybackSpeed.step).rounded()) },
             set: { listening.defaultSpeed = PlaybackSpeed(Double($0) * PlaybackSpeed.step) }
+        )
+    }
+
+    /// Levelling is a mode in Core, with room for more than one; the screen
+    /// offers the one that is right for nearly everyone as a switch.
+    private var levelsVolume: Binding<Bool> {
+        Binding(
+            get: { listening.volumeLevelling != .off },
+            set: { listening.volumeLevelling = $0 ? .automatic : .off }
         )
     }
 

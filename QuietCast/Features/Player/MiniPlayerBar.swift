@@ -412,10 +412,10 @@ struct MiniPlayerBar: View {
 
         Menu("Sleep timer") {
             ForEach(SleepTimer.supported, id: \.self) { option in
-                // Matches `SleepTimerSheet` exactly, rather than a second copy
+                // Core's label, as the sheet uses, rather than a second copy
                 // that always said "End of chapter" — wrong for a podcast, and
                 // wrong for music, which has no chapters at all.
-                Button(SleepTimerSheet.label(for: option, kind: item.kind)) {
+                Button(option.label(for: item)) {
                     controller.startSleepTimer(option)
                 }
             }

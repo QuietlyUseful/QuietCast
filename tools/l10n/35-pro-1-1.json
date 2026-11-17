@@ -1,0 +1,27 @@
+{
+  "Not now": {
+    "ar": "ليس الآن", "de": "Nicht jetzt", "es": "Ahora no", "fr": "Pas maintenant",
+    "it": "Non ora", "nl": "Niet nu", "pt-BR": "Agora não", "tr": "Şimdi değil"
+  },
+  "Downloading. That was your last free download.": {
+    "de": "Wird geladen. Das war dein letzter kostenloser Download.",
+    "fr": "Téléchargement. C’était votre dernier téléchargement gratuit.",
+    "es": "Descargando. Era tu última descarga gratuita.",
+    "it": "Scaricamento. Era il tuo ultimo download gratuito.",
+    "nl": "Downloaden. Dat was je laatste gratis download.",
+    "pt-BR": "Baixando. Esse foi seu último download grátis.",
+    "tr": "İndiriliyor. Bu son ücretsiz indirmenizdi.",
+    "ar": "جارٍ التنزيل. كان هذا آخر تنزيل مجاني لك."
+  },
+  "Downloading. %lld free downloads left": {
+    "en": {"one": "Downloading. %lld free download left", "other": "Downloading. %lld free downloads left"},
+    "de": {"one": "Wird geladen. Noch %lld kostenloser Download", "other": "Wird geladen. Noch %lld kostenlose Downloads"},
+    "fr": {"one": "Téléchargement. Encore %lld téléchargement gratuit", "other": "Téléchargement. Encore %lld téléchargements gratuits"},
+    "es": {"one": "Descargando. Te queda %lld descarga gratuita", "other": "Descargando. Te quedan %lld descargas gratuitas"},
+    "it": {"one": "Scaricamento. Ti resta %lld download gratuito", "other": "Scaricamento. Ti restano %lld download gratuiti"},
+    "nl": {"one": "Downloaden. Nog %lld gratis download", "other": "Downloaden. Nog %lld gratis downloads"},
+    "pt-BR": {"one": "Baixando. Resta %lld download grátis", "other": "Baixando. Restam %lld downloads grátis"},
+    "tr": {"one": "İndiriliyor. %lld ücretsiz indirme kaldı", "other": "İndiriliyor. %lld ücretsiz indirme kaldı"},
+    "ar": {"zero": "جارٍ التنزيل. لم تتبقَّ تنزيلات مجانية", "one": "جارٍ التنزيل. تبقّى تنزيل مجاني واحد", "two": "جارٍ التنزيل. تبقّى تنزيلان مجانيان", "few": "جارٍ التنزيل. تبقّت %lld تنزيلات مجانية", "many": "جارٍ التنزيل. تبقّى %lld تنزيلًا مجانيًا", "other": "جارٍ التنزيل. تبقّى %lld تنزيل مجاني"}
+  }
+}

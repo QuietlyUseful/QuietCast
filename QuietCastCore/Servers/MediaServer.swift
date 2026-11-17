@@ -106,6 +106,11 @@ public struct BrowseRequest: Hashable, Sendable {
         /// A shelf of shows is a shelf of things that cannot be played; the
         /// episode is the unit a listener actually wants.
         case latestEpisodes
+        /// Every genre the music library's tags name (1.3).
+        case genres
+        /// The albums of one genre, by the genre's name: Subsonic has no id
+        /// for one.
+        case genre(name: String)
     }
 
     public let target: Target
@@ -151,6 +156,9 @@ public struct MediaEntry: Hashable, Codable, Sendable, Identifiable {
         case author
         /// A book series, such as a trilogy.
         case series
+        /// A music genre: a shelf of albums, opened like an artist, with
+        /// nothing of its own to play (1.3).
+        case genre
     }
 
     /// `var` for `refiled(onto:)` alone — see the note on `MediaID.serverID`.
@@ -209,6 +217,9 @@ public struct MediaEntry: Hashable, Codable, Sendable, Identifiable {
     /// player's title open the album a track is on. Set after construction,
     /// like `album`. `nil` is "not known".
     public var albumID: String?
+    /// How loud the server says a track is (`VolumeLevelling`). Set after
+    /// construction, like `album`. `nil` is "not said".
+    public var replayGain: ReplayGain?
 
     public init(
         id: MediaID,
@@ -244,7 +255,7 @@ public struct MediaEntry: Hashable, Codable, Sendable, Identifiable {
     public var isPlayable: Bool {
         switch role {
         case .track, .book, .episode: true
-        case .artist, .album, .playlist, .podcast, .author, .series: false
+        case .artist, .album, .playlist, .podcast, .author, .series, .genre: false
         }
     }
 
@@ -345,9 +356,14 @@ public struct BrowsePage: Hashable, Codable, Sendable {
 
 public struct SearchResults: Hashable, Codable, Sendable {
     public let entries: [MediaEntry]
+    /// The groups the server stopped short in: a whole page came back, so
+    /// `MediaServer.search(_:more:offset:)` may find more. Empty for a server
+    /// that answers a search whole.
+    public let more: Set<SearchLayout.Group>
 
-    public init(entries: [MediaEntry]) {
+    public init(entries: [MediaEntry], more: Set<SearchLayout.Group> = []) {
         self.entries = entries
+        self.more = more
     }
 
     public static let empty = SearchResults(entries: [])
@@ -520,6 +536,10 @@ public protocol MediaServer: Actor {
     func libraries() async throws -> [RemoteLibrary]
     func browse(_ request: BrowseRequest) async throws -> BrowsePage
     func search(_ query: String, scope: SearchScope) async throws -> SearchResults
+    /// The next page of one group of a search, for Search's "Load more":
+    /// `offset` is how many of that group the listener already has. Only asked
+    /// for a group the first answer named in `SearchResults.more`.
+    func search(_ query: String, more group: SearchLayout.Group, offset: Int) async throws -> SearchResults
 
     /// Resolves everything needed to play one item, including its `Timeline`.
     func playbackItem(for id: MediaID) async throws -> PlaybackItem
@@ -648,11 +668,91 @@ public protocol MediaServer: Actor {
     /// **not** the track's id. A playlist can hold the same track more than
     /// once, and an id would remove the wrong occurrence, or all of them.
     func removeFromPlaylist(_ playlistID: MediaID, songIndex: Int) async throws
+
+    /// Appends several tracks at once, in their order: an album, or whatever
+    /// the listener picked. One request where the protocol allows it
+    /// (`updatePlaylist` takes `songIdToAdd` any number of times); the
+    /// default adds them one by one.
+    func addToPlaylist(_ playlistID: MediaID, trackIDs: [MediaID]) async throws
+
+    /// Gives a playlist the listener owns a new name, server-side.
+    func renamePlaylist(_ playlistID: MediaID, to name: String) async throws
+
+    /// Replaces a playlist's contents with `trackIDs`, in that order: how a
+    /// reorder is done, since Subsonic has no move call (`createPlaylist`
+    /// with `playlistId` rewrites the list). Positions, not ids: a track
+    /// held twice is sent twice.
+    func replacePlaylist(_ playlistID: MediaID, with trackIDs: [MediaID]) async throws
+
+    /// Deletes a playlist the listener owns, from the server, for every
+    /// client. The caller confirms first: there is no undo.
+    func deletePlaylist(_ playlistID: MediaID) async throws
+
+    /// The artist's best-known songs, by the artist's *name* (Subsonic's
+    /// `getTopSongs` takes no id). Empty where the server has no source for
+    /// it: Navidrome needs an agent such as Last.fm, and a plain library
+    /// has none, so the page hides the row rather than showing an empty one.
+    func topSongs(byArtistNamed name: String) async throws -> [MediaEntry]
+
+    /// Artists like this one that the library holds (`getArtistInfo2`), for
+    /// a row at the foot of an artist's page (1.3). Empty where the server
+    /// has no source for it, and the row is hidden.
+    func similarArtists(to artist: MediaID) async throws -> [MediaEntry]
+
+    /// Songs picked at random across the library (`getRandomSongs`), for
+    /// Shuffle all. Refused where the server has no such call.
+    func randomSongs(count: Int) async throws -> [MediaEntry]
+
+    /// The same, from one genre: what Play means on a genre's page, where
+    /// "every album in order" could be six hundred of them (1.3).
+    func randomSongs(count: Int, genre: String) async throws -> [MediaEntry]
+
+    /// Songs like `id` (a song's or an artist's), for a radio: Subsonic's
+    /// `getSimilarSongs2`, which Navidrome answers from its agent and from
+    /// the library's own tags. Empty when the server knows nothing similar,
+    /// which the caller says rather than playing nothing.
+    func similarSongs(to id: MediaID, count: Int) async throws -> [MediaEntry]
+
+    // MARK: - Adding and removing podcasts (1.3 F10)
+    //
+    // A subscription is a show added to the server, so every device has it.
+    // Gated by `capabilities.canAddPodcasts`; every one has a default that
+    // refuses, so a music server adds nothing.
+
+    /// What this account may do about podcasts, and the libraries a show
+    /// can go into.
+    func podcastAccess() async throws -> PodcastAccess
+
+    /// Searches the podcast directory **through the server**: the phone
+    /// never asks the directory itself.
+    func searchPodcastDirectory(_ term: String, region: String?) async throws -> [PodcastDirectoryResult]
+
+    /// The shows a library already has, for marking a result as subscribed.
+    func subscribedPodcasts(inLibrary libraryID: String) async throws -> [SubscribedPodcast]
+
+    /// A feed as the server reads it: the show and its episodes.
+    func podcastFeed(at url: URL) async throws -> PodcastFeed
+
+    /// Adds the show to the server and returns it as a browsable entry.
+    func subscribe(to request: PodcastSubscription) async throws -> MediaEntry
+
+    /// Asks the server to fetch these episodes of a show it has, to its own
+    /// disk. Returns once asked, not once fetched.
+    func fetchEpisodes(_ episodes: [PodcastFeed.Episode], of show: MediaID) async throws
+
+    /// Removes a show from the server, for everyone on its library. Never
+    /// its files. The caller confirms first.
+    func unsubscribe(from show: MediaID) async throws
 }
 
 public extension MediaServer {
     nonisolated var id: UUID { descriptor.id }
     nonisolated var kind: ServerKind { descriptor.kind }
+
+    /// A server that answers a search whole has no next page.
+    func search(_ query: String, more group: SearchLayout.Group, offset: Int) async throws -> SearchResults {
+        .empty
+    }
 
     /// Everything inside a container, paging until the server runs out.
     ///
@@ -693,6 +793,16 @@ public extension MediaServer {
         var requests = 0
         let maximumRequests = maximumEntries / max(pageSize, 1) * 2 + 2
 
+        // **A playlist keeps its repeats** (§3.91). The same song twice is a
+        // thing a playlist may hold, and its rows are addressed by position:
+        // Remove sends the row's index to the server and Reorder sends the
+        // whole list back. Dropping the second copy here made every index
+        // after it one short, so Remove took out the wrong song, and Reorder
+        // deleted the repeats from the server's playlist.
+        let keepsRepeats: Bool
+        if case .playlist = target { keepsRepeats = true } else { keepsRepeats = false }
+        var previousPage: [MediaID] = []
+
         while collected.count < maximumEntries, requests < maximumRequests {
             requests += 1
             let page = try await browse(
@@ -701,9 +811,20 @@ public extension MediaServer {
             // A library changing mid-fetch can repeat an entry across a page
             // boundary, and a duplicate here becomes a duplicate download.
             var added = 0
-            for entry in page.entries where known.insert(entry.id).inserted {
-                collected.append(entry)
-                added += 1
+            if keepsRepeats {
+                // Going round in circles is the same page twice, not a
+                // repeated song.
+                let ids = page.entries.map(\.id)
+                if ids != previousPage || requests == 1 {
+                    collected.append(contentsOf: page.entries)
+                    added = page.entries.count
+                }
+                previousPage = ids
+            } else {
+                for entry in page.entries where known.insert(entry.id).inserted {
+                    collected.append(entry)
+                    added += 1
+                }
             }
             // A page with entries and nothing new in it is a server going
             // round in circles; asking again would get the same page.
@@ -798,5 +919,63 @@ public extension MediaServer {
 
     func removeFromPlaylist(_ playlistID: MediaID, songIndex: Int) async throws {
         throw ServerError.notSupported(capability: "playlists")
+    }
+
+    func addToPlaylist(_ playlistID: MediaID, trackIDs: [MediaID]) async throws {
+        for trackID in trackIDs {
+            try await addToPlaylist(playlistID, trackID: trackID)
+        }
+    }
+
+    func renamePlaylist(_ playlistID: MediaID, to name: String) async throws {
+        throw ServerError.notSupported(capability: "playlists")
+    }
+
+    func replacePlaylist(_ playlistID: MediaID, with trackIDs: [MediaID]) async throws {
+        throw ServerError.notSupported(capability: "playlists")
+    }
+
+    func deletePlaylist(_ playlistID: MediaID) async throws {
+        throw ServerError.notSupported(capability: "playlists")
+    }
+
+    func topSongs(byArtistNamed name: String) async throws -> [MediaEntry] { [] }
+
+    func similarArtists(to artist: MediaID) async throws -> [MediaEntry] { [] }
+
+    func randomSongs(count: Int) async throws -> [MediaEntry] {
+        throw ServerError.notSupported(capability: "random songs")
+    }
+
+    func randomSongs(count: Int, genre: String) async throws -> [MediaEntry] {
+        throw ServerError.notSupported(capability: "random songs")
+    }
+
+    func similarSongs(to id: MediaID, count: Int) async throws -> [MediaEntry] {
+        throw ServerError.notSupported(capability: "similar songs")
+    }
+
+    func podcastAccess() async throws -> PodcastAccess { .none }
+
+    func searchPodcastDirectory(_ term: String, region: String?) async throws -> [PodcastDirectoryResult] {
+        throw ServerError.notSupported(capability: "adding podcasts")
+    }
+
+    func subscribedPodcasts(inLibrary libraryID: String) async throws -> [SubscribedPodcast] { [] }
+
+    func podcastFeed(at url: URL) async throws -> PodcastFeed {
+        throw ServerError.notSupported(capability: "adding podcasts")
+    }
+
+    func subscribe(to request: PodcastSubscription) async throws -> MediaEntry {
+        throw ServerError.notSupported(capability: "adding podcasts")
+    }
+
+    func fetchEpisodes(_ episodes: [PodcastFeed.Episode], of show: MediaID) async throws {
+        throw ServerError.notSupported(capability: "adding podcasts")
+    }
+
+    func unsubscribe(from show: MediaID) async throws {
+        throw ServerError.notSupported(capability: "removing podcasts")
     }
 }

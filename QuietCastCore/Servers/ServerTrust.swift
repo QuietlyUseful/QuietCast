@@ -1,132 +1,12 @@
-import CryptoKit
 import Foundation
 
-/// TLS trust evaluation for self-hosted servers.
+/// Compares a presented certificate's fingerprint with a pin, without an
+/// early exit on the first mismatch.
 ///
-/// Home servers very often present a self-signed certificate, and the naive fix
-/// — returning `.useCredential` for every challenge — disables certificate
-/// validation for the whole app, including any request that later goes to the
-/// public internet. That is not done here at any point.
-///
-/// Instead: standard evaluation runs first. If it passes, we are done. If it
-/// fails and the user has explicitly pinned this server's certificate
-/// fingerprint, the leaf is compared against that pin and accepted only on an
-/// exact match. A server with no pin that fails evaluation is rejected, and the
-/// setup flow shows the fingerprint so the user can decide deliberately.
-final class ServerTrustEvaluator: NSObject, URLSessionDelegate, Sendable {
-    /// The pin to apply to a given host and port, or `nil` for "none recorded:
-    /// use default validation".
-    ///
-    /// A closure rather than a fixed host/fingerprint pair so the same
-    /// evaluation logic can serve two callers with different questions:
-    /// `ServerHTTPClient`, which knows exactly one server and must never apply
-    /// its pin to any other host, and `PinnedURLSession`, which fetches cover
-    /// art from **whichever** of the user's servers owns it and has to look the
-    /// pin up per request. Duplicating the constant-time comparison and the
-    /// leaf-fingerprint extraction for the second caller is how one of them
-    /// eventually drifts from the other.
-    private let pinForScope: @Sendable (PinScope) -> String?
-    /// Whether a redirect may leave the host it started on. See
-    /// `RedirectPolicy`.
-    let allowsCrossHostRedirects: Bool
-
-    init(
-        allowsCrossHostRedirects: Bool = true,
-        pinForScope: @escaping @Sendable (PinScope) -> String?
-    ) {
-        self.allowsCrossHostRedirects = allowsCrossHostRedirects
-        self.pinForScope = pinForScope
-    }
-
-    /// The single-server case: a pin that applies to exactly one host and
-    /// port, and redirects that may not leave it, because this client carries
-    /// the listener's credentials.
-    convenience init(pinnedFingerprint: String?, expectedScope: PinScope?) {
-        self.init(allowsCrossHostRedirects: false) { scope in
-            // Never apply a pin to an address it was not recorded for. `PinScope`
-            // compares the host in lower case: a host is not case sensitive,
-            // and the one typed into the address field need not match the one
-            // the challenge names.
-            scope == expectedScope ? pinnedFingerprint : nil
-        }
-    }
-
-    /// The pin that would be applied to `scope`. For the tests.
-    func pin(for scope: PinScope) -> String? { pinForScope(scope) }
-
-    func urlSession(
-        _ session: URLSession,
-        didReceive challenge: URLAuthenticationChallenge,
-        completionHandler: @escaping (URLSession.AuthChallengeDisposition, URLCredential?) -> Void
-    ) {
-        let (disposition, credential) = Self.disposition(for: challenge, pin: pinForScope)
-        completionHandler(disposition, credential)
-    }
-
-    /// How to answer a TLS challenge: the one rule every session in the app
-    /// follows, the background download session and the pinned stream loader
-    /// included, so no copy of it can drift from the others.
-    ///
-    /// **A certificate that is not accepted goes back to the system's own
-    /// handling, which refuses it; it is never cancelled.** This answered
-    /// `.cancelAuthenticationChallenge`, and a cancelled challenge fails its
-    /// task with `NSURLErrorCancelled` (-999), not a certificate error
-    /// (measured, 2026-10-04: -999 for a cancel, -1202
-    /// `serverCertificateUntrusted` for default handling, against a
-    /// self-signed server on this Mac and in the Simulator). So a self-signed
-    /// server reached the setup screen as "Cancelled.": the
-    /// `.untrustedCertificate` the screen waits for, to show the fingerprint
-    /// and offer to trust it, never arrived, and the pinning flow this file
-    /// exists for could not be reached. A pinned certificate that had changed
-    /// (renewed, or someone in the middle) was a silent "cancelled" too, which
-    /// half the app treats as nothing to report. Default handling evaluates
-    /// the same trust the line above just refused, so it cannot accept
-    /// anything this did not.
-    static func disposition(
-        for challenge: URLAuthenticationChallenge,
-        pin: (PinScope) -> String?
-    ) -> (URLSession.AuthChallengeDisposition, URLCredential?) {
-        guard challenge.protectionSpace.authenticationMethod == NSURLAuthenticationMethodServerTrust,
-              let trust = challenge.protectionSpace.serverTrust
-        else { return (.performDefaultHandling, nil) }
-
-        // Standard evaluation first, always. A pin is only ever consulted for a
-        // certificate the system has already refused.
-        if SecTrustEvaluateWithError(trust, nil) {
-            return (.useCredential, URLCredential(trust: trust))
-        }
-
-        guard let pinnedFingerprint = pin(PinScope(protectionSpace: challenge.protectionSpace)),
-              let presented = Self.leafFingerprint(of: trust),
-              Self.constantTimeEquals(presented, pinnedFingerprint)
-        else { return (.performDefaultHandling, nil) }
-
-        return (.useCredential, URLCredential(trust: trust))
-    }
-
-    /// SHA-256 of the leaf certificate, formatted as colon-separated uppercase
-    /// hex — the same shape `openssl x509 -fingerprint -sha256` prints, so a
-    /// user can compare it against their server by eye.
-    static func leafFingerprint(of trust: SecTrust) -> String? {
-        guard let chain = SecTrustCopyCertificateChain(trust) as? [SecCertificate],
-              let leaf = chain.first
-        else { return nil }
-        return fingerprint(of: leaf)
-    }
-
-    static func fingerprint(of certificate: SecCertificate) -> String {
-        let data = SecCertificateCopyData(certificate) as Data
-        let digest = SHA256.hash(data: data)
-        return digest
-            .map { String(format: "%02X", $0) }
-            .joined(separator: ":")
-    }
-
-    /// Compares without an early exit on first mismatch.
-    ///
-    /// The timing signal here is small, but a fingerprint comparison is exactly
-    /// the place where constant time costs nothing and is simply correct.
-    static func constantTimeEquals(_ lhs: String, _ rhs: String) -> Bool {
+/// The timing signal here is small, but a fingerprint comparison is exactly
+/// the place where constant time costs nothing and is simply correct.
+enum CertificatePin {
+    static func matches(_ lhs: String, _ rhs: String) -> Bool {
         let left = Array(lhs.uppercased().utf8)
         let right = Array(rhs.uppercased().utf8)
         guard left.count == right.count else { return false }
@@ -280,7 +160,7 @@ public struct PlaintextPolicy: Sendable {
     let insecureDomains: [String: Bool]
 
     /// The app's own policy.
-    public static let app = PlaintextPolicy(infoDictionary: Bundle.main.infoDictionary ?? [:])
+    public static var app: PlaintextPolicy { PlatformHTTP.plaintextPolicy }
 
     init(infoDictionary: [String: Any]) {
         let settings = infoDictionary["NSAppTransportSecurity"] as? [String: Any] ?? [:]
@@ -309,14 +189,10 @@ public struct PlaintextPolicy: Sendable {
 
     /// What `NSAllowsLocalNetworking` counts as local, as measured.
     static func isLocalToTransportSecurity(_ name: String) -> Bool {
-        var v4 = in_addr()
-        if inet_pton(AF_INET, name, &v4) == 1 {
-            let bytes = withUnsafeBytes(of: v4.s_addr) { Array($0) }
+        if let bytes = PlatformHTTP.addressBytes(name), bytes.count == 4 {
             return isPrivateIPv4(bytes[0], bytes[1])
         }
-        var v6 = in6_addr()
-        if inet_pton(AF_INET6, name, &v6) == 1 {
-            let bytes = withUnsafeBytes(of: v6) { Array($0) }
+        if let bytes = PlatformHTTP.addressBytes(name), bytes.count == 16 {
             if bytes[0..<15].allSatisfy({ $0 == 0 }), bytes[15] == 1 { return true }             // ::1
             if bytes[0..<10].allSatisfy({ $0 == 0 }), bytes[10] == 0xFF, bytes[11] == 0xFF {     // ::ffff:a.b.c.d
                 return isPrivateIPv4(bytes[12], bytes[13])
@@ -379,18 +255,11 @@ enum AddressScope: Equatable {
         }
     }
 
-    /// The scope of an IP literal, or `nil` for a name. Parsed by
-    /// `inet_pton`, not by matching text, so `::ffff:192.168.1.2` and every
-    /// spelling of an IPv6 address are read for what they are.
+    /// The scope of an IP literal, or `nil` for a name
+    /// (`PlatformHTTP.addressBytes`).
     private static func literal(_ host: String) -> AddressScope? {
-        var v4 = in_addr()
-        if inet_pton(AF_INET, host, &v4) == 1 {
-            let bytes = withUnsafeBytes(of: v4.s_addr) { Array($0) }
-            return ipv4(bytes[0], bytes[1])
-        }
-        var v6 = in6_addr()
-        guard inet_pton(AF_INET6, host, &v6) == 1 else { return nil }
-        let bytes = withUnsafeBytes(of: v6) { Array($0) }
+        guard let bytes = PlatformHTTP.addressBytes(host) else { return nil }
+        if bytes.count == 4 { return ipv4(bytes[0], bytes[1]) }
         if bytes[0..<15].allSatisfy({ $0 == 0 }), bytes[15] == 1 { return .local }            // ::1
         if bytes[0..<10].allSatisfy({ $0 == 0 }), bytes[10] == 0xFF, bytes[11] == 0xFF {      // ::ffff:a.b.c.d
             return ipv4(bytes[12], bytes[13])
@@ -420,45 +289,10 @@ enum AddressScope: Equatable {
 public struct UntrustedCertificateInfo: Equatable, Sendable {
     public let host: String
     public let fingerprintSHA256: String
-}
 
-/// Fetches a server's certificate fingerprint without trusting it.
-///
-/// Used only to *show* the user what is being presented. Nothing is trusted as a
-/// result of this call.
-final class CertificateInspector: NSObject, URLSessionDelegate, @unchecked Sendable {
-    private var captured: UntrustedCertificateInfo?
-
-    func inspect(url: URL, timeout: TimeInterval = 10) async -> UntrustedCertificateInfo? {
-        let configuration = URLSessionConfiguration.ephemeral
-        configuration.timeoutIntervalForRequest = timeout
-        // The same floor as the connection that would use the pin, so a server
-        // that cannot meet it is not offered a pin that could never be used.
-        configuration.tlsMinimumSupportedProtocolVersion = .TLSv12
-        let session = URLSession(configuration: configuration, delegate: self, delegateQueue: nil)
-        defer { session.invalidateAndCancel() }
-
-        var request = URLRequest(url: url)
-        request.httpMethod = "HEAD"
-        _ = try? await session.data(for: request)
-        return captured
-    }
-
-    func urlSession(
-        _ session: URLSession,
-        didReceive challenge: URLAuthenticationChallenge,
-        completionHandler: @escaping (URLSession.AuthChallengeDisposition, URLCredential?) -> Void
-    ) {
-        if challenge.protectionSpace.authenticationMethod == NSURLAuthenticationMethodServerTrust,
-           let trust = challenge.protectionSpace.serverTrust,
-           let fingerprint = ServerTrustEvaluator.leafFingerprint(of: trust) {
-            captured = UntrustedCertificateInfo(
-                host: challenge.protectionSpace.host,
-                fingerprintSHA256: fingerprint
-            )
-        }
-        // Still refuse the connection — this only reads what was offered.
-        completionHandler(.cancelAuthenticationChallenge, nil)
+    public init(host: String, fingerprintSHA256: String) {
+        self.host = host
+        self.fingerprintSHA256 = fingerprintSHA256
     }
 }
 
@@ -497,16 +331,33 @@ public enum RedirectPolicy {
         ServerOrigin.effectivePort(url)
     }
 
+    /// The request to follow a redirect with, or `nil` to refuse it: the one
+    /// answer every session gives, so no copy of it can drift.
+    public static func follow(_ next: URLRequest, from original: URLRequest?, crossHost: Bool) -> URLRequest? {
+        guard allows(from: original?.url, to: next.url, crossHost: crossHost) else {
+            // The host only, and hashed: it is somewhere the listener's own
+            // server pointed at, and that is theirs.
+            ServerLog.http.error(
+                "Refused a redirect to \(next.url?.host() ?? "?", privacy: .private(mask: .hash))"
+            )
+            return nil
+        }
+        return stripped(next, leaving: original)
+    }
+
     /// A redirect that is allowed, with nothing of the listener's left on it
     /// once it leaves the server it started on.
     ///
     /// **Allowing another host was only safe while nothing secret travelled in
     /// a header.** `RedirectPolicy.allows` lets cover art and downloads follow
     /// a redirect elsewhere, because their credential was in the URL and a
-    /// redirect does not copy a query. Foundation *does* copy the headers
-    /// (`HostileServerTests`), and an Audiobookshelf cover is now signed with
-    /// an `Authorization` header rather than a token in its URL, so that header
-    /// has to come off here or it goes to the other host. And a query does
+    /// redirect does not copy a query. Android's Foundation *does* copy the
+    /// headers, `Authorization` included, to any host (measured against a real
+    /// server, `HTTPTransportTests`, 2026-10-17; Apple's drops that one header
+    /// on every redirect but copies the others it was given), and an
+    /// Audiobookshelf cover is now signed with an `Authorization` header rather
+    /// than a token in its URL, so that header has to come off here or it goes
+    /// to the other host. And a query does
     /// travel when the server itself puts it in `Location`, which a proxy
     /// rewriting `$request_uri` to another host does: so the credentials the
     /// original request sent are taken back out of the new URL too. Only those:
@@ -530,52 +381,5 @@ public enum RedirectPolicy {
         components.percentEncodedQueryItems = kept.isEmpty ? nil : kept
         request.url = components.url ?? url
         return request
-    }
-}
-
-extension ServerTrustEvaluator: URLSessionTaskDelegate {
-    /// The same answer, for the challenges a session hands to the task.
-    ///
-    /// **`URLSession.bytes(for:)` never calls the session-level method.** It
-    /// sends a server-trust challenge to this one, and with nothing here it
-    /// fell back to default handling: measured on this Mac, the session-level
-    /// method was called once for `data(for:)` and for a plain data task, and
-    /// not at all for `bytes(for:)`, which failed with -1202.
-    /// `ServerHTTPClient` has read every response through `bytes(for:)` since
-    /// responses were capped (forensic audit H3), so from then on every pin
-    /// was ignored, and a server whose certificate the listener had pinned
-    /// could not be reached at all.
-    func urlSession(
-        _ session: URLSession,
-        task: URLSessionTask,
-        didReceive challenge: URLAuthenticationChallenge,
-        completionHandler: @escaping (URLSession.AuthChallengeDisposition, URLCredential?) -> Void
-    ) {
-        let (disposition, credential) = Self.disposition(for: challenge, pin: pinForScope)
-        completionHandler(disposition, credential)
-    }
-
-    func urlSession(
-        _ session: URLSession,
-        task: URLSessionTask,
-        willPerformHTTPRedirection response: HTTPURLResponse,
-        newRequest request: URLRequest,
-        completionHandler: @escaping (URLRequest?) -> Void
-    ) {
-        let allowed = RedirectPolicy.allows(
-            from: task.originalRequest?.url,
-            to: request.url,
-            crossHost: allowsCrossHostRedirects
-        )
-        if !allowed {
-            // The host only, and hashed: it is somewhere the listener's own
-            // server pointed at, and that is theirs.
-            ServerLog.http.error(
-                "Refused a redirect to \(request.url?.host() ?? "?", privacy: .private(mask: .hash))"
-            )
-        }
-        // `nil` refuses it: the task completes with the 3xx itself, which
-        // `ServerHTTPClient.data(for:)` reports as a refusal.
-        completionHandler(allowed ? RedirectPolicy.stripped(request, leaving: task.originalRequest) : nil)
     }
 }

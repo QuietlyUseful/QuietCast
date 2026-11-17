@@ -124,6 +124,23 @@ public struct Chapter: Hashable, Codable, Sendable, Identifiable {
     }
 }
 
+public extension Array where Element == Chapter {
+    /// Whether these marks plausibly cover an item `duration` seconds long.
+    ///
+    /// The §3.90 signature is a chapter list authored against a different
+    /// edition than the audio: the last mark ends well short of (or past) the
+    /// real duration, and every mark drifts from the audio by a growing amount.
+    /// "No chapters" is not this check's business, so it answers `true`; a book
+    /// with a short, unmarked outro or a few seconds of rounding is normal, so
+    /// the tolerance is the larger of 60 seconds and 2% of the duration. Below
+    /// that, the marks are taken to describe this audio; above it, they do not,
+    /// and something that can fetch a fresh list should.
+    func span(_ duration: TimeInterval) -> Bool {
+        guard let last, duration > 0 else { return true }
+        return abs(duration - last.end) <= Swift.max(60, duration * 0.02)
+    }
+}
+
 /// Where a scrubber starts and ends within an item. See
 /// `PlaybackItem.scrubWindow(at:duration:)`.
 public struct ScrubWindow: Hashable, Sendable {
@@ -201,6 +218,22 @@ public struct PlaybackItem: Hashable, Codable, Sendable, Identifiable {
     /// (`PlayerLinks`). Set after construction like `album`; `nil` is "not
     /// known".
     public var makerID: String?
+    /// How long the whole item runs, when `timeline` holds only some of it:
+    /// a download with files missing, played with no server to stream the
+    /// rest (`DownloadManager.offlineItem`). `nil` for an item that is all
+    /// there, which is every other one.
+    ///
+    /// Without it the item's length was the end of its last downloaded file,
+    /// so reaching that point read as reaching the end of the book: marked
+    /// finished, and pushed to the server as finished (§3.91).
+    public var wholeDuration: TimeInterval?
+    /// How loud the server says this track is, for volume levelling (1.3 F8).
+    /// Music only. Set after construction like `album`, and captured onto a
+    /// download, or a downloaded track would be the one that is not levelled.
+    public var replayGain: ReplayGain?
+
+    /// Whether some of this item's audio is not in `timeline`.
+    public var isMissingAudio: Bool { wholeDuration != nil }
 
     public init(
         id: MediaID,
@@ -232,7 +265,8 @@ public struct PlaybackItem: Hashable, Codable, Sendable, Identifiable {
     /// is what the scrubber must agree with. Servers report book durations that
     /// disagree with the sum of their parts often enough to matter.
     public var resolvedDuration: TimeInterval {
-        timeline.isEmpty ? (duration ?? 0) : timeline.duration
+        guard !timeline.isEmpty else { return duration ?? 0 }
+        return max(timeline.duration, wholeDuration ?? 0)
     }
 
     public func chapter(at itemTime: TimeInterval) -> Chapter? {

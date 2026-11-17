@@ -1,3 +1,4 @@
+#if canImport(Security)
 import Foundation
 import Security
 
@@ -120,3 +121,10 @@ public struct KeychainCredentialStore: CredentialStoring {
         }
     }
 }
+#endif
+
+#if canImport(Security)
+public enum PlatformCredentials {
+    public static func store() -> any CredentialStoring { KeychainCredentialStore() }
+}
+#endif

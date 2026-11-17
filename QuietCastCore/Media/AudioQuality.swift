@@ -343,3 +343,29 @@ extension AudioQuality {
 private extension String {
     var nilIfEmpty: String? { isEmpty ? nil : self }
 }
+
+extension AudioQuality.Tier {
+    /// A whole album's or playlist's badge: always the word, never numbers,
+    /// since a bit depth belongs to a file rather than a record. Nothing for
+    /// lossy: silence is the design, so a badge means something.
+    ///
+    /// "Hi-Res" is the industry's mark and is left as it is, in every
+    /// language. "Lossless" is translated: iOS once handed both to `Text` as
+    /// plain strings, so its album badge read English everywhere.
+    public var collectionLabel: String? {
+        switch self {
+        case .hiRes: "Hi-Res"
+        case .lossless: CoreStrings.text("Lossless")
+        case .lossy: nil
+        }
+    }
+
+    /// What a screen reader says for `collectionLabel`.
+    public var collectionAccessibilityLabel: String? {
+        switch self {
+        case .hiRes: CoreStrings.text("High resolution audio")
+        case .lossless: CoreStrings.text("Lossless audio")
+        case .lossy: nil
+        }
+    }
+}

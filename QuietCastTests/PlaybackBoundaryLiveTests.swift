@@ -33,6 +33,15 @@ struct PlaybackBoundaryLiveTests {
 
     private let server = UUID(uuidString: "5B3F2C1A-0000-4000-8000-000000000002")!
 
+    /// These play a tone through the simulator, which plays it through the
+    /// Mac's speakers; one run did, into a meeting (19 Oct 2026).
+    @Test("A test run's player is muted, so the suite makes no sound")
+    func playsMuted() {
+        let controller = PlaybackController(session: SilentSession(), nowPlaying: SilentNowPlaying())
+        #expect(controller.player.isMuted)
+        #expect(controller.player.volume == 1, "volume belongs to the sleep fade")
+    }
+
     private func makeTracks(count: Int, seconds: Double) throws -> (URL, [URL]) {
         let made = try TestAudio.makeFiles(count: count, seconds: seconds)
         return (made.directory, made.urls)

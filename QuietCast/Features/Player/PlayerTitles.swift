@@ -46,9 +46,9 @@ struct PlayerTitles: View {
                         open(destination)
                     } label: {
                         Label {
-                            goTo(destination)
+                            Self.goTo(destination)
                         } icon: {
-                            Image(systemName: symbol(for: destination))
+                            Image(systemName: Self.symbol(for: destination))
                         }
                     }
                 }
@@ -85,26 +85,20 @@ struct PlayerTitles: View {
         router.open(destination)
     }
 
-    private func goTo(_ destination: MediaEntry) -> Text {
-        switch destination.role {
-        case .album: Text("Go to album")
-        case .artist: Text("Go to artist")
-        case .book: Text("Go to book")
-        case .author: Text("Go to author")
-        case .podcast: Text("Go to show")
-        // Never produced by `PlayerLinks`; its name, if it ever is.
-        case .track, .playlist, .episode, .series: Text(verbatim: destination.title)
-        }
+    /// Core's words (`PlayerLinks.label`), the same Android's player draws:
+    /// one copy to translate, not two.
+    static func goTo(_ destination: MediaEntry) -> Text {
+        Text(verbatim: PlayerLinks.label(for: destination))
     }
 
-    private func symbol(for destination: MediaEntry) -> String {
+    static func symbol(for destination: MediaEntry) -> String {
         switch destination.role {
         case .album: "square.stack"
         case .artist: "music.mic"
         case .book: "book.closed"
         case .author: "person"
         case .podcast: "headphones"
-        case .track, .playlist, .episode, .series: "arrow.forward"
+        case .track, .playlist, .episode, .series, .genre: "arrow.forward"
         }
     }
 
@@ -115,7 +109,7 @@ struct PlayerTitles: View {
         case .book: Text("Opens the book.")
         case .author: Text("Opens the author.")
         case .podcast: Text("Opens the show.")
-        case .track, .playlist, .episode, .series: Text("Opens it.")
+        case .track, .playlist, .episode, .series, .genre: Text("Opens it.")
         }
     }
 }

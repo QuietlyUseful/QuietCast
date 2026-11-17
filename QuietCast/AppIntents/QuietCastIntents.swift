@@ -114,9 +114,8 @@ struct PreviousTrackIntent: AudioPlaybackIntent {
 ///
 /// An `AudioPlaybackIntent` for the reason `PlayIntent` is one: iOS may start
 /// audio for it from a cold start, the lock screen or the car. What the named
-/// thing expands to (an album's tracks, a show's newest episode) is decided in
-/// Core, `MediaLookup.queue(for:server:)`; with no server it plays what is
-/// downloaded of it, `MediaLookup.offlineQueue`.
+/// thing expands to (an album's tracks, a show's newest episode), and playing
+/// it, is Core's: `AppServices.playFound`.
 struct PlayMediaIntent: AudioPlaybackIntent {
     static let title: LocalizedStringResource = "Play in QuietCast"
     static let description = IntentDescription("Plays an album, playlist, artist, song, book or podcast from your library.")
@@ -140,24 +139,9 @@ struct PlayMediaIntent: AudioPlaybackIntent {
         guard let entry = MediaLookup.entry(fromIdentifier: item.id) else {
             throw MediaIntentError.notFound
         }
-        // Disk first, then the server, the rule every screen follows.
-        services.prepareForOfflinePlayback()
-
-        var queue: [MediaEntry] = []
-        if let server = services.servers.server(providing: entry.id.kind) {
-            queue = (try? await MediaLookup.queue(for: entry, server: server)) ?? []
-        }
-        if queue.isEmpty {
-            queue = MediaLookup.offlineQueue(for: entry, downloads: services.downloads.manifests)
-        }
-        guard !queue.isEmpty else { throw MediaIntentError.nothingToPlay }
-
-        switch entry.role {
-        case .album, .playlist, .artist:
-            await services.player.play(entries: queue, startingAt: 0, from: entry)
-        default:
-            await services.player.play(entries: queue, startingAt: 0)
-        }
+        // Core's (`AppServices.playFound`), which Google's "play X on
+        // QuietCast" uses too.
+        guard await services.playFound(entry) else { throw MediaIntentError.nothingToPlay }
         return .result()
     }
 }

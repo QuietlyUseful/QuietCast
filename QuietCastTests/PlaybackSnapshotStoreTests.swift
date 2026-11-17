@@ -402,6 +402,8 @@ struct PlaybackSnapshotStoreTests {
 
     // MARK: - A cover on disk, after the app moves
 
+    // iOS only: iOS moves an app to a new container on update; Android's files directory does not move.
+    #if canImport(Darwin)
     /// A queue started from the Downloads tab saves its entries with the
     /// cover as `.local(file URL)`, and a file URL is absolute: it names the
     /// app's container. Installing a build (every ⌘R, and on a phone an update
@@ -436,6 +438,7 @@ struct PlaybackSnapshotStoreTests {
         }
         #expect(url.standardizedFileURL.path == home.appending(path: tail).standardizedFileURL.path)
     }
+    #endif
 
     /// `ArtworkRef`'s coding is written by hand now, and every saved queue on
     /// every device was written by the compiler's version. These are the

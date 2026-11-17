@@ -31,7 +31,7 @@ struct NowPlayingButtonTests {
     @Test("Presses that change no button leave the buttons alone")
     func unchangedButtonsAreNotReplaced() {
         let template = FakeTemplate()
-        let controller = PlaybackController()
+        let controller = TestPlayback.controller()
         let delegate = Delegate()
 
         for _ in 0..<3 {
@@ -44,7 +44,7 @@ struct NowPlayingButtonTests {
     @Test("Nothing unchanged is written to the car again")
     func unchangedValuesAreNotRewritten() {
         let template = FakeTemplate()
-        let controller = PlaybackController()
+        let controller = TestPlayback.controller()
         let delegate = Delegate()
 
         CarPlayTemplates.configure(template, for: controller, delegate: delegate)
@@ -58,7 +58,7 @@ struct NowPlayingButtonTests {
     @Test("A new coordinator gets buttons that call it")
     func newDelegateReplacesButtons() {
         let template = FakeTemplate()
-        let controller = PlaybackController()
+        let controller = TestPlayback.controller()
         let first = Delegate()
         let second = Delegate()
 
@@ -138,6 +138,35 @@ struct NowPlayingButtonTests {
         #expect(CarPlayTemplates.ButtonLayout(.audiobook) == .spokenWord)
         #expect(CarPlayTemplates.ButtonLayout(.podcast) == .spokenWord)
         #expect(CarPlayTemplates.ButtonLayout(.music) == .music)
+    }
+}
+/// The titles on a tab's list started at a different place on every row,
+/// because the car sets a small image at its own width and the symbols differ
+/// (seen in the CarPlay simulator, 19 Oct 2026). Each is drawn on one square.
+@MainActor
+struct CarRowSymbolTests {
+
+    private var names: [String] {
+        let categories = CarPlayTab.allCases.flatMap { CarPlayContent.categories(for: $0).map(\.symbolName) }
+        return Array(Set(categories + CarPlayListAction.allCases.map(\.symbolName))).sorted()
+    }
+
+    @Test("Every row symbol in the car is drawn on the same square")
+    func oneSquare() throws {
+        #expect(names.count > 5)
+        for name in names {
+            let image = try #require(CarPlayTemplates.rowSymbol(name), "\(name)")
+            let side = CarPlayTemplates.rowSymbolSide
+            #expect(image.size == CGSize(width: side, height: side), "\(name): \(image.size)")
+        }
+    }
+
+    @Test("No row symbol is shrunk to fit the square")
+    func noneShrunk() throws {
+        for name in names {
+            let natural = try #require(UIImage(systemName: name, compatibleWith: CarPlayTemplates.carTraits)).size
+            #expect(max(natural.width, natural.height) <= CarPlayTemplates.rowSymbolSide, "\(name): \(natural)")
+        }
     }
 }
 #endif

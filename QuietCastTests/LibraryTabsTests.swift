@@ -81,7 +81,7 @@ private func descriptor(_ kind: ServerKind) -> ServerDescriptor {
 @MainActor
 private func makeStore(
     pageSize: Int = 60,
-    defaults: UserDefaults? = nil
+    defaults: any KeyValueStore? = nil
 ) -> MusicLibraryStore {
     let directory = URL.temporaryDirectory.appending(path: "quietcast-tests-\(UUID().uuidString)")
     return MusicLibraryStore(
@@ -91,10 +91,9 @@ private func makeStore(
     )
 }
 
-private func isolatedDefaults() -> UserDefaults {
+private func isolatedDefaults() -> any KeyValueStore {
     let name = "quietcast.tests.\(UUID().uuidString)"
-    let defaults = UserDefaults(suiteName: name)!
-    defaults.removePersistentDomain(forName: name)
+    let defaults = TestDefaults.named(name)
     return defaults
 }
 
@@ -191,6 +190,19 @@ struct LibraryStoreObservationTests {
 
 @Suite("Library tabs and filters")
 struct LibraryTabsTests {
+
+    /// Home's "See all" on both apps. Podcasts go to Latest, not Shows: the
+    /// shelf lists episodes, and a link that leads to something other than
+    /// more of what was on screen is not "see all".
+    @Test("See all leads to more of what the shelf showed, on its own kind's tab")
+    func seeAllFromHome() {
+        #expect(LibraryFilter.seeAll(from: .music) == .albums)
+        #expect(LibraryFilter.seeAll(from: .audiobook) == .books)
+        #expect(LibraryFilter.seeAll(from: .podcast) == .latestEpisodes)
+        for kind in MediaKind.allCases {
+            #expect(LibraryFilter.seeAll(from: kind).tab.kind == kind)
+        }
+    }
 
     @Test("Every filter belongs to the tab that offers it")
     func filtersAndTabsAgree() {
@@ -986,8 +998,11 @@ struct LibraryLayoutTests {
 
     @Test("Every other section can be switched")
     func everythingElseOffersTheChoice() {
+        // The two episode lists, and Genres, which has no pictures to make
+        // a grid of (1.3).
+        let fixed: Set<LibraryFilter> = [.latestEpisodes, .unplayedEpisodes, .genres]
         let choosable = LibraryFilter.allCases.filter { $0.offersLayoutChoice }
-        #expect(choosable.count == LibraryFilter.allCases.count - 2)
+        #expect(Set(choosable) == Set(LibraryFilter.allCases).subtracting(fixed))
     }
 
     /// People are circles; records and series are not.
@@ -1001,8 +1016,8 @@ struct LibraryLayoutTests {
 
     // MARK: - The stored preference
 
-    private func emptyDefaults() -> UserDefaults {
-        let suite = UserDefaults(suiteName: "quietcast.tests.\(UUID().uuidString)")!
+    private func emptyDefaults() -> any KeyValueStore {
+        let suite = TestDefaults.named("quietcast.tests.\(UUID().uuidString)")
         return suite
     }
 

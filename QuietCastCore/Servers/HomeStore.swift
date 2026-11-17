@@ -1,6 +1,5 @@
 import Foundation
 import Observation
-import os
 
 /// Content for the Home tab.
 ///
@@ -14,13 +13,29 @@ public final class HomeStore {
     public struct Shelf: Identifiable, Sendable {
         public let kind: MediaKind
         public let entries: [MediaEntry]
-        public var id: MediaKind { kind }
+        /// What orders it: Recently added, or, for music, Recently played
+        /// and Most played. Its "See all" opens the Library on that sort.
+        public var sort: LibrarySort = .recentlyAdded
+        public var id: String { "\(kind.rawValue)-\(sort.rawValue)" }
+
+        public init(kind: MediaKind, entries: [MediaEntry], sort: LibrarySort = .recentlyAdded) {
+            self.kind = kind
+            self.entries = entries
+            self.sort = sort
+        }
+
+        /// The Library list "See all" opens, and the sort it is on.
+        public var seeAll: LibraryFilter { LibraryFilter.seeAll(from: kind) }
     }
 
     /// Books and podcasts with a saved position, most recently listened first.
     public private(set) var continueListening: [MediaEntry] = []
     /// Recently added, one shelf per connected kind.
     public private(set) var recentlyAdded: [Shelf] = []
+    /// Music's Recently played and Most played (`getAlbumList2` recent and
+    /// frequent), Spotify's two shelves this Home lacked. Empty shelves are
+    /// left out, never shown empty.
+    public private(set) var played: [Shelf] = []
     public private(set) var isLoading = false
     public private(set) var hasLoadedOnce = false
 
@@ -51,8 +66,17 @@ public final class HomeStore {
     /// project. Replaceable, for tests.
     @ObservationIgnored
     public var offlineEntry: @MainActor (MediaID) -> MediaEntry? = { id in
+        // **Any completed part, not only a whole download.** This fed Continue
+        // listening and the car's Resume list; demanding `isPlayableOffline`
+        // (fully complete) made a book that lost a part or two vanish from the
+        // list entirely — "Harry Potter just wasn't there to select
+        // whatsoever" — because the shelf then fell to `server.entry(for:)`,
+        // which on no signal does not answer. The row only needs a title and a
+        // cover to stand on; the ring and the time-left come from
+        // `LocalProgress`, which is on disk regardless. `offlineItem` plays
+        // whatever parts are present when it is tapped.
         guard let manifest = DownloadManager.shared.manifest(for: id),
-              manifest.state.isPlayableOffline
+              manifest.parts.contains(where: { $0.state.isCompleted })
         else { return nil }
         return manifest.asMediaEntry
     }
@@ -120,6 +144,7 @@ public final class HomeStore {
         isLoading = !hasLoadedOnce
         await rebuildContinueListening(from: progress)
         await loadRecentlyAdded(force: force)
+        await loadPlayed(force: force)
         isLoading = false
         hasLoadedOnce = true
     }
@@ -348,6 +373,41 @@ public final class HomeStore {
         recentlyAdded = shelves
     }
 
+    // MARK: - Recently played and Most played
+
+    private func loadPlayed(force: Bool) async {
+        guard let server = serversByKind[.music] else {
+            played = []
+            return
+        }
+        var shelves: [Shelf] = []
+        for sort in [LibrarySort.recentlyPlayed, .mostPlayed] {
+            let target = BrowseRequest.Target.recentlyAdded(kind: .music)
+            let key = LibraryCache.key(serverID: server.id, target: target) + "-home-\(sort.rawValue)"
+            if !force,
+               let cached = await cache.page(forKey: key),
+               !cached.entries.isEmpty,
+               !cached.isStale(after: LibraryCache.derivedStaleness) {
+                shelves.append(Shelf(kind: .music, entries: cached.entries, sort: sort))
+                continue
+            }
+            do {
+                let page = try await server.browse(BrowseRequest(target: target, offset: 0, limit: 12, sort: sort))
+                guard !page.entries.isEmpty else { continue }
+                await cache.store(
+                    BrowsePage(entries: page.entries, offset: 0, totalCount: page.entries.count, hasMore: false),
+                    forKey: key
+                )
+                shelves.append(Shelf(kind: .music, entries: page.entries, sort: sort))
+            } catch {
+                ServerLog.library.debug(
+                    "Home shelf \(sort.rawValue, privacy: .public) failed: \(LogSafe.describe(error), privacy: .public)"
+                )
+            }
+        }
+        played = shelves
+    }
+
     /// Merges every show's episodes into one newest-first list.
     ///
     /// Costs a request per show, so the number of shows consulted is capped —
@@ -438,5 +498,42 @@ public final class HomeStore {
         // only; this copy and `SearchStore`'s kept the unfixed version, and both
         // are reachable from a long-press "Download" on a podcast show.
         return try await server.fullBrowse(target: target).entries
+    }
+}
+
+/// Home's time-of-day greeting: which one it is, and when it next changes.
+///
+/// In Core because both apps show it and the boundaries are a rule, not a
+/// look; each app says it in its own words (`HomeView.greetingText`, and the
+/// Android Home's string resources).
+public enum HomeGreeting: Sendable, Equatable {
+    case morning
+    case afternoon
+    case evening
+
+    public init(now: Date = .now, calendar: Calendar = .current) {
+        switch calendar.component(.hour, from: now) {
+        case 0..<12: self = .morning
+        case 12..<18: self = .afternoon
+        default: self = .evening
+        }
+    }
+
+    /// How long until the greeting would change: noon, 18:00, or midnight.
+    ///
+    /// Floored at a minute so a clock change cannot spin this into a tight
+    /// loop, and it answers in seconds rather than handing back a `Date`,
+    /// because the only callers are a sleep.
+    public static func secondsUntilNext(now: Date = .now, calendar: Calendar = .current) -> Double {
+        let nextHour = switch HomeGreeting(now: now, calendar: calendar) {
+        case .morning: 12
+        case .afternoon: 18
+        case .evening: 24
+        }
+        let startOfDay = calendar.startOfDay(for: now)
+        guard let boundary = calendar.date(byAdding: .hour, value: nextHour, to: startOfDay) else {
+            return 3600
+        }
+        return max(60, boundary.timeIntervalSince(now))
     }
 }

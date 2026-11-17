@@ -3,7 +3,7 @@ import Testing
 @testable import QuietCastCore
 
 /// Where the player's title and the line under it lead (tracker P3.3b).
-@Suite("The player's title and artist lead somewhere")
+@Suite("The player's title and artist lead somewhere", .serialized)
 struct PlayerLinksTests {
 
     private let server = UUID()

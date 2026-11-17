@@ -3,6 +3,7 @@ import QuietCastCore
 
 #if canImport(CarPlay)
 import CarPlay
+import CoreMedia
 import OSLog
 import UIKit
 
@@ -19,9 +20,10 @@ protocol CarPlayTemplateDelegate: AnyObject {
     /// driver reads; entries are what a queue holds, and only the second is
     /// what "Play all" means.
     func didSelect(action: CarPlayListAction, entries: [MediaEntry], in tab: CarPlayTab)
-    /// Resolves a row's cover. Returns `nil` when there is none, or when the
-    /// server cannot be reached — a car often cannot.
-    func artwork(for row: CarPlayRow) async -> UIImage?
+    /// Resolves a cover, for a slot `side` points across. Returns `nil` when
+    /// there is none, or when the server cannot be reached — a car often
+    /// cannot. `id` is the row or collection the cover belongs to.
+    func artwork(_ artwork: ArtworkRef, for id: MediaID, side: CGFloat) async -> UIImage?
 }
 
 /// Turns `CarPlayContent` into CarPlay's own types, and nothing else.
@@ -56,34 +58,6 @@ enum CarPlayTemplates {
         return template
     }
 
-    /// A browse tab's root: the categories, not a list of items.
-    ///
-    /// Music opened straight onto recently-added, so a driver could see the last
-    /// two dozen albums and had no route to the rest of the library. This is the
-    /// shape Apple Music uses in a car for the same reason.
-    @MainActor
-    static func categoryList(
-        for tab: CarPlayTab,
-        delegate: CarPlayTemplateDelegate
-    ) -> CPListTemplate {
-        let template = CPListTemplate(title: tab.title, sections: [])
-        template.tabTitle = tab.title
-        template.tabImage = UIImage(systemName: tab.symbolName)
-
-        let items = CarPlayContent.categories(for: tab).map { category -> CPListItem in
-            let item = CPListItem(text: category.title, detailText: nil)
-            item.accessoryType = .disclosureIndicator
-            item.setImage(rowSymbol(category.symbolName))
-            item.handler = { [weak delegate] _, completion in
-                delegate?.didSelect(category: category, in: tab)
-                completion()
-            }
-            return item
-        }
-        template.updateSections([CPListSection(items: items)])
-        return template
-    }
-
     /// A row symbol drawn in the car's own text colour.
     ///
     /// A list row's image is not tinted by the system the way a tab's is, and
@@ -95,12 +69,34 @@ enum CarPlayTemplates {
     /// dark until then, which is what nearly every head unit uses.
     @MainActor static var carTraits = UITraitCollection(userInterfaceStyle: .dark)
 
+    ///
+    /// **Centred on one square, the same for every row.** The car sets a small
+    /// image beside its title at the image's own width, and symbols differ:
+    /// "Authors" (two people) is half as wide again as "Downloaded" (a circle),
+    /// so every title on a tab's list started somewhere different (seen in the
+    /// CarPlay simulator, 19 Oct 2026). A symbol larger than the square is
+    /// scaled down to fit it.
     @MainActor
-    static func rowSymbol(_ name: String) -> UIImage? {
+    static func rowSymbol(_ name: String, side: CGFloat = rowSymbolSide) -> UIImage? {
         let colour = UIColor.label.resolvedColor(with: carTraits)
-        return UIImage(systemName: name, compatibleWith: carTraits)?
-            .withTintColor(colour, renderingMode: .alwaysOriginal)
+        // Drawn at the size of its square: a header button's symbol at a
+        // row's size would sit small in the middle of it.
+        let base = UIImage(systemName: name, compatibleWith: carTraits)
+        let sized = side == rowSymbolSide
+            ? base
+            : base?.applyingSymbolConfiguration(UIImage.SymbolConfiguration(pointSize: side * 0.6, weight: .medium))
+        guard let symbol = sized?.withTintColor(colour, renderingMode: .alwaysOriginal) else { return nil }
+        let fit = min(1, side / max(symbol.size.width, symbol.size.height))
+        let size = CGSize(width: symbol.size.width * fit, height: symbol.size.height * fit)
+        let format = UIGraphicsImageRendererFormat(for: carTraits)
+        return UIGraphicsImageRenderer(size: CGSize(width: side, height: side), format: format).image { _ in
+            symbol.draw(in: CGRect(origin: CGPoint(x: (side - size.width) / 2, y: (side - size.height) / 2), size: size))
+        }
     }
+
+    /// Wide enough for the widest row symbol at its own size (`person.2`,
+    /// about 27 points), so none is shrunk.
+    static let rowSymbolSide: CGFloat = 28
 
     /// Replaces a template's contents in place.
     ///
@@ -128,6 +124,7 @@ enum CarPlayTemplates {
         actionEntries: [MediaEntry] = [],
         knownArtwork: ((CarPlayRow) -> UIImage?)? = nil,
         footnote: String? = nil,
+        header: CarPlayHeader? = nil,
         delegate: CarPlayTemplateDelegate
     ) {
         // A line of its own under everything else, never selectable: what a
@@ -156,8 +153,17 @@ enum CarPlayTemplates {
             return
         }
 
-        let items = rows.map { row -> CPListItem in
+        // Resume's first few are cards across the top; the rest are rows
+        // (`CarPlayContent.resumeLayout`). Every other list is all rows.
+        let layout = tab == .resume ? CarPlayContent.resumeLayout(rows) : (cards: [], rows: rows)
+        let cardSection: [CPListSection] = layout.cards.isEmpty ? [] : [
+            CPListSection(items: [imageRow(title: nil, rows: layout.cards, style: .cards, in: tab, knownArtwork: knownArtwork, delegate: delegate)])
+        ]
+
+        let items = layout.rows.map { row -> CPListItem in
             let item = CPListItem(text: row.title, detailText: row.subtitle)
+            // How far through, as the car's own bar under the row.
+            if let heard = row.heard { item.playbackProgress = CGFloat(heard.fraction) }
             // Choosing a row either starts audio or opens the next list, and the
             // accessory is the only thing that says which before it is touched.
             item.accessoryType = row.isPlayable ? .none : .disclosureIndicator
@@ -181,14 +187,28 @@ enum CarPlayTemplates {
             // network and blocking the whole template on artwork would leave the
             // screen empty for however long the slowest image takes.
             Task { [weak delegate, weak item] in
-                guard let image = await delegate?.artwork(for: row) else { return }
+                guard let image = await delegate?.artwork(row.artwork, for: row.id, side: listSide) else { return }
                 item?.setImage(image)
             }
             return item
         }
 
+        // The collection's own cover and name above its rows, with as many of
+        // the actions as the car draws beside it; any it has no room for stay
+        // rows, so none is lost (1.3 F7).
+        var actions = actions
+        if #available(iOS 26.4, *) {
+            if let header {
+                let shown = Array(actions.prefix(max(0, CPListTemplateDetailsHeader.maximumActionButtonCount)))
+                template.listHeader = detailsHeader(header, actions: shown, entries: actionEntries, in: tab, delegate: delegate)
+                actions.removeFirst(shown.count)
+            } else if template.listHeader != nil {
+                template.listHeader = nil
+            }
+        }
+
         guard !actions.isEmpty else {
-            template.updateSections([CPListSection(items: items)] + footnoteSection)
+            template.updateSections(cardSection + [CPListSection(items: items)] + footnoteSection)
             return
         }
 
@@ -210,10 +230,298 @@ enum CarPlayTemplates {
             return item
         }
 
-        template.updateSections([
+        template.updateSections(cardSection + [
             CPListSection(items: actionItems),
             CPListSection(items: items)
         ] + footnoteSection)
+    }
+
+    // MARK: - The redesign (1.3 F7)
+
+    /// A cover beside a row's title.
+    @MainActor static var listSide: CGFloat { max(imageSize.width, imageSize.height) }
+
+    /// A browse tab's first screen: its categories as buttons across the
+    /// top, and under them a shelf of covers.
+    ///
+    /// It was a list of four or five words. The categories are still the
+    /// way into the library, and still Core's (`CarPlayContent.rootLayout`),
+    /// but a button with a symbol is found without reading, and the shelf
+    /// puts something to play one tap from the tab: the same new albums,
+    /// books and episodes the phone's Home opens on.
+    @MainActor
+    static func tabRoot(
+        for tab: CarPlayTab,
+        shelf: CarPlayShelf?,
+        delegate: CarPlayTemplateDelegate
+    ) -> CPListTemplate {
+        let layout = rootLayout(for: tab)
+        let buttons = layout.buttons.map { category, image in
+            CPGridButton(titleVariants: [category.title], image: image) { [weak delegate] _ in
+                delegate?.didSelect(category: category, in: tab)
+            }
+        }
+        let template = CPListTemplate(
+            title: tab.title,
+            sections: [],
+            assistantCellConfiguration: nil,
+            headerGridButtons: buttons
+        )
+        template.tabTitle = tab.title
+        template.tabImage = UIImage(systemName: tab.symbolName)
+        updateTabRoot(template, for: tab, shelf: shelf, delegate: delegate)
+        return template
+    }
+
+    /// Core's split of a tab's categories, with one more rule only this side
+    /// can know: a category whose symbol could not be drawn has no button to
+    /// be, so it stays a row rather than disappearing.
+    @MainActor
+    private static func rootLayout(for tab: CarPlayTab) -> (buttons: [(CarPlayCategory, UIImage)], rows: [CarPlayCategory]) {
+        let layout = CarPlayContent.rootLayout(
+            for: tab,
+            buttonLimit: Int(CPListTemplate.maximumHeaderGridButtonCount)
+        )
+        let size = CPListTemplate.maximumGridButtonImageSize
+        let side = min(size.width, size.height) > 0 ? min(size.width, size.height) : 44
+        var buttons: [(CarPlayCategory, UIImage)] = []
+        var rows: [CarPlayCategory] = []
+        for category in layout.buttons {
+            if let image = rowSymbol(category.symbolName, side: side) {
+                buttons.append((category, image))
+            } else {
+                rows.append(category)
+            }
+        }
+        return (buttons, rows + layout.rows)
+    }
+
+    /// Fills in what is under a browse tab's buttons: the shelf once the
+    /// server has answered, and any category the car had no button for.
+    @MainActor
+    static func updateTabRoot(
+        _ template: CPListTemplate,
+        for tab: CarPlayTab,
+        shelf: CarPlayShelf?,
+        knownArtwork: ((CarPlayRow) -> UIImage?)? = nil,
+        delegate: CarPlayTemplateDelegate
+    ) {
+        var sections: [CPListSection] = []
+        if let shelf, !shelf.rows.isEmpty {
+            sections.append(CPListSection(items: [
+                imageRow(title: shelf.title, rows: shelf.rows, style: .covers, in: tab, knownArtwork: knownArtwork, delegate: delegate)
+            ]))
+        }
+        let rows = rootLayout(for: tab).rows.map { category -> CPListItem in
+            let item = CPListItem(text: category.title, detailText: nil)
+            item.accessoryType = .disclosureIndicator
+            item.setImage(rowSymbol(category.symbolName))
+            item.handler = { [weak delegate] _, completion in
+                delegate?.didSelect(category: category, in: tab)
+                completion()
+            }
+            return item
+        }
+        if !rows.isEmpty { sections.append(CPListSection(items: rows)) }
+        template.updateSections(sections)
+    }
+
+    enum ImageRowStyle {
+        /// A cover with its title and a line under it: a shelf.
+        case covers
+        /// A card per item, with how far through it is: Resume.
+        case cards
+    }
+
+    /// A row of covers, each one choosable.
+    ///
+    /// Every element needs an image the moment it is made, and a cover
+    /// arrives later, so each starts on a plain ground and is given its
+    /// cover when it comes. The elements are handed back to the row then,
+    /// which is what makes the car draw the change.
+    @MainActor
+    static func imageRow(
+        title: String?,
+        rows: [CarPlayRow],
+        style: ImageRowStyle,
+        in tab: CarPlayTab,
+        knownArtwork: ((CarPlayRow) -> UIImage?)?,
+        delegate: CarPlayTemplateDelegate
+    ) -> CPListImageRowItem {
+        let item: CPListImageRowItem
+        let side: CGFloat
+        switch style {
+        case .covers:
+            let size = CPListImageRowItemRowElement.maximumImageSize
+            side = max(size.width, size.height) > 0 ? max(size.width, size.height) : 120
+            let made = rows.map { row in
+                CPListImageRowItemRowElement(
+                    image: knownArtwork?(row).map(squared) ?? placeholder(side: side),
+                    title: row.title,
+                    subtitle: CarPlayContent.coverDetail(for: row)
+                )
+            }
+            item = CPListImageRowItem(text: title, elements: made, allowsMultipleLines: false)
+        case .cards:
+            let size = CPListImageRowItemCardElement.maximumImageSize
+            side = max(size.width, size.height) > 0 ? max(size.width, size.height) : 120
+            let made = rows.map { row in card(for: row, image: knownArtwork?(row), side: side) }
+            item = CPListImageRowItem(text: title, cardElements: made, allowsMultipleLines: false)
+        }
+
+        let chosen = rows
+        item.listImageRowHandler = { [weak delegate] _, index, completion in
+            if chosen.indices.contains(index) { delegate?.didSelect(chosen[index], in: tab) }
+            completion()
+        }
+        // The cell around the covers is not a choice of its own.
+        item.handler = { _, completion in completion() }
+
+        for (index, row) in rows.enumerated() where knownArtwork?(row) == nil {
+            Task { [weak delegate, weak item] in
+                guard let image = await delegate?.artwork(row.artwork, for: row.id, side: side),
+                      let item, item.elements.indices.contains(index) else { return }
+                var elements = item.elements
+                switch style {
+                case .covers:
+                    setCover(image, on: elements[index])
+                case .cards:
+                    // **A card is replaced, not changed.** Given a new
+                    // picture in place, a card went on drawing the ground
+                    // it was made with: seen in the CarPlay Simulator on
+                    // 2026-11-14, three Resume cards with no covers beside
+                    // shelves and a header whose covers had all arrived.
+                    elements[index] = card(for: row, image: image, side: side)
+                }
+                item.elements = elements
+            }
+        }
+        return item
+    }
+
+    /// One Resume card: the cover as a rounded square, with the title and
+    /// what is left on the card's own ground beneath it. How far through it
+    /// is, is drawn on the cover, as the phone's own cards draw it.
+    ///
+    /// **Neither of iOS 26.4's two offers**, each tried in the CarPlay
+    /// Simulator on 2026-11-14:
+    ///
+    /// - A thumbnail card fills the whole card with the picture and the car
+    ///   writes the title and a progress bar straight over it. Over a real
+    ///   cover, which is mostly lettering, neither could be read.
+    /// - A `playbackConfiguration` makes the car draw a play glyph and a bar
+    ///   on the second line, then this card's line, then " · " and a time of
+    ///   its own, in room for two or three characters: "18…", then with an
+    ///   empty line "· 1…", and with none at all the title itself was moved
+    ///   down there as "Ha…".
+    @MainActor
+    private static func card(for row: CarPlayRow, image: UIImage?, side: CGFloat) -> CPListImageRowItemCardElement {
+        let cover = image.map(squared) ?? placeholder(side: side)
+        return CPListImageRowItemCardElement(
+            image: row.heard.map { marked(cover, heard: $0.fraction) } ?? cover,
+            showsImageFullHeight: false,
+            title: row.title,
+            subtitle: CarPlayContent.coverDetail(for: row),
+            tintColor: nil
+        )
+    }
+
+    /// A square cover with a progress bar along its foot.
+    @MainActor
+    static func marked(_ cover: UIImage, heard fraction: Double) -> UIImage {
+        let size = cover.size
+        guard size.width > 0, size.height > 0 else { return cover }
+        let format = UIGraphicsImageRendererFormat(for: carTraits)
+        format.scale = cover.scale
+        format.opaque = false
+        return UIGraphicsImageRenderer(size: size, format: format).image { _ in
+            cover.draw(in: CGRect(origin: .zero, size: size))
+            // Edge to edge, as `QuietArtwork` draws it on the phone. A thin
+            // inset bar was lost against a busy cover (CarPlay Simulator,
+            // 2026-11-14): the track could not be seen at all.
+            let height = max(4, size.height * 0.05)
+            let track = CGRect(x: 0, y: size.height - height, width: size.width, height: height)
+            UIColor.black.withAlphaComponent(0.6).setFill()
+            UIRectFillUsingBlendMode(track, .normal)
+            UIColor.white.setFill()
+            UIRectFill(CGRect(x: 0, y: track.minY, width: max(height, track.width * min(1, max(0, fraction))), height: height))
+        }
+    }
+
+    @MainActor
+    private static func setCover(_ image: UIImage, on element: CPListImageRowItemElement) {
+        element.image = squared(image)
+    }
+
+    /// The top of a collection's screen: its cover, its name, and Play and
+    /// Shuffle as buttons. See `CarPlayHeader`.
+    @available(iOS 26.4, *)
+    @MainActor
+    private static func detailsHeader(
+        _ header: CarPlayHeader,
+        actions: [CarPlayListAction],
+        entries: [MediaEntry],
+        in tab: CarPlayTab,
+        delegate: CarPlayTemplateDelegate
+    ) -> CPListTemplateDetailsHeader {
+        let buttonSize = CPListTemplateDetailsHeader.maximumActionButtonSize
+        let buttonSide = min(buttonSize.width, buttonSize.height) > 0 ? min(buttonSize.width, buttonSize.height) : 44
+        let buttons = actions.map { action -> CPButton in
+            let button = CPButton(image: rowSymbol(action.symbolName, side: buttonSide) ?? UIImage()) { [weak delegate] _ in
+                delegate?.didSelect(action: action, entries: entries, in: tab)
+            }
+            button.title = action.title
+            return button
+        }
+        let side: CGFloat = 240
+        let details = CPListTemplateDetailsHeader(
+            thumbnail: CPThumbnailImage(image: placeholder(side: side, portrait: header.id.kind == .audiobook)),
+            title: header.title,
+            subtitle: header.subtitle,
+            actionButtons: buttons
+        )
+        // The car's own wash of the cover behind the header, light and dark.
+        details.wantsAdaptiveBackgroundStyle = true
+        Task { [weak delegate, weak details] in
+            guard let image = await delegate?.artwork(header.artwork, for: header.id, side: side) else { return }
+            details?.thumbnail = CPThumbnailImage(image: image)
+        }
+        return details
+    }
+
+    /// What stands in for a cover until it arrives, or for good when there
+    /// is none: a plain rounded ground in the car's own fill colour.
+    @MainActor
+    static func placeholder(side: CGFloat, portrait: Bool = false) -> UIImage {
+        let size = CGSize(width: portrait ? side * 2 / 3 : side, height: side)
+        let key = "\(Int(size.width))x\(Int(size.height))-\(carTraits.userInterfaceStyle.rawValue)"
+        if let made = placeholders[key] { return made }
+        let colour = UIColor.secondarySystemFill.resolvedColor(with: carTraits)
+        let format = UIGraphicsImageRendererFormat(for: carTraits)
+        let image = UIGraphicsImageRenderer(size: size, format: format).image { _ in
+            colour.setFill()
+            UIBezierPath(roundedRect: CGRect(origin: .zero, size: size), cornerRadius: side * 0.08).fill()
+        }
+        placeholders[key] = image
+        return image
+    }
+
+    @MainActor private static var placeholders: [String: UIImage] = [:]
+
+    /// A cover that is not square, centred on a clear square. A slot the car
+    /// sizes itself is square, and it resizes whatever it is given to fit:
+    /// a book's cover handed over as it is comes out stretched.
+    @MainActor
+    static func squared(_ image: UIImage) -> UIImage {
+        let width = image.size.width, height = image.size.height
+        guard width > 0, height > 0, abs(width - height) > 1 else { return image }
+        let side = max(width, height)
+        let format = UIGraphicsImageRendererFormat(for: carTraits)
+        format.scale = image.scale
+        format.opaque = false
+        return UIGraphicsImageRenderer(size: CGSize(width: side, height: side), format: format).image { _ in
+            image.draw(in: CGRect(x: (side - width) / 2, y: (side - height) / 2, width: width, height: height))
+        }
     }
 
     /// The Now Playing screen.
@@ -350,14 +658,8 @@ enum CarPlayTemplates {
 
     /// Which buttons the Now Playing screen carries: none with nothing
     /// loaded, speed for spoken word, shuffle and repeat for music.
-    enum ButtonLayout: Equatable {
-        case none, spokenWord, music
-
-        init(_ kind: MediaKind?) {
-            guard let kind else { self = .none; return }
-            self = kind.isSpokenWord ? .spokenWord : .music
-        }
-    }
+    /// Core's (`NowPlayingButtonLayout`), which Android Auto uses too.
+    typealias ButtonLayout = NowPlayingButtonLayout
 
     private struct InstalledButtons {
         let state: ButtonState

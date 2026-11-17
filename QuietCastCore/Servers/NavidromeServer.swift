@@ -203,7 +203,50 @@ actor NavidromeServer: MediaServer {
             throw ServerError.notSupported(capability: "Navidrome does not serve podcasts")
         case .authors, .author, .series, .seriesBooks:
             throw ServerError.notSupported(capability: "Navidrome has no authors or series")
+        case .genres:
+            return try await browseGenres(request)
+        case let .genre(name):
+            return try await browseAlbumList(
+                type: "byGenre",
+                request: request,
+                extra: [URLQueryItem(name: "genre", value: name)]
+            )
         }
+    }
+
+    /// Every genre, the ones with the most albums first: a library tagged by
+    /// many hands has a long tail of genres with one album each, and the
+    /// alphabet would put "Acid Jazz" above "Rock". One response, no paging
+    /// in the protocol, so held briefly like the artist index.
+    private func browseGenres(_ request: BrowseRequest) async throws -> BrowsePage {
+        let entries = try await unpaged("genres") {
+            let response: SubsonicGenresResponse = try await self.get("rest/getGenres.view")
+            return Self.genreEntries(from: response.genres, serverID: self.descriptor.id)
+        }
+        return page(entries, request: request, alreadyPaged: false)
+    }
+
+    /// Genres as entries that open. One with no albums is left out: its
+    /// songs are all on albums filed under another genre, and opening it
+    /// would be an empty page.
+    static func genreEntries(from genres: [SubsonicGenresResponse.Genre], serverID: UUID) -> [MediaEntry] {
+        genres
+            .filter { !$0.value.isEmpty && ($0.albumCount ?? 0) > 0 }
+            .sorted {
+                let (a, b) = ($0.albumCount ?? 0, $1.albumCount ?? 0)
+                return a != b ? a > b : $0.value.localizedCaseInsensitiveCompare($1.value) == .orderedAscending
+            }
+            .map { genre in
+                MediaEntry(
+                    // Subsonic gives a genre no id: its name is how it is
+                    // asked for (`getAlbumList2 type=byGenre`).
+                    id: MediaID(serverID: serverID, kind: .music, remoteID: genre.value),
+                    role: .genre,
+                    title: genre.value,
+                    subtitle: genre.albumCount.map { CoreStrings.text("\($0) albums") },
+                    childCount: genre.albumCount
+                )
+            }
     }
 
     /// Serves an unpaged endpoint's whole response from the cache when it is
@@ -259,10 +302,47 @@ actor NavidromeServer: MediaServer {
                 "rest/getArtist.view",
                 query: [URLQueryItem(name: "id", value: id)]
             )
-            return response.artist.album.map(self.entry(for:))
+            let albums = response.artist.album.map(self.entry(for:))
+            if !albums.isEmpty { return albums }
+            // `getArtist` lists the albums this artist is the *album* artist
+            // of. An artist who only appears on compilations, or as a
+            // featured name, has none, and "Go to artist" landed on an empty
+            // page (the tester's "Luke Combs", 2026-10-25). Their songs are
+            // still findable: `search3` by name, kept to the ones that name
+            // this very id, so a namesake's are not shown as theirs.
+            return try await self.songs(byArtistID: id, named: response.artist.name)
         }
         return page(entries, request: request, alreadyPaged: false)
     }
+
+    /// The songs that credit artist `id`, found by `name`: `search3` ranks
+    /// by name, so the id is checked on each one.
+    private func songs(byArtistID id: String, named name: String) async throws -> [MediaEntry] {
+        let response = try await search3(name, counts: [.songs: 200], offset: 0)
+        return response.songs.filter { $0.artistId == id }.map { entry(for: $0) }
+    }
+
+    func topSongs(byArtistNamed name: String) async throws -> [MediaEntry] {
+        let response: SubsonicTopSongsResponse = try await get(
+            "rest/getTopSongs.view",
+            query: [URLQueryItem(name: "artist", value: name), URLQueryItem(name: "count", value: "10")]
+        )
+        return response.songs.map { entry(for: $0) }
+    }
+
+    func similarArtists(to artist: MediaID) async throws -> [MediaEntry] {
+        let response: SubsonicArtistInfoResponse = try await get(
+            "rest/getArtistInfo2.view",
+            query: [
+                URLQueryItem(name: "id", value: artist.remoteID),
+                URLQueryItem(name: "count", value: String(Self.similarArtistCount))
+            ]
+        )
+        // Never the artist whose page it is, whatever the agent says.
+        return response.similar.filter { $0.id != artist.remoteID }.map(entry(for:))
+    }
+
+    static let similarArtistCount = 12
 
     private func browseAlbum(id: String, request: BrowseRequest) async throws -> BrowsePage {
         let entries = try await unpaged("album:\(id)") {
@@ -277,14 +357,18 @@ actor NavidromeServer: MediaServer {
         return page(entries, request: request, alreadyPaged: false)
     }
 
-    private func browseAlbumList(type: String, request: BrowseRequest) async throws -> BrowsePage {
+    private func browseAlbumList(
+        type: String,
+        request: BrowseRequest,
+        extra: [URLQueryItem] = []
+    ) async throws -> BrowsePage {
         let response: SubsonicAlbumListResponse = try await get(
             "rest/getAlbumList2.view",
             query: [
                 URLQueryItem(name: "type", value: type),
                 URLQueryItem(name: "size", value: String(request.limit)),
                 URLQueryItem(name: "offset", value: String(request.offset))
-            ]
+            ] + extra
         )
         return page(response.albums.map(entry(for:)), request: request, alreadyPaged: true)
     }
@@ -354,7 +438,21 @@ actor NavidromeServer: MediaServer {
         return counts
     }
 
+    /// The id of the Favourites' "Favourite songs" page: every starred song
+    /// as one playable list, Spotify's Liked Songs. Not a playlist the
+    /// server knows, so it is read-only and never offered to add to.
+    static let favouriteSongsID = "quietcast:favourite-songs"
+
     private func browsePlaylist(id: String, request: BrowseRequest) async throws -> BrowsePage {
+        if id == Self.favouriteSongsID {
+            let entries = try await unpaged("favourite-songs") {
+                let response: SubsonicStarredResponse = try await self.get("rest/getStarred2.view")
+                return response.songs.enumerated().map { position, song in
+                    self.entry(for: song, ordinalOverride: position + 1)
+                }
+            }
+            return page(entries, request: request, alreadyPaged: false)
+        }
         let entries = try await unpaged("playlist:\(id)") {
             let response: SubsonicPlaylistResponse = try await self.get(
                 "rest/getPlaylist.view",
@@ -367,13 +465,55 @@ actor NavidromeServer: MediaServer {
         return page(entries, request: request, alreadyPaged: false)
     }
 
+    /// Favourites: the starred songs as one playable list first (opened as
+    /// `favouriteSongsID`, with Play and Shuffle at its top), then starred
+    /// artists, then starred albums. It was albums and songs in one list,
+    /// with no way to play the songs together and the artists dropped.
     private func browseFavourites(_ request: BrowseRequest) async throws -> BrowsePage {
         let entries = try await unpaged("favourites") {
             let response: SubsonicStarredResponse = try await self.get("rest/getStarred2.view")
-            return response.albums.map(self.entry(for:))
-                + response.songs.map { self.entry(for: $0) }
+            var entries: [MediaEntry] = []
+            if let first = response.songs.first {
+                entries.append(MediaEntry(
+                    id: self.mediaID(Self.favouriteSongsID),
+                    role: .playlist,
+                    title: Self.favouriteSongsTitle,
+                    artwork: self.artworkID(for: first.coverArt ?? first.albumId),
+                    childCount: response.songs.count,
+                    isReadOnly: true
+                ))
+            }
+            return entries
+                + response.artists.map(self.entry(for:))
+                + response.albums.map(self.entry(for:))
         }
         return page(entries, request: request, alreadyPaged: false)
+    }
+
+    static var favouriteSongsTitle: String { CoreStrings.text("Favourite songs") }
+
+    func randomSongs(count: Int) async throws -> [MediaEntry] {
+        let response: SubsonicSongListResponse = try await get(
+            "rest/getRandomSongs.view",
+            query: [URLQueryItem(name: "size", value: String(count))]
+        )
+        return response.songs.map { entry(for: $0) }
+    }
+
+    func randomSongs(count: Int, genre: String) async throws -> [MediaEntry] {
+        let response: SubsonicSongListResponse = try await get(
+            "rest/getRandomSongs.view",
+            query: [URLQueryItem(name: "size", value: String(count)), URLQueryItem(name: "genre", value: genre)]
+        )
+        return response.songs.map { entry(for: $0) }
+    }
+
+    func similarSongs(to id: MediaID, count: Int) async throws -> [MediaEntry] {
+        let response: SubsonicSongListResponse = try await get(
+            "rest/getSimilarSongs2.view",
+            query: [URLQueryItem(name: "id", value: id.remoteID), URLQueryItem(name: "count", value: String(count))]
+        )
+        return response.songs.map { entry(for: $0) }
     }
 
     /// Applies the requested window to a full result set, or reports the server's
@@ -430,15 +570,7 @@ actor NavidromeServer: MediaServer {
         // round trips overlap instead of stacking.
         async let playlists = matchingPlaylists(named: trimmed)
 
-        let response: SubsonicSearchResponse = try await get(
-            "rest/search3.view",
-            query: [
-                URLQueryItem(name: "query", value: trimmed),
-                URLQueryItem(name: "artistCount", value: "20"),
-                URLQueryItem(name: "albumCount", value: "20"),
-                URLQueryItem(name: "songCount", value: "50")
-            ]
-        )
+        let response = try await search3(trimmed, counts: Self.searchPageSizes, offset: 0)
 
         // Playlists first. There are only ever a handful, their names are
         // written by the listener rather than harvested from tags, so a match is
@@ -448,8 +580,56 @@ actor NavidromeServer: MediaServer {
             entries: await playlists
                 + response.artists.map(entry(for:))
                 + response.albums.map(entry(for:))
-                + response.songs.map { entry(for: $0) }
+                + response.songs.map { entry(for: $0) },
+            more: Self.fullGroups(of: response)
         )
+    }
+
+    /// One page of artists, albums or songs past the first, for "Load more".
+    /// A group `search3` does not page (playlists) has no more to give.
+    func search(_ query: String, more group: SearchLayout.Group, offset: Int) async throws -> SearchResults {
+        let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty, let size = Self.searchPageSizes[group] else { return .empty }
+
+        // The other two groups asked for none: Navidrome skips a count of 0.
+        let response = try await search3(trimmed, counts: [group: size], offset: offset)
+        let entries: [MediaEntry] = switch group {
+        case .artists: response.artists.map(entry(for:))
+        case .albums: response.albums.map(entry(for:))
+        default: response.songs.map { entry(for: $0) }
+        }
+        return SearchResults(entries: entries, more: Self.fullGroups(of: response).intersection([group]))
+    }
+
+    /// How many of each `search3` asks for in one page. Listeners reported 20
+    /// artists or albums as the end of a search for a common word, with no way
+    /// past it, so a whole page now offers "Load more".
+    static let searchPageSizes: [SearchLayout.Group: Int] = [.artists: 20, .albums: 20, .songs: 50]
+
+    /// `offset` applies to every group asked for; a group missing from
+    /// `counts` is asked for none.
+    private func search3(
+        _ query: String,
+        counts: [SearchLayout.Group: Int],
+        offset: Int
+    ) async throws -> SubsonicSearchResponse {
+        let groups: [(SearchLayout.Group, String)] = [(.artists, "artist"), (.albums, "album"), (.songs, "song")]
+        var items = [URLQueryItem(name: "query", value: query)]
+        for (group, name) in groups {
+            items.append(URLQueryItem(name: "\(name)Count", value: String(counts[group] ?? 0)))
+            items.append(URLQueryItem(name: "\(name)Offset", value: String(offset)))
+        }
+        return try await get("rest/search3.view", query: items)
+    }
+
+    /// The groups that came back a whole page long, which is the only sign
+    /// `search3` gives that there is more: it reports no totals.
+    private static func fullGroups(of response: SubsonicSearchResponse) -> Set<SearchLayout.Group> {
+        var full: Set<SearchLayout.Group> = []
+        if response.artists.count >= searchPageSizes[.artists] ?? .max { full.insert(.artists) }
+        if response.albums.count >= searchPageSizes[.albums] ?? .max { full.insert(.albums) }
+        if response.songs.count >= searchPageSizes[.songs] ?? .max { full.insert(.songs) }
+        return full
     }
 
     /// Playlists whose name contains `query`, case- and diacritic-insensitively.
@@ -538,6 +718,7 @@ actor NavidromeServer: MediaServer {
             quality: song.quality
         )
         item.album = song.album
+        item.replayGain = song.loudness
         return item
     }
 
@@ -573,6 +754,7 @@ actor NavidromeServer: MediaServer {
             quality: entry.quality
         )
         item.album = entry.album
+        item.replayGain = entry.replayGain
         return item
     }
 
@@ -747,6 +929,7 @@ actor NavidromeServer: MediaServer {
         )
         entry.album = song.album
         entry.albumID = song.albumId
+        entry.replayGain = song.loudness
         return entry
     }
 
@@ -853,6 +1036,58 @@ actor NavidromeServer: MediaServer {
                 URLQueryItem(name: "playlistId", value: playlistID.remoteID),
                 URLQueryItem(name: "songIdToAdd", value: trackID.remoteID)
             ]
+        )
+        try envelope.check()
+        invalidatePlaylistCache()
+        invalidateUnpagedCache()
+    }
+
+    /// One `updatePlaylist`, `songIdToAdd` repeated: an album of twenty is one
+    /// round trip, not twenty, and lands in order.
+    func addToPlaylist(_ playlistID: MediaID, trackIDs: [MediaID]) async throws {
+        guard !trackIDs.isEmpty else { return }
+        let envelope: SubsonicEnvelope = try await get(
+            "rest/updatePlaylist.view",
+            query: [URLQueryItem(name: "playlistId", value: playlistID.remoteID)]
+                + trackIDs.map { URLQueryItem(name: "songIdToAdd", value: $0.remoteID) }
+        )
+        try envelope.check()
+        invalidatePlaylistCache()
+        invalidateUnpagedCache()
+    }
+
+    /// `updatePlaylist` with `name`.
+    func renamePlaylist(_ playlistID: MediaID, to name: String) async throws {
+        let envelope: SubsonicEnvelope = try await get(
+            "rest/updatePlaylist.view",
+            query: [
+                URLQueryItem(name: "playlistId", value: playlistID.remoteID),
+                URLQueryItem(name: "name", value: name)
+            ]
+        )
+        try envelope.check()
+        invalidatePlaylistCache()
+        invalidateUnpagedCache()
+    }
+
+    /// `createPlaylist` with `playlistId` and every `songId`: the one way
+    /// Subsonic rewrites an order.
+    func replacePlaylist(_ playlistID: MediaID, with trackIDs: [MediaID]) async throws {
+        let response: SubsonicPlaylistResponse = try await get(
+            "rest/createPlaylist.view",
+            query: [URLQueryItem(name: "playlistId", value: playlistID.remoteID)]
+                + trackIDs.map { URLQueryItem(name: "songId", value: $0.remoteID) }
+        )
+        _ = response
+        invalidatePlaylistCache()
+        invalidateUnpagedCache()
+    }
+
+    /// `deletePlaylist`.
+    func deletePlaylist(_ playlistID: MediaID) async throws {
+        let envelope: SubsonicEnvelope = try await get(
+            "rest/deletePlaylist.view",
+            query: [URLQueryItem(name: "id", value: playlistID.remoteID)]
         )
         try envelope.check()
         invalidatePlaylistCache()

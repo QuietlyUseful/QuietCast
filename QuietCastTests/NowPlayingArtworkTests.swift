@@ -268,6 +268,49 @@ struct NowPlayingArtworkTests {
         presenter.clear()
     }
 
+    /// **Without an identity of its own, every write was a new item.** The
+    /// system gave each dictionary a random content item id, so a play, a
+    /// pause or a cover arriving replaced the item anyone was reading. In the
+    /// car on 2026-10-20 CarPlay's own Play command landed a write 0.3s before
+    /// CarPlay asked for the cover of the item it had just been shown: "Got
+    /// nil items for artwork request", cached against the cover's hash, and
+    /// a placeholder for the rest of the drive. With the item's id as its
+    /// external content identifier, a write for the same item keeps the item
+    /// (measured in the Simulator: no `PlaybackQueueInvalidation`), and only a
+    /// different item is a new one.
+    @Test("Every write for one item names the same item, and another item is another")
+    func everyWriteKeepsTheItem() async throws {
+        let presenter = NowPlayingPresenter()
+        let png = try Self.pngData()
+        presenter.fetchArtworkData = { _ in png }
+        let book = item(artwork: .url(URL(string: "https://music.example.test/book.png")!))
+        func published() -> String? {
+            MPNowPlayingInfoCenter.default().nowPlayingInfo?[MPNowPlayingInfoPropertyExternalContentIdentifier] as? String
+        }
+
+        presenter.update(item: book, itemTime: 40, duration: 113, rate: 0)
+        #expect(published() == book.id.description, "paused")
+        await settle()
+        #expect(MPNowPlayingInfoCenter.default().nowPlayingInfo?[MPMediaItemPropertyArtwork] != nil)
+        #expect(published() == book.id.description, "the cover arriving")
+        presenter.update(item: book, itemTime: 40, duration: 113, rate: 1)
+        #expect(published() == book.id.description, "playing")
+        presenter.republishArtwork()
+        #expect(published() == book.id.description, "the cover handed over again")
+
+        let other = PlaybackItem(
+            id: MediaID(serverID: server, kind: .music, remoteID: "tr-2"),
+            title: "Seize the Day",
+            artwork: .none,
+            duration: 113,
+            timeline: .single(duration: 113, source: .local(URL(fileURLWithPath: "/dev/null")))
+        )
+        presenter.update(item: other, itemTime: 0, duration: 113, rate: 1)
+        #expect(published() == other.id.description)
+        #expect(published() != book.id.description)
+        presenter.clear()
+    }
+
     /// Asks an artwork for its image from a global queue, never the main one.
     /// A handler isolated to the main actor traps here, which is what a car
     /// asking for the cover does to it.

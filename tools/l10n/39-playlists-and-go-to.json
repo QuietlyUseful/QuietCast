@@ -1,0 +1,13 @@
+{
+  "Created %@": {"ar": "تم إنشاء %@", "de": "%@ erstellt", "es": "Se creó %@", "fr": "%@ créée", "it": "%@ creata", "nl": "%@ gemaakt", "pt-BR": "%@ criada", "tr": "%@ oluşturuldu"},
+  "To add a song, press and hold it anywhere in QuietCast, then choose Add to playlist.": {
+    "ar": "لإضافة أغنية، اضغط عليها مطولًا في أي مكان في QuietCast، ثم اختر «إضافة إلى قائمة تشغيل».",
+    "de": "Um einen Song hinzuzufügen, halte ihn irgendwo in QuietCast gedrückt und wähle „Zur Playlist“.",
+    "es": "Para añadir una canción, mantenla pulsada en cualquier parte de QuietCast y elige «Añadir a lista».",
+    "fr": "Pour ajouter un morceau, maintenez-le appuyé n’importe où dans QuietCast, puis choisissez « Ajouter à une liste ».",
+    "it": "Per aggiungere un brano, tienilo premuto ovunque in QuietCast, poi scegli «Aggiungi a playlist».",
+    "nl": "Om een nummer toe te voegen, houd je het ergens in QuietCast ingedrukt en kies je ‘Aan afspeellijst toevoegen’.",
+    "pt-BR": "Para adicionar uma música, toque e segure nela em qualquer lugar do QuietCast e escolha “Adicionar à playlist”.",
+    "tr": "Bir şarkı eklemek için QuietCast'te herhangi bir yerde ona basılı tutun, ardından “Çalma listesine ekle” seçeneğini seçin."
+  }
+}

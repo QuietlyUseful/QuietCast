@@ -219,7 +219,7 @@ final class AccessibilityAuditUITests: XCTestCase {
         robot.openTab("Search")
         robot.pause(2)
         let field = robot.app.searchFields.firstMatch
-        if field.waitForExistence(timeout: 5) {
+        if field.appears(within: 5) {
             field.tap()
             field.typeText("harbour")
             robot.pause(3)

@@ -69,10 +69,9 @@ private func descriptor(_ kind: ServerKind) -> ServerDescriptor {
     )
 }
 
-private func isolatedDefaults() -> UserDefaults {
+private func isolatedDefaults() -> any KeyValueStore {
     let name = "quietcast.tests.\(UUID().uuidString)"
-    let defaults = UserDefaults(suiteName: name)!
-    defaults.removePersistentDomain(forName: name)
+    let defaults = TestDefaults.named(name)
     return defaults
 }
 
@@ -92,8 +91,18 @@ private func entry(_ title: String, kind: MediaKind, server: UUID) -> MediaEntry
 struct SearchStoreTests {
 
     /// Waits for the 300ms debounce and the request behind it.
-    private func settle() async {
-        try? await Task.sleep(for: .milliseconds(450))
+    ///
+    /// Until the store says it is done, not for a fixed time: a flat 450ms
+    /// missed the request behind the debounce whenever the whole suite loaded
+    /// the machine (13 issues on the Android emulator, 2026-10-16; clean
+    /// alone). The debounce itself is still waited out first, so a query that
+    /// never starts a request is not mistaken for one that finished.
+    private func settle(_ store: SearchStore) async {
+        try? await Task.sleep(for: .milliseconds(320))
+        let deadline = ContinuousClock.now + .seconds(10)
+        while store.isSearching, ContinuousClock.now < deadline {
+            try? await Task.sleep(for: .milliseconds(10))
+        }
     }
 
     @Test("A query shorter than the minimum is never sent")
@@ -104,7 +113,7 @@ struct SearchStoreTests {
         store.attach(servers: [.music: server])
 
         store.search("a")
-        await settle()
+        await settle(store)
 
         #expect(await server.queries.isEmpty, "one character must not reach the server")
         #expect(store.results.isEmpty)
@@ -131,7 +140,7 @@ struct SearchStoreTests {
         store.attach(servers: [.music: musicServer, .audiobook: bookServer])
 
         store.search("frozen")
-        await settle()
+        await settle(store)
 
         #expect(await musicServer.queries == ["frozen"])
         #expect(await bookServer.queries == ["frozen"])
@@ -155,7 +164,7 @@ struct SearchStoreTests {
         ])
 
         store.search("aladdin")
-        await settle()
+        await settle(store)
 
         #expect(store.sections.map(\.kind) == [.music])
         #expect(store.results.count == 1)
@@ -171,7 +180,7 @@ struct SearchStoreTests {
         for query in ["fr", "fro", "froz", "froze", "frozen"] {
             store.search(query)
         }
-        await settle()
+        await settle(store)
 
         #expect(await server.queries == ["frozen"], "only the query that survived the debounce")
     }
@@ -197,7 +206,7 @@ struct SearchStoreTests {
 
         for query in ["Sch", "Schmi", "Schmig"] {
             store.search(query)
-            await settle()
+            await settle(store)
         }
 
         #expect(store.results.count == 1, "each pause did search")
@@ -216,7 +225,7 @@ struct SearchStoreTests {
         ])
 
         store.search("frozen")
-        await settle()
+        await settle(store)
         store.commit("frozen")
         #expect(store.recents == ["frozen"])
 
@@ -224,7 +233,7 @@ struct SearchStoreTests {
         // same server and keeps the one that has results.
         store.attach(servers: [.music: SearchServer(descriptor: descriptor(.navidrome))])
         store.search("nothing here")
-        await settle()
+        await settle(store)
         store.commit("nothing here")
         #expect(store.recents == ["frozen"], "a search with no results is not worth offering again")
     }
@@ -242,7 +251,7 @@ struct SearchStoreTests {
 
         for query in ["aladdin", "frozen", "Aladdin"] {
             store.search(query)
-            await settle()
+            await settle(store)
             store.commit(query)
         }
 
@@ -262,7 +271,7 @@ struct SearchStoreTests {
 
         for index in 0..<(SearchStore.maximumRecents + 4) {
             store.search("query \(index)")
-            await settle()
+            await settle(store)
             store.commit("query \(index)")
         }
 
@@ -283,7 +292,7 @@ struct SearchStoreTests {
         ])
 
         store.search("frozen")
-        await settle()
+        await settle(store)
         store.commit("frozen")
         #expect(SearchStore(defaults: defaults).recents == ["frozen"])
 
@@ -304,7 +313,7 @@ struct SearchStoreTests {
             )
         ])
         store.search("frozen")
-        await settle()
+        await settle(store)
         #expect(!store.results.isEmpty)
 
         store.attach(servers: [:])
@@ -332,7 +341,7 @@ struct SearchStoreTests {
         let store = SearchStore(defaults: isolatedDefaults())
         store.attach(servers: [.music: server])
         store.search("frozen")
-        await settle()
+        await settle(store)
 
         guard let target = store.results.first else {
             Issue.record("Expected a result to toggle")
@@ -359,7 +368,7 @@ struct SearchStoreTests {
         let store = SearchStore(defaults: isolatedDefaults())
         store.attach(servers: [.music: musicServer, .audiobook: bookServer])
         store.search("frozen")
-        await settle()
+        await settle(store)
 
         guard let target = store.results.first else {
             Issue.record("Expected a result to toggle")
@@ -392,5 +401,47 @@ struct SearchStoreTests {
         let children = try await store.children(of: album)
 
         #expect(children.map(\.id) == [track.id])
+    }
+
+    // MARK: - What the screen shows
+
+    @Test("The screen moves from idle through searching to what was found")
+    func stateFollowsTheField() async {
+        let music = descriptor(.navidrome)
+        let server = SearchServer(descriptor: music, entries: [entry("Frozen", kind: .music, server: music.id)])
+        let store = SearchStore(defaults: isolatedDefaults())
+        store.attach(servers: [.music: server])
+
+        #expect(store.state(for: "") == .idle)
+        #expect(store.state(for: "   ") == .idle, "spaces are not a query")
+        #expect(store.state(for: "f") == .tooShort)
+
+        store.search("frozen")
+        #expect(store.state(for: "frozen") == .searching)
+        await settle(store)
+        #expect(store.state(for: "frozen") == .found)
+    }
+
+    @Test("A search that finds nothing says so rather than showing an empty list")
+    func nothingFound() async {
+        let music = descriptor(.navidrome)
+        let store = SearchStore(defaults: isolatedDefaults())
+        store.attach(servers: [.music: SearchServer(descriptor: music)])
+
+        store.search("zzz")
+        await settle(store)
+        #expect(store.state(for: "zzz") == .nothingFound)
+    }
+
+    @Test("Browse offers each connected tab's first filter, in the Library's order")
+    func browseFollowsWhatIsConnected() {
+        let store = SearchStore(defaults: isolatedDefaults())
+        #expect(store.browseFilters.isEmpty)
+
+        store.attach(servers: [
+            .podcast: SearchServer(descriptor: descriptor(.audiobookshelf)),
+            .music: SearchServer(descriptor: descriptor(.navidrome))
+        ])
+        #expect(store.browseFilters == [.albums, .shows])
     }
 }

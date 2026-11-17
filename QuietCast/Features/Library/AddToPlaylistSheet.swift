@@ -9,7 +9,6 @@ import QuietCastCore
 /// not a local list that only this app knows about.
 struct AddToPlaylistSheet: View {
     @Environment(\.dismiss) private var dismiss
-    @Environment(ServerStore.self) private var servers
     @Environment(AppRouter.self) private var router
 
     let track: MediaEntry
@@ -23,10 +22,6 @@ struct AddToPlaylistSheet: View {
     @State private var workingPlaylistID: MediaID?
     @State private var isNamingNewPlaylist = false
     @State private var newPlaylistName = ""
-
-    private var server: (any MediaServer)? {
-        servers.server(providing: track.id.kind)
-    }
 
     var body: some View {
         NavigationStack {
@@ -77,7 +72,7 @@ struct AddToPlaylistSheet: View {
             .listStyle(.insetGrouped)
             .scrollContentBackground(.hidden)
             .background(QuietColours.background.ignoresSafeArea())
-            .navigationTitle("Add \(track.title) to")
+            .navigationTitle(PlaylistAdding.title(for: track))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -97,22 +92,15 @@ struct AddToPlaylistSheet: View {
     }
 
     private var trimmedNewPlaylistName: String {
-        newPlaylistName.trimmingCharacters(in: .whitespacesAndNewlines)
+        PlaylistAdding.trimmedName(newPlaylistName)
     }
 
+    /// Which playlists, and what adding does, are Core's
+    /// (`AppServices.playlists(accepting:)`, `add(_:to:)`), which Android's
+    /// sheet uses too.
     private func load() async {
-        guard let server else {
-            error = .notAuthenticated
-            isLoading = false
-            return
-        }
         do {
-            let page = try await server.browse(BrowseRequest(target: .playlists, offset: 0, limit: 500))
-            // A smart playlist's contents are its rules' output, so there is
-            // nothing to add a track *to* — the server refuses, and offering it
-            // is a row whose only outcome is "Couldn't add to …". Same for a
-            // playlist somebody else owns.
-            playlists = page.entries.filter { !$0.isReadOnly }
+            playlists = try await AppServices.shared.playlists(accepting: track)
             error = nil
         } catch let serverError as ServerError {
             error = serverError
@@ -123,52 +111,27 @@ struct AddToPlaylistSheet: View {
     }
 
     private func add(to playlist: MediaEntry) {
-        guard let server, workingPlaylistID == nil else { return }
+        guard workingPlaylistID == nil else { return }
         workingPlaylistID = playlist.id
         Task {
-            do {
-                try await server.addToPlaylist(playlist.id, trackID: track.id)
-                invalidateCache(for: playlist, on: server)
-                QuietHaptics.toggle.play()
-                router.showToast("Added to \(playlist.title)")
-                dismiss()
-            } catch {
-                workingPlaylistID = nil
-                router.showToast("Couldn't add to \(playlist.title)", isFailure: true)
-            }
+            let outcome = await AppServices.shared.add(track, to: playlist)
+            finish(outcome)
+            if !outcome.added { workingPlaylistID = nil }
         }
     }
 
     private func createAndAdd() {
-        let name = trimmedNewPlaylistName
-        guard let server, !name.isEmpty else { return }
+        let name = newPlaylistName
+        guard !PlaylistAdding.trimmedName(name).isEmpty else { return }
         newPlaylistName = ""
-        Task {
-            do {
-                let playlist = try await server.createPlaylist(name: name)
-                try await server.addToPlaylist(playlist.id, trackID: track.id)
-                invalidateCache(for: playlist, on: server)
-                QuietHaptics.toggle.play()
-                router.showToast("Added to \(name)")
-                dismiss()
-            } catch {
-                router.showToast("Couldn't create \(name)", isFailure: true)
-            }
-        }
+        Task { finish(await AppServices.shared.add(track, toNewPlaylistNamed: name)) }
     }
 
-    /// Drops the stale pages a mutation just made wrong: the playlist list
-    /// (its track count changed) and the playlist itself, if it happens to be
-    /// cached. Nothing here needs to be awaited by the caller — dismissing
-    /// does not depend on it finishing.
-    private func invalidateCache(for playlist: MediaEntry, on server: any MediaServer) {
-        let cache = LibraryCache()
-        Task {
-            await cache.remove(forKey: LibraryCache.key(serverID: server.id, target: .playlists))
-            await cache.remove(
-                forKey: LibraryCache.key(serverID: server.id, target: .playlist(id: playlist.id.remoteID))
-            )
-        }
+    private func finish(_ outcome: PlaylistAdding.Outcome) {
+        router.showToast(translated: outcome.message, isFailure: !outcome.added)
+        guard outcome.added else { return }
+        QuietHaptics.toggle.play()
+        dismiss()
     }
 }
 

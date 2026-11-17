@@ -1,5 +1,4 @@
 import Foundation
-import os
 
 /// Reading the files that hold the listener's own data: downloads, positions
 /// and saved queues (pre-submission hardening CC9).
@@ -16,9 +15,14 @@ enum StoreFile {
         /// No file: a first launch, or nothing saved yet.
         case missing
         case data(Data)
+        /// There, and the system will not let it be read **yet**: a launch
+        /// in the background before the phone has been unlocked since it was
+        /// switched on. The file is whole and must be neither moved nor
+        /// written over; the store asks again later (§3.91).
+        case locked
     }
 
-    private static let log = Logger(subsystem: "uk.co.quietlyuseful.quietcast", category: "storage")
+    private static let log = QuietLog(category: "storage")
 
     /// What is at `url`. A file that exists and cannot be read is moved aside
     /// and reported as missing, so the caller starts empty without writing
@@ -28,9 +32,28 @@ enum StoreFile {
         do {
             return .data(try Data(contentsOf: url))
         } catch {
+            // **Not moved aside when it is only locked.** This used to set
+            // every unreadable file aside, and nothing reads one back: so a
+            // background launch before the first unlock turned every
+            // download record, unsent position and saved queue into a file
+            // named `.unreadable-…`, for good.
+            if isPermission(error) {
+                log.error("\(url.lastPathComponent, privacy: .public) cannot be read yet; left where it is")
+                return .locked
+            }
             setAside(url, because: "could not be read")
             return .missing
         }
+    }
+
+    /// Whether a read failed because the system refused it, as against the
+    /// file being damaged.
+    static func isPermission(_ error: Error) -> Bool {
+        let error = error as NSError
+        if error.domain == NSCocoaErrorDomain, error.code == NSFileReadNoPermissionError { return true }
+        if error.domain == NSPOSIXErrorDomain, error.code == Int(EPERM) || error.code == Int(EACCES) { return true }
+        if let underlying = error.userInfo[NSUnderlyingErrorKey] as? NSError { return isPermission(underlying) }
+        return false
     }
 
     /// Moves `url` to a name beside it that nothing writes to, and returns

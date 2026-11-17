@@ -87,7 +87,7 @@ public enum CarPlayTab: String, CaseIterable, Identifiable, Sendable {
 /// Not simply `LibraryFilter`, because "Downloaded" is not a way of slicing the
 /// server's library — it is a different source entirely, answerable with no
 /// network at all.
-public enum CarPlayCategory: Identifiable, Equatable, Sendable {
+public enum CarPlayCategory: Identifiable, Hashable, Sendable {
     /// Everything on this device for the tab's kind.
     case downloaded
     case filter(LibraryFilter)
@@ -162,6 +162,23 @@ public struct CarPlayRow: Identifiable, Equatable, Sendable {
     /// Subsonic addresses art by an opaque token that only its adapter can turn
     /// into a URL, and Core must not hold images.
     public let artwork: ArtworkRef
+    /// How far through this is, when it is part way through: seconds heard
+    /// and seconds in all. What a car draws as a progress bar on the row or
+    /// the card (1.3 F7). `nil` for anything not started, finished, or with
+    /// no place to keep, which is all music. Set after construction, so no
+    /// call site gains a defaulted parameter it could silently drop.
+    public var heard: Heard?
+
+    public struct Heard: Equatable, Sendable {
+        public let elapsed: TimeInterval
+        public let duration: TimeInterval
+        /// 0 to 1.
+        public var fraction: Double { duration > 0 ? min(1, max(0, elapsed / duration)) : 0 }
+    }
+
+    /// Whether the cover is a book's, which is taller than it is wide: a car
+    /// that can draw a card to the cover's own shape is told to.
+    public var hasPortraitCover: Bool { id.kind == .audiobook }
 
     public init(
         id: MediaID,
@@ -208,7 +225,126 @@ public struct CarPlayDownloadRow: Identifiable, Sendable {
     public var isCollection: Bool { manifests.count > 1 }
 }
 
+/// What sits above a collection's rows: its cover, what it is, and the
+/// whole-list actions as buttons beside it (1.3 F7).
+///
+/// An album opened in the car was a title bar and a list. This is the top of
+/// the same screen in Apple Music: the record you chose, confirmed by its
+/// cover before anything is read, with Play and Shuffle where a thumb finds
+/// them. A car that cannot draw one (before iOS 26.4) lists the actions as
+/// rows, as it always did; either way they come from `CarPlayContent.actions`.
+public struct CarPlayHeader: Equatable, Sendable {
+    public let title: String
+    /// Who made it and how much there is: "Mono Atlas · 12 tracks".
+    public let subtitle: String?
+    public let artwork: ArtworkRef
+    /// The collection itself, for resolving a cover the way a row does.
+    public let id: MediaID
+}
+
+/// A few covers on a browse tab's first screen, under its categories: what
+/// is new, or what is under way (1.3 F7).
+public struct CarPlayShelf: Equatable, Sendable {
+    public let title: String
+    public let rows: [CarPlayRow]
+}
+
 public enum CarPlayContent {
+
+    // MARK: - The redesign (1.3 F7)
+
+    /// How many of Resume's items are drawn as cards. The first few are what
+    /// a drive starts with; past that a driver is searching, and a list
+    /// searches faster than a row of pictures.
+    public static let maximumResumeCards = 4
+
+    /// How many covers a browse tab's shelf holds.
+    public static let maximumShelfItems = 8
+
+    /// Resume, split into the cards at the top and the rows under them.
+    /// One item is a row, not a lonely card.
+    public static func resumeLayout(_ rows: [CarPlayRow]) -> (cards: [CarPlayRow], rows: [CarPlayRow]) {
+        guard rows.count > 1 else { return ([], rows) }
+        let cards = Array(rows.prefix(maximumResumeCards))
+        return (cards, Array(rows.dropFirst(cards.count)))
+    }
+
+    /// A browse tab's categories, split into the buttons across the top and
+    /// whatever the car has no room to draw as one, which stay rows.
+    ///
+    /// - Parameter buttonLimit: how many header buttons this car draws. It
+    ///   drops the rest silently, so which become rows is decided here:
+    ///   the last ones, Downloaded never, because it is first.
+    public static func rootLayout(
+        for tab: CarPlayTab,
+        buttonLimit: Int
+    ) -> (buttons: [CarPlayCategory], rows: [CarPlayCategory]) {
+        let all = categories(for: tab)
+        guard buttonLimit > 0 else { return ([], all) }
+        return (Array(all.prefix(buttonLimit)), Array(all.dropFirst(buttonLimit)))
+    }
+
+    /// Which of a tab's categories fills its shelf, and what the shelf is
+    /// called: the question Home's own shelf for that kind asks
+    /// (`LibraryFilter.seeAll`), so the car's first screen and the phone's
+    /// show the same new things.
+    public static func shelfFilter(for tab: CarPlayTab) -> (filter: LibraryFilter, title: String)? {
+        switch tab {
+        case .music: (.seeAll(from: .music), CoreStrings.text("New music"))
+        case .books: (.seeAll(from: .audiobook), CoreStrings.text("New audiobooks"))
+        case .podcasts: (.seeAll(from: .podcast), CoreStrings.text("New episodes"))
+        case .resume, .downloads: nil
+        }
+    }
+
+    /// The header for a collection opened from `entry`, or nil when what it
+    /// opens is a shelf of things to choose from rather than one thing to
+    /// play: an artist's albums, an author's books, a series.
+    public static func header(for entry: MediaEntry, children: [MediaEntry]) -> CarPlayHeader? {
+        switch entry.role {
+        case .album, .playlist, .podcast: break
+        case .artist, .author, .series, .genre, .book, .track, .episode: return nil
+        }
+        let playable = children.filter(\.isPlayable).count
+        let counted: String? = switch entry.id.kind {
+        case .music: CoreStrings.text("\(playable) tracks")
+        case .podcast: CoreStrings.text("\(playable) episodes")
+        case .audiobook: CoreStrings.text("\(playable) books")
+        }
+        // A playlist's own line is already a count, written by the server's
+        // adapter: with the count from here beside it the header read
+        // "150 tracks · 150 tracks" (CarPlay Simulator, 2026-11-14). It is
+        // kept only when nothing here can be counted.
+        let made = entry.role == .playlist && playable > 0 ? nil : entry.subtitle.map { trimmed($0) }
+        let parts = [made, playable == 0 ? nil : counted]
+            .compactMap { $0 }.filter { !$0.isEmpty }
+        return CarPlayHeader(
+            title: trimmed(entry.title),
+            subtitle: parts.isEmpty ? nil : parts.joined(separator: " · "),
+            artwork: entry.artwork,
+            id: entry.id
+        )
+    }
+
+    /// The line under a cover, on a shelf or a card, where there is room
+    /// for a few words and no more: the row's whole line, "1h 52m left ·
+    /// Offline · Two Hot Takes", was cut to "1h 52m left · O…" (CarPlay
+    /// Simulator, 2026-11-14). Something part way through says how long is
+    /// left and stops; anything else keeps its line.
+    public static func coverDetail(for row: CarPlayRow) -> String? {
+        guard let heard = row.heard else { return row.subtitle }
+        return CoreStrings.text("\(durationText(heard.duration - heard.elapsed)) left")
+    }
+
+    /// How far through something is, for a progress bar: the rule the "x
+    /// left" line already follows, so a row never shows a bar and a plain
+    /// length at once.
+    public static func heard(_ progress: LocalProgress?) -> CarPlayRow.Heard? {
+        guard let progress, !progress.isFinished,
+              progress.position > HomeStore.startedThreshold,
+              let duration = progress.duration, duration > progress.position else { return nil }
+        return CarPlayRow.Heard(elapsed: progress.position, duration: duration)
+    }
 
     /// The most rows a driver is shown.
     ///
@@ -374,7 +510,7 @@ public enum CarPlayContent {
         limit: Int = maximumRows
     ) -> [CarPlayRow] {
         entries.prefix(limit).map { entry in
-            CarPlayRow(
+            var row = CarPlayRow(
                 id: entry.id,
                 title: trimmed(entry.title),
                 subtitle: subtitle(
@@ -386,6 +522,8 @@ public enum CarPlayContent {
                 isDownloaded: isDownloaded(entry.id),
                 artwork: entry.artwork
             )
+            if entry.isPlayable { row.heard = heard(progress(entry.id)) }
+            return row
         }
     }
 
@@ -410,7 +548,7 @@ public enum CarPlayContent {
         limit: Int = maximumRows
     ) -> [CarPlayDownloadRow] {
         let playable = manifests.filter { manifest in
-            manifest.state.isPlayableOffline && (kind == nil || manifest.id.kind == kind)
+            manifest.hasAudioOnDevice && (kind == nil || manifest.id.kind == kind)
         }
 
         return DownloadGrouping.groups(from: playable)
@@ -460,7 +598,7 @@ public enum CarPlayContent {
             artwork: manifest.artwork,
             duration: manifest.offlineDuration
         )
-        return CarPlayRow(
+        var row = CarPlayRow(
             id: manifest.id,
             title: trimmed(manifest.title),
             subtitle: subtitle(for: entry, progress: progress, isDownloaded: true),
@@ -468,6 +606,8 @@ public enum CarPlayContent {
             isDownloaded: true,
             artwork: manifest.artwork
         )
+        row.heard = heard(progress)
+        return row
     }
 
     /// "12 tracks · Offline". Counted rather than listed, because the count is
@@ -514,13 +654,13 @@ public enum CarPlayContent {
     ///   works are a shelf, not a playlist, and "Play all" there would queue
     ///   days of audio behind one tap. The phone drops its Play button over the
     ///   same grid for the same reason.
-    /// - **Shuffle is music only.** Rearranging a podcast feed scrambles
-    ///   something whose order is the point.
+    /// - **Shuffle as the phone has it** (`CollectionLayout.offersShuffle`):
+    ///   music, and two tracks or more.
     public static func actions(for entries: [MediaEntry]) -> [CarPlayListAction] {
         let playable = entries.filter(\.isPlayable)
         guard !playable.isEmpty else { return [] }
         guard !playable.contains(where: { $0.role == .book }) else { return [] }
-        guard playable.allSatisfy({ $0.role == .track }) else { return [.playAll] }
+        guard CollectionLayout.offersShuffle(playable, hasMore: false) else { return [.playAll] }
         return [.playAll, .shuffle]
     }
 

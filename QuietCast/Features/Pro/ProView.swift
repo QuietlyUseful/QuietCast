@@ -53,6 +53,9 @@ struct ProSheet: View {
     @Environment(\.dismiss) private var dismiss
     /// What the listener was reaching for, shown first.
     var reason: ProFeature?
+    /// Offered unasked, after the first server connects: "Not now", in words,
+    /// so nobody has to find a close icon to decline.
+    var isIntroduction = false
 
     var body: some View {
         NavigationStack {
@@ -60,12 +63,16 @@ struct ProSheet: View {
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
-                        Button {
-                            dismiss()
-                        } label: {
-                            Image(systemName: "xmark")
+                        if isIntroduction {
+                            Button("Not now") { dismiss() }
+                        } else {
+                            Button {
+                                dismiss()
+                            } label: {
+                                Image(systemName: "xmark")
+                            }
+                            .accessibilityLabel("Close")
                         }
-                        .accessibilityLabel("Close")
                     }
                 }
         }
@@ -155,7 +162,7 @@ struct ProContent: View {
                 .foregroundStyle(QuietColours.textSecondary)
                 .multilineTextAlignment(.center)
 
-            if !pro.isPro, reason == .downloads, pro.freeDownloadsLeft == 0 {
+            if pro.saysAllowanceSpent(reaching: reason) {
                 Text("You have used your three free downloads. Streaming stays free.")
                     .font(QuietTypography.itemSubtitle)
                     .foregroundStyle(QuietColours.textSecondary)
@@ -167,15 +174,9 @@ struct ProContent: View {
         .padding(.top, 8)
     }
 
-    /// The feature that brought the listener here leads the list.
-    private var orderedFeatures: [ProFeature] {
-        guard let reason else { return ProFeature.allCases }
-        return [reason] + ProFeature.allCases.filter { $0 != reason }
-    }
-
     private var benefits: some View {
         VStack(alignment: .leading, spacing: QuietMetrics.Spacing.section) {
-            ForEach(orderedFeatures) { feature in
+            ForEach(ProStore.features(leading: reason)) { feature in
                 HStack(alignment: .top, spacing: 14) {
                     Image(systemName: feature.symbolName)
                         .font(.title3)
@@ -241,7 +242,7 @@ struct ProContent: View {
                 .frame(maxWidth: .infinity)
         } else {
             VStack(spacing: QuietMetrics.Spacing.row) {
-                ProPurchaseStatus(state: pro.state, productUnavailable: pro.productUnavailable && pro.product == nil)
+                ProPurchaseStatus(notice: pro.notice)
                     .multilineTextAlignment(.center)
 
                 Button {
@@ -298,11 +299,10 @@ struct ProContent: View {
 /// to say. Its own view so the paywall and Settings cannot word it
 /// differently.
 struct ProPurchaseStatus: View {
-    let state: ProStore.PurchaseState
-    var productUnavailable = false
+    let notice: ProStore.Notice?
 
     var body: some View {
-        switch state {
+        switch notice {
         case .failed:
             // Makes no claim about money. A purchase whose receipt did not
             // verify lands here too, and "nothing was charged" would be a
@@ -312,10 +312,10 @@ struct ProPurchaseStatus: View {
             message("Waiting for approval. Pro unlocks as soon as it is given.", isProblem: false)
         case .nothingToRestore:
             message("No earlier purchase was found for this Apple Account.", isProblem: false)
-        case .idle, .working:
-            if productUnavailable {
-                message("The App Store can't be reached at the moment.", isProblem: false)
-            }
+        case .storeUnreachable:
+            message("The App Store can't be reached at the moment.", isProblem: false)
+        case nil:
+            EmptyView()
         }
     }
 

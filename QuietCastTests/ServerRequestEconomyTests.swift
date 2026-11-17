@@ -7,7 +7,7 @@ import Testing
 /// Both faults here are invisible to any test below the HTTP layer, and both
 /// are invisible in the Simulator on the same LAN as the server — which is why
 /// they survived. They only show up as a request count.
-@Suite("Server request economy")
+@Suite("Server request economy", .serialized)
 struct ServerRequestEconomyTests {
 
     // MARK: - Stub
@@ -235,6 +235,91 @@ struct ServerRequestEconomyTests {
         #expect(StubProtocol.requests(for: "/api/items/book-1") == 1, "the item is read once for all fifteen parts")
     }
 
+    // MARK: - Audiobookshelf: one item, asked for once (1.3 F9)
+
+    private func bookBody(_ id: String) -> String {
+        let chapters = #"[{"id":0,"start":0,"end":600,"title":"One"},{"id":1,"start":600,"end":1200,"title":"Two"}]"#
+        let tracks = #"[{"index":0,"startOffset":0,"duration":1200,"contentUrl":"/api/items/\#(id)/file/1"}]"#
+        return #"{"id":"\#(id)","mediaType":"book","media":{"metadata":{"title":"Redshirts"},"tracks":\#(tracks),"chapters":\#(chapters)}}"#
+    }
+
+    /// What a cold launch does: Home describes the book, its page lists the
+    /// chapters, and a download reads the track list, all inside seconds.
+    @Test("A book described, then its chapters, then its files, is one request")
+    func oneItemServesEveryCaller() async throws {
+        StubProtocol.install(["/api/items/book-9": bookBody("book-9")])
+        let server = AudiobookshelfServer(
+            descriptor: descriptor(.audiobookshelf),
+            credential: .bearerToken("token"),
+            protocolClasses: [StubProtocol.self]
+        )
+        let id = MediaID(serverID: UUID(), kind: .audiobook, remoteID: "book-9")
+
+        let entry = try await server.entry(for: id)
+        let chapters = try await server.chapters(for: id)
+        let item = try await server.downloadItem(for: entry)
+
+        #expect(chapters.count == 2)
+        #expect(item.chapters.count == 2)
+        #expect(StubProtocol.requests(for: "/api/items/book-9") == 1, "the same item was fetched again inside seconds")
+    }
+
+    @Test("Callers asking at the same moment share one request")
+    func simultaneousCallersShareARequest() async throws {
+        StubProtocol.install(["/api/items/book-9": bookBody("book-9")])
+        let server = AudiobookshelfServer(
+            descriptor: descriptor(.audiobookshelf),
+            credential: .bearerToken("token"),
+            protocolClasses: [StubProtocol.self]
+        )
+        let id = MediaID(serverID: UUID(), kind: .audiobook, remoteID: "book-9")
+
+        async let first = server.chapters(for: id)
+        async let second = server.chapters(for: id)
+        async let third = server.entry(for: id)
+        _ = try await (first, second, third)
+
+        #expect(StubProtocol.requests(for: "/api/items/book-9") == 1)
+    }
+
+    @Test("A different item is its own request, and a forgotten one is asked for again")
+    func otherItemsAndForgetting() async throws {
+        StubProtocol.install([
+            "/api/items/book-9": bookBody("book-9"),
+            "/api/items/book-8": bookBody("book-8")
+        ])
+        let server = AudiobookshelfServer(
+            descriptor: descriptor(.audiobookshelf),
+            credential: .bearerToken("token"),
+            protocolClasses: [StubProtocol.self]
+        )
+        let nine = MediaID(serverID: UUID(), kind: .audiobook, remoteID: "book-9")
+        let eight = MediaID(serverID: UUID(), kind: .audiobook, remoteID: "book-8")
+
+        _ = try await server.chapters(for: nine)
+        _ = try await server.chapters(for: eight)
+        #expect(StubProtocol.requests(for: "/api/items/book-8") == 1)
+
+        await server.forgetRecentItems()
+        _ = try await server.chapters(for: nine)
+        #expect(StubProtocol.requests(for: "/api/items/book-9") == 2)
+    }
+
+    @Test("A failure is not kept: the next caller asks the server again")
+    func failuresAreNotKept() async throws {
+        StubProtocol.install([:])
+        let server = AudiobookshelfServer(
+            descriptor: descriptor(.audiobookshelf),
+            credential: .bearerToken("token"),
+            protocolClasses: [StubProtocol.self]
+        )
+        let id = MediaID(serverID: UUID(), kind: .audiobook, remoteID: "book-9")
+
+        await #expect(throws: (any Error).self) { _ = try await server.chapters(for: id) }
+        await #expect(throws: (any Error).self) { _ = try await server.chapters(for: id) }
+        #expect(StubProtocol.requests(for: "/api/items/book-9") == 2)
+    }
+
     /// **C2 left the session one step earlier** (developer's log,
     /// 2026-10-10: `POST /api/items/…/play`, then the item read, then the
     /// parts). A Download tap resolved the book through `playbackItem`, which
@@ -269,6 +354,49 @@ struct ServerRequestEconomyTests {
         #expect(item.subtitle == "John Scalzi")
         #expect(item.timeline.parts.map(\.startOffset) == [0, 600, 1200, 1800])
         #expect(item.chapters.map(\.title) == ["One", "Two"], "the manifest keeps the chapters for offline play")
+    }
+
+    /// **1.1 B2: Retry opened a play session.** DL3 took `POST …/play` out of
+    /// Download and the podcast sweep; Retry still refreshed the title
+    /// through `playbackItem`, so retrying a failed download closed the
+    /// session of whatever was playing. It reads the entry now.
+    @MainActor
+    @Test("Retrying a failed download opens no play session, and still corrects the title")
+    func retryingOpensNoPlaySession() async throws {
+        let tracks = (0..<2).map {
+            #"{"index":\#($0),"startOffset":\#($0 * 600),"duration":600,"contentUrl":"/api/items/book-5/file/\#(500 + $0)"}"#
+        }.joined(separator: ",")
+        StubProtocol.install([
+            "/api/items/book-5": #"{"id":"book-5","mediaType":"book","media":{"metadata":{"title":"Redshirts","authorName":"John Scalzi"},"tracks":[\#(tracks)]}}"#
+        ])
+        let server = AudiobookshelfServer(
+            descriptor: descriptor(.audiobookshelf),
+            credential: .bearerToken("token"),
+            protocolClasses: [StubProtocol.self]
+        )
+        let root = URL.temporaryDirectory.appending(path: "qc-retry-session-\(UUID().uuidString)")
+        defer { try? FileManager.default.removeItem(at: root) }
+        let store = DownloadStore(rootDirectory: root)
+        let downloads = DownloadManager(store: store, sessionIdentifier: "quietcast.tests.retry-session.\(UUID().uuidString)")
+        downloads.isStreaming = { false }
+        downloads.attach(servers: [.audiobook: server])
+
+        let id = MediaID(serverID: server.descriptor.id, kind: .audiobook, remoteID: "book-5")
+        var manifest = DownloadManifest(
+            id: id, title: "An old title",
+            parts: (0..<2).map {
+                DownloadPart(index: $0, startOffset: Double($0) * 600, duration: 600, fileName: "part-\($0).mp3")
+            }
+        )
+        for index in manifest.parts.indices { manifest.parts[index].state = .failed(reason: "Server returned 503.") }
+        await store.save(manifest)
+
+        await downloads.retry(id)
+
+        #expect(StubProtocol.requests(for: "/api/items/book-5/play") == 0, "a Retry is not listening")
+        #expect(await store.manifest(for: id)?.title == "Redshirts")
+        #expect(await store.manifest(for: id)?.subtitle == "John Scalzi")
+        await downloads.removeAll()
     }
 
     /// The developer's log, 2026-09-27: every search keystroke fetched
@@ -495,7 +623,7 @@ struct ServerRequestEconomyTests {
         )
         let sweeper = PodcastAutoDownloader(
             downloads: downloads,
-            defaults: UserDefaults(suiteName: "quietcast.tests.\(UUID().uuidString)")!
+            defaults: TestDefaults.named("quietcast.tests.\(UUID().uuidString)")
         )
 
         let found = await sweeper.sweep(server: server, progress: [:], autoDownload: false)

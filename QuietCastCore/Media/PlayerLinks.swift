@@ -27,7 +27,7 @@ extension MediaEntry {
             )
         case .episode:
             return podcastShowEntry
-        case .artist, .playlist, .podcast, .author, .series:
+        case .artist, .playlist, .podcast, .author, .series, .genre:
             return nil
         }
     }
@@ -86,6 +86,23 @@ public struct PlayerLinks: Equatable, Sendable {
             subtitle = nil
         }
     }
+
+    /// The menu's words for a link: "Go to album", "Go to author". iOS's
+    /// `PlayerTitles` has its own copy as `Text`; Android's player draws
+    /// these.
+    public static func label(for destination: MediaEntry) -> String {
+        switch destination.role {
+        case .album: EntryAction.goToAlbum.title
+        case .artist: EntryAction.goToArtist.title
+        case .book: CoreStrings.text("Go to book")
+        case .author: CoreStrings.text("Go to author")
+        case .podcast: CoreStrings.text("Go to show")
+        case .track, .playlist, .episode, .series, .genre: destination.title
+        }
+    }
+
+    /// The links in the menu's order, title's first.
+    public var destinations: [MediaEntry] { [title, subtitle].compactMap { $0 } }
 
     private static func author(of book: MediaEntry, from item: PlaybackItem?) -> MediaEntry? {
         guard let item, item.id == book.id,

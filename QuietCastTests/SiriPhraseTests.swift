@@ -31,6 +31,8 @@ struct SiriPhraseTests {
         return (NSDictionary(contentsOf: url) as? [String: String]) ?? [:]
     }
 
+    // iOS only: Siri phrases are iOS's (App Shortcuts); Android has none.
+    #if canImport(Darwin)
     @Test("Every language has a phrase for each of the seven shortcuts")
     func everyShortcutInEveryLanguage() {
         let english = Self.phrases(in: "en")
@@ -46,6 +48,7 @@ struct SiriPhraseTests {
             }
         }
     }
+    #endif
 
     /// A phrase without the app's name is refused by the build. One that
     /// loses `${item}` asks Siri to play nothing in particular.

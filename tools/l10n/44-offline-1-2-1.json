@@ -1,0 +1,22 @@
+{
+  "This part isn't downloaded, and your server can't be reached.": {
+    "ar": "هذا الجزء غير منزَّل، ويتعذّر الوصول إلى خادمك.",
+    "de": "Dieser Teil ist nicht geladen, und dein Server ist nicht erreichbar.",
+    "es": "Esta parte no está descargada y no se puede conectar con tu servidor.",
+    "fr": "Cette partie n'est pas téléchargée et votre serveur est injoignable.",
+    "it": "Questa parte non è scaricata e il tuo server non è raggiungibile.",
+    "nl": "Dit deel is niet gedownload en je server is niet bereikbaar.",
+    "pt-BR": "Esta parte não foi baixada e não é possível acessar seu servidor.",
+    "tr": "Bu bölüm indirilmemiş ve sunucuna ulaşılamıyor."
+  },
+  "Couldn't reach your server to play this.": {
+    "ar": "تعذّر الوصول إلى خادمك لتشغيل هذا.",
+    "de": "Dein Server ist nicht erreichbar, um das abzuspielen.",
+    "es": "No se pudo conectar con tu servidor para reproducir esto.",
+    "fr": "Impossible de joindre votre serveur pour lire ceci.",
+    "it": "Impossibile raggiungere il tuo server per riprodurre questo contenuto.",
+    "nl": "Kan je server niet bereiken om dit af te spelen.",
+    "pt-BR": "Não foi possível acessar seu servidor para reproduzir isto.",
+    "tr": "Bunu çalmak için sunucuna ulaşılamadı."
+  }
+}

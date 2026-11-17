@@ -36,6 +36,9 @@ final class AppRouter {
     /// store that knows what a filter means. Folding it into `RootRoute` would
     /// have the root carrying a value it cannot act on.
     var pendingLibraryFilter: LibraryFilter?
+    /// The sort to put that filter on, when a Home shelf asked for one
+    /// (Recently played, Most played); nil leaves the listener's own.
+    var pendingLibrarySort: LibrarySort?
 
     /// Something to open inside the Library, on top of wherever it was.
     ///
@@ -51,6 +54,11 @@ final class AppRouter {
 
     @ObservationIgnored private var toastTask: Task<Void, Never>?
 
+    /// `ProStore.freeDownloadsToMention`, for the "Downloading" toast. Set
+    /// once by the root view, which has the store; a closure on the router
+    /// capturing a different object, so no cycle.
+    @ObservationIgnored var freeDownloadsToMention: () -> Int? = { nil }
+
     func route(to route: RootRoute) {
         pendingRoute = route
     }
@@ -60,8 +68,9 @@ final class AppRouter {
     /// What "See all" needs: a shelf on Home is a dozen items out of a library,
     /// and the whole list already exists one tab away under a filter that asks
     /// the server the same question.
-    func routeToLibrary(filter: LibraryFilter? = nil) {
+    func routeToLibrary(filter: LibraryFilter? = nil, sort: LibrarySort? = nil) {
         pendingLibraryFilter = filter
+        pendingLibrarySort = sort
         route(to: .library)
     }
 
@@ -83,9 +92,16 @@ final class AppRouter {
     /// nine other languages. Fixed at the type so a new call site cannot
     /// reintroduce it (state-of-the-app §3.61).
     func showToast(_ message: String.LocalizationValue, isFailure: Bool = false) {
+        showToast(translated: String(localized: message), isFailure: isFailure)
+    }
+
+    /// For words already in the listener's language: Core's, which it
+    /// localised itself (`DownloadRequestOutcome.message`). Labelled, so a
+    /// literal cannot arrive here by accident and skip the catalogue.
+    func showToast(translated message: String, isFailure: Bool = false) {
         toastTask?.cancel()
         withAnimation(.spring(response: 0.35, dampingFraction: 0.85)) {
-            toast = String(localized: message)
+            toast = message
             toastIsFailure = isFailure
         }
         toastTask = Task { [weak self] in
@@ -115,13 +131,19 @@ enum RootRoute: Identifiable, Hashable {
     /// QuietCast Pro, with what the listener was reaching for when it was
     /// asked for, so the paywall can lead with that.
     case pro(ProFeature?)
+    /// Pro, offered once after a new listener's first server connects, with
+    /// "Not now" rather than a close icon.
+    case proIntroduction
+    /// Add a podcast (1.3 F10), searching for `term` as it opens when the
+    /// listener came from the Search tab with something typed.
+    case addPodcast(term: String?)
 
     var id: Self { self }
 
     /// Whether this route is presented as a sheet, as opposed to selecting a tab.
     var isSheet: Bool {
         switch self {
-        case .serverSetup, .settings, .player, .pro: true
+        case .serverSetup, .settings, .player, .pro, .proIntroduction, .addPodcast: true
         case .library: false
         }
     }

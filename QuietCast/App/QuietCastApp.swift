@@ -22,6 +22,10 @@ struct QuietCastApp: App {
     /// a view so it survives the window going away — the phone can be in a
     /// cradle with the screen off, which is exactly when it matters.
     private let carAudio: CarAudioObserver
+    /// Listens for a shake while the sleep timer fades (1.3 F5).
+    private let sleepShake: SleepShakeMonitor
+    /// Writes what the widgets draw, and answers a tap on one (1.3 F6).
+    private let widgets: WidgetBridge
 
     init() {
         // Both of these must happen before launch finishes. `BGTaskScheduler`
@@ -30,11 +34,18 @@ struct QuietCastApp: App {
         PodcastBackgroundRefresh.register(services: services)
         carAudio = CarAudioObserver(services: services)
         carAudio.start()
+        sleepShake = SleepShakeMonitor(services: services)
+        sleepShake.start()
+        widgets = WidgetBridge(services: services)
         services.watchConnectivity.start()
         // Off the screen the download queue is handed to the system rather
         // than kept for a process iOS is about to suspend. Read at the moment
         // a slot is taken, so a launch in the background answers truly.
         services.downloads.isInForeground = { UIApplication.shared.applicationState == .active }
+        // A car's "play" reaches a process with no window, woken for that one
+        // command: loading the last queue needs time iOS will not otherwise
+        // give it (§3.92).
+        services.runInBackground = { name, work in BackgroundTime.run(named: name, work) }
         // Before launch finishes, or a tap that launched the app is missed.
         UNUserNotificationCenter.current().delegate = notifications
         // Who owns QuietCast Pro. Here rather than in a view's task, because
@@ -89,6 +100,16 @@ struct QuietCastApp: App {
                 // needs the same of it and cannot wait for a SwiftUI view to
                 // have run. Whichever scene arrives first does the work.
                 .task { await services.bootstrap() }
+                // After the local stores are read, so the first snapshot has
+                // the saved queues in it.
+                .task {
+                    await services.prepare()
+                    widgets.start()
+                }
+                .onOpenURL { widgets.open($0) }
+                .onReceive(NotificationCenter.default.publisher(for: UIApplication.didEnterBackgroundNotification)) { _ in
+                    widgets.publish()
+                }
                 // Re-attached whenever a server comes online or drops out, so
                 // reconnecting one restores its progress sync without a relaunch.
                 .task(id: servers.connectedKinds) {
@@ -110,7 +131,12 @@ struct RootView: View {
     @Environment(PlaybackController.self) private var player
     @Environment(ProgressCoordinator.self) private var progress
     @Environment(DownloadManager.self) private var downloads
+    @Environment(ProStore.self) private var pro
     @AppStorage("quietcast.onboardingComplete") private var onboardingComplete = false
+    /// Set when onboarding hands over to server setup, so Pro is introduced
+    /// once that sheet closes with a server connected. A listener who already
+    /// had servers before 1.1 never passes through here.
+    @State private var introducesProAfterSetup = false
     @State private var selectedTab: MainTab = .launchArgument ?? .home
     /// One presentation, not five booleans.
     @State private var sheet: RootRoute?
@@ -137,8 +163,25 @@ struct RootView: View {
             } else {
                 OnboardingRootView {
                     onboardingComplete = true
+                    introducesProAfterSetup = true
                     sheet = .serverSetup
                 }
+            }
+        }
+        .onAppear {
+            router.freeDownloadsToMention = { [pro] in pro.freeDownloadsToMention }
+        }
+        .onChange(of: sheet) { previous, current in
+            guard previous == .serverSetup, current == nil, introducesProAfterSetup else { return }
+            introducesProAfterSetup = false
+            Task {
+                guard await pro.shouldIntroduce(hasServer: !servers.connections.isEmpty) else { return }
+                // A moment on Home first, so the library is seen arriving
+                // before anything is said about what Pro adds to it.
+                try? await Task.sleep(for: .seconds(1.5))
+                guard sheet == nil else { return }
+                pro.markIntroduced()
+                sheet = .proIntroduction
             }
         }
         // Over onboarding as well as the tabs — the mark should carry from the
@@ -211,6 +254,9 @@ struct RootView: View {
                 // walk every download manifest and restart the watchdog.
                 guard isReturningFromBackground else { return }
                 isReturningFromBackground = false
+                // A server that could not be reached when the app was last
+                // on screen is tried again now, not at the end of a backoff.
+                Task { await AppServices.shared.servers.retryUnreachableServersNow() }
                 // Another device may have moved on while this one was away.
                 Task { await progress.refreshAll() }
                 // Coming back is the moment to notice a download that never
@@ -360,6 +406,10 @@ struct RootView: View {
                     .presentationDragIndicator(.visible)
             case let .pro(reason):
                 ProSheet(reason: reason)
+            case .proIntroduction:
+                ProSheet(reason: nil, isIntroduction: true)
+            case let .addPodcast(term):
+                AddPodcastSheet(term: term)
             case .library:
                 // Not a sheet; `handle` selects the tab instead.
                 EmptyView()
@@ -406,6 +456,10 @@ struct RootView: View {
         // that is fine.
         guard libraryStore.availableTabs.contains(filter.tab) else { return }
         libraryStore.select(filter)
+        if let sort = router.pendingLibrarySort {
+            router.pendingLibrarySort = nil
+            libraryStore.select(sort)
+        }
         // Back to root, so the filter just selected is what's actually on
         // screen rather than sitting changed underneath whatever Library had
         // pushed the last time it was open.

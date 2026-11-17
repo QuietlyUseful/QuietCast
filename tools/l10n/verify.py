@@ -30,6 +30,7 @@ CATALOGS = [
     pathlib.Path("QuietCast/Localizable.xcstrings"),
     pathlib.Path("QuietCastCore/Localizable.xcstrings"),
     pathlib.Path("QuietCastWatch/Localizable.xcstrings"),
+    pathlib.Path("QuietCastWidgets/Localizable.xcstrings"),
 ]
 # `%%` first, so that a percent sign is consumed whole and never read as the
 # start of a specifier. `%1$lld` and `%lld` are the same argument: the

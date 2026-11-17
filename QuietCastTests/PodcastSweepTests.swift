@@ -108,7 +108,7 @@ struct PodcastSweepTests {
     func findsNewEpisodesOfOlderShows() async {
         let root = URL.temporaryDirectory.appending(path: "qc-sweep-\(UUID().uuidString)")
         defer { try? FileManager.default.removeItem(at: root) }
-        let defaults = UserDefaults(suiteName: "quietcast.tests.\(UUID().uuidString)")!
+        let defaults = TestDefaults.named("quietcast.tests.\(UUID().uuidString)")
         let downloads = DownloadManager(
             store: DownloadStore(rootDirectory: root),
             sessionIdentifier: "quietcast.tests.sweep.\(UUID().uuidString)"
@@ -132,7 +132,7 @@ struct PodcastSweepTests {
 
     private func makeSweeper() -> (PodcastAutoDownloader, DownloadManager, URL) {
         let root = URL.temporaryDirectory.appending(path: "qc-sweep-\(UUID().uuidString)")
-        let defaults = UserDefaults(suiteName: "quietcast.tests.\(UUID().uuidString)")!
+        let defaults = TestDefaults.named("quietcast.tests.\(UUID().uuidString)")
         let downloads = DownloadManager(
             store: DownloadStore(rootDirectory: root),
             sessionIdentifier: "quietcast.tests.sweep.\(UUID().uuidString)"

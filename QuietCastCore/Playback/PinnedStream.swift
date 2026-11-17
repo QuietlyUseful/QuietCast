@@ -1,3 +1,4 @@
+#if canImport(AVFoundation)
 import AVFoundation
 import Foundation
 import UniformTypeIdentifiers
@@ -395,3 +396,4 @@ final class PinnedStreamTransport: NSObject, URLSessionDataDelegate, @unchecked 
         session.invalidateAndCancel()
     }
 }
+#endif

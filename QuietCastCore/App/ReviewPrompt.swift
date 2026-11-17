@@ -107,7 +107,7 @@ public final class ReviewPrompt {
 
     public private(set) var state: ReviewPromptState
 
-    @ObservationIgnored private let defaults: UserDefaults
+    @ObservationIgnored private let defaults: any KeyValueStore
     @ObservationIgnored private let version: String
     /// Day boundaries in the listener's own calendar, not UTC — "a different
     /// day" has to mean what it means to them.
@@ -123,7 +123,7 @@ public final class ReviewPrompt {
     }
 
     public init(
-        defaults: UserDefaults = .standard,
+        defaults: any KeyValueStore = PlatformDefaults.standard,
         version: String = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString")
             as? String ?? "0",
         calendar: Calendar = .autoupdatingCurrent

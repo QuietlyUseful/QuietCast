@@ -86,9 +86,9 @@ struct ServerStoreTests {
 
     private func makeStore(
         credentials: CredentialStoring = InMemoryCredentialStore()
-    ) -> (ServerStore, UserDefaults, CredentialStoring) {
+    ) -> (ServerStore, any KeyValueStore, CredentialStoring) {
         let suiteName = "quietcast.tests.\(UUID().uuidString)"
-        let defaults = UserDefaults(suiteName: suiteName)!
+        let defaults = TestDefaults.named(suiteName)
         return (ServerStore(credentials: credentials, defaults: defaults), defaults, credentials)
     }
 
@@ -340,7 +340,7 @@ struct ServerStoreTests {
     func descriptorsPersist() async throws {
         let credentials = InMemoryCredentialStore()
         let suiteName = "quietcast.tests.\(UUID().uuidString)"
-        let defaults = UserDefaults(suiteName: suiteName)!
+        let defaults = TestDefaults.named(suiteName)
         let descriptor = descriptor(.navidrome)
 
         let first = ServerStore(credentials: credentials, defaults: defaults)
@@ -453,8 +453,8 @@ struct OrphanedCredentialTests {
 
     private static let descriptorsKey = "quietcast.servers.descriptors"
 
-    private func defaults(holding descriptors: [ServerDescriptor] = []) -> UserDefaults {
-        let store = UserDefaults(suiteName: "quietcast.tests.\(UUID().uuidString)")!
+    private func defaults(holding descriptors: [ServerDescriptor] = []) -> any KeyValueStore {
+        let store = TestDefaults.named("quietcast.tests.\(UUID().uuidString)")
         if !descriptors.isEmpty, let data = try? JSONEncoder().encode(descriptors) {
             store.set(data, forKey: Self.descriptorsKey)
         }
@@ -551,8 +551,8 @@ struct PinnedHostsTests {
 
     private static let descriptorsKey = "quietcast.servers.descriptors"
 
-    private func defaults(holding descriptors: [ServerDescriptor]) -> UserDefaults {
-        let store = UserDefaults(suiteName: "quietcast.tests.\(UUID().uuidString)")!
+    private func defaults(holding descriptors: [ServerDescriptor]) -> any KeyValueStore {
+        let store = TestDefaults.named("quietcast.tests.\(UUID().uuidString)")
         if let data = try? JSONEncoder().encode(descriptors) {
             store.set(data, forKey: Self.descriptorsKey)
         }
@@ -680,7 +680,7 @@ struct RemovalDuringConnectTests {
     @Test("The removed server stays removed, and the other server's row is left alone")
     func removalWhileConnecting() async throws {
         let credentials = InMemoryCredentialStore()
-        let defaults = UserDefaults(suiteName: "quietcast.tests.\(UUID().uuidString)")!
+        let defaults = TestDefaults.named("quietcast.tests.\(UUID().uuidString)")
         let music = ServerDescriptor(kind: .navidrome, displayName: "Music", baseURL: URL(string: "https://music.example.test")!, username: "jacob")
         let books = ServerDescriptor(kind: .audiobookshelf, displayName: "Books", baseURL: URL(string: "https://books.example.test")!, username: "jacob")
         let seeding = ServerStore(credentials: credentials, defaults: defaults)
@@ -707,7 +707,7 @@ struct RemovalDuringConnectTests {
     @Test("Removing the only server while it connects does not crash")
     func removingTheOnlyServer() async throws {
         let credentials = InMemoryCredentialStore()
-        let defaults = UserDefaults(suiteName: "quietcast.tests.\(UUID().uuidString)")!
+        let defaults = TestDefaults.named("quietcast.tests.\(UUID().uuidString)")
         let music = ServerDescriptor(kind: .navidrome, displayName: "Music", baseURL: URL(string: "https://music.example.test")!, username: "jacob")
         try await ServerStore(credentials: credentials, defaults: defaults)
             .commit(.init(descriptor: music, libraries: [], server: StubServer(descriptor: music)))
@@ -738,7 +738,7 @@ struct CancelledSignInTests {
     @Test("A sign-in cancelled while the server is slow to answer adds nothing")
     func cancelledSignInAddsNothing() async {
         let credentials = InMemoryCredentialStore()
-        let defaults = UserDefaults(suiteName: "quietcast.tests.\(UUID().uuidString)")!
+        let defaults = TestDefaults.named("quietcast.tests.\(UUID().uuidString)")
         let store = ServerStore(credentials: credentials, defaults: defaults)
         let latch = Latch()
         store.serverFactory = { descriptor, _, _ in HeldServer(descriptor: descriptor, latch: latch) }
@@ -763,7 +763,7 @@ struct CancelledSignInTests {
 
     @Test("A sign-in nobody cancelled is kept")
     func uncancelledSignInIsKept() async throws {
-        let store = ServerStore(credentials: InMemoryCredentialStore(), defaults: UserDefaults(suiteName: "quietcast.tests.\(UUID().uuidString)")!)
+        let store = ServerStore(credentials: InMemoryCredentialStore(), defaults: TestDefaults.named("quietcast.tests.\(UUID().uuidString)"))
         let latch = Latch()
         latch.open()
         store.serverFactory = { descriptor, _, _ in HeldServer(descriptor: descriptor, latch: latch) }
@@ -774,5 +774,63 @@ struct CancelledSignInTests {
             credential: .password("demo")
         )
         #expect(store.connections.count == 1)
+    }
+}
+
+/// A server that could not be reached at launch (state-of-the-app §3.91).
+/// `connectAll()` runs once, and nothing tried again: "connection error"
+/// stayed until the listener tapped Retry or relaunched.
+@Suite("A server that could not be reached is tried again")
+@MainActor
+struct UnreachableServerRetryTests {
+    private func seeded() async throws -> (ServerStore, ServerDescriptor) {
+        let credentials = InMemoryCredentialStore()
+        let defaults = TestDefaults.named("quietcast.tests.\(UUID().uuidString)")
+        let music = ServerDescriptor(kind: .navidrome, displayName: "Music", baseURL: URL(string: "https://music.example.test")!, username: "jacob")
+        try await ServerStore(credentials: credentials, defaults: defaults)
+            .commit(.init(descriptor: music, libraries: [], server: StubServer(descriptor: music)))
+        let store = ServerStore(credentials: credentials, defaults: defaults)
+        store.retryDelay = (.milliseconds(20), .milliseconds(40))
+        return (store, music)
+    }
+
+    private func waitFor(_ condition: @MainActor () -> Bool) async -> Bool {
+        for _ in 0..<300 {
+            if condition() { return true }
+            try? await Task.sleep(for: .milliseconds(10))
+        }
+        return condition()
+    }
+
+    @Test("It connects by itself once the network is back")
+    func comesBackByItself() async throws {
+        let (store, music) = try await seeded()
+        var reachable = false
+        store.serverFactory = { descriptor, _, _ in
+            StubServer(descriptor: descriptor, authenticateError: reachable ? nil : .network(detail: "offline"))
+        }
+
+        await store.connectAll()
+        #expect(store.connections.first?.status == .failed(.network(detail: "offline")))
+
+        reachable = true
+        #expect(await waitFor { store.connections.first?.status.isConnected == true },
+                "nothing tried the server again")
+        #expect(store.server(id: music.id) != nil)
+    }
+
+    @Test("A refused sign-in is not retried: only the listener can fix it")
+    func refusalIsNotRetried() async throws {
+        let (store, _) = try await seeded()
+        var attempts = 0
+        store.serverFactory = { descriptor, _, _ in
+            attempts += 1
+            return StubServer(descriptor: descriptor, authenticateError: .credentialsRejected)
+        }
+
+        await store.connectAll()
+        try await Task.sleep(for: .milliseconds(200))
+        #expect(attempts == 1)
+        #expect(store.connections.first?.status == .failed(.credentialsRejected))
     }
 }

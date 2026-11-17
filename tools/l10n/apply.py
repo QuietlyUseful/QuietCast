@@ -26,6 +26,7 @@ CATALOGS = [
     ROOT / "QuietCast" / "Localizable.xcstrings",
     ROOT / "QuietCastCore" / "Localizable.xcstrings",
     ROOT / "QuietCastWatch" / "Localizable.xcstrings",
+    ROOT / "QuietCastWidgets" / "Localizable.xcstrings",
 ]
 DATA = pathlib.Path(__file__).resolve().parent
 

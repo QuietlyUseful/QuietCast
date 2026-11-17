@@ -26,20 +26,22 @@ struct HomeView: View {
     /// that server's own page rather than on the list.
     @State private var signingIntoKind: ServerKind?
     @State private var addingToPlaylist: MediaEntry?
+    /// This tab's pages, held so a long press's Go to actions can push.
+    @State private var path = NavigationPath()
     var openSettings: () -> Void
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             VStack(spacing: 0) {
             // A server that stops answering removes its shelves and says nothing.
             // This is the screen the app opens on, so it is the screen where a
             // server going away is actually noticed — and until now the only
             // place that said so was the Library tab.
-            ForEach(servers.failedConnections) { connection in
+            ForEach(servers.failureNotices) { notice in
                 ServerFailureBanner(
-                    connection: connection,
-                    onSignIn: { signingIntoKind = connection.descriptor.kind },
-                    onRetry: { Task { await servers.reconnect(id: connection.id) } }
+                    notice: notice,
+                    onSignIn: { signingIntoKind = notice.kind },
+                    onRetry: { Task { await servers.reconnect(id: notice.id) } }
                 )
             }
 
@@ -52,7 +54,7 @@ struct HomeView: View {
                     }
                 } else if store.isLoading {
                     loadingShelves
-                } else if resumables.isEmpty, store.continueListening.isEmpty, store.recentlyAdded.isEmpty {
+                } else if resumables.isEmpty, store.continueListening.isEmpty, store.recentlyAdded.isEmpty, store.played.isEmpty {
                     ContentUnavailableView {
                         Label("Nothing here yet", systemImage: "music.note.list")
                     } description: {
@@ -152,6 +154,8 @@ struct HomeView: View {
                 Task { await store.load(progress: progress.knownProgress, force: true) }
             }
         }
+        // On the stack, so every page pushed on it has it too.
+        .environment(\.quietOpenPage) { path.append($0) }
     }
 
     /// Shaped like `shelves`, so the real thing lands without the page moving.
@@ -220,7 +224,22 @@ struct HomeView: View {
                         // being dropped into hour one is the same mistake the
                         // Library used to make.
                         booksPlay: false,
-                        seeAll: Self.filter(for: section.kind)
+                        seeAll: LibraryFilter.seeAll(from: section.kind)
+                    )
+                }
+
+                // Music's Recently played and Most played (`HomeStore.played`):
+                // Spotify's two shelves this Home lacked. Each opens the
+                // Library on its sort.
+                ForEach(store.played) { section in
+                    shelf(
+                        title: section.sort.title,
+                        systemImage: section.sort.symbolName,
+                        entries: section.entries,
+                        showsProgress: false,
+                        booksPlay: false,
+                        seeAll: section.seeAll,
+                        seeAllSort: section.sort
                     )
                 }
             }
@@ -245,7 +264,8 @@ struct HomeView: View {
         resumables: [PlaybackSnapshot] = [],
         showsProgress: Bool,
         booksPlay: Bool,
-        seeAll: LibraryFilter?
+        seeAll: LibraryFilter?,
+        seeAllSort: LibrarySort? = nil
     ) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .firstTextBaseline) {
@@ -263,7 +283,7 @@ struct HomeView: View {
                 if let seeAll {
                     Button {
                         QuietHaptics.selection.play()
-                        router.routeToLibrary(filter: seeAll)
+                        router.routeToLibrary(filter: seeAll, sort: seeAllSort)
                     } label: {
                         HStack(spacing: 3) {
                             Text("See all")
@@ -557,31 +577,8 @@ struct HomeView: View {
     }
 
     private func play(_ entry: MediaEntry, within shelf: [MediaEntry]) {
-        guard entry.isPlayable else { return }
-
-        player.resolveItem = { [store] entry in
-            try await store.playbackItem(for: entry)
-        }
-        let playable = shelf.filter(\.isPlayable)
-        guard let index = playable.firstIndex(of: entry) else {
-            Task { await player.play(entry: entry) }
-            return
-        }
-        Task { await player.play(entries: playable, startingAt: index) }
-    }
-
-    /// The Library filter that asks the server the same question this shelf did.
-    ///
-    /// Podcasts map to Latest rather than Shows, because the shelf lists
-    /// episodes — `HomeStore` expands the newest shows into their newest
-    /// episodes, since a shelf of shows is a shelf of things that cannot be
-    /// played. "See all" has to lead to more of what was on screen.
-    private static func filter(for kind: MediaKind) -> LibraryFilter {
-        switch kind {
-        case .music: .albums
-        case .audiobook: .books
-        case .podcast: .latestEpisodes
-        }
+        // Core's rule (`AppServices.play(_:within:)`), Android's too.
+        Task { await AppServices.shared.play(entry, within: shelf) }
     }
 
     /// A sentence of its own per kind, rather than "Downloaded" glued to a
@@ -604,32 +601,17 @@ struct HomeView: View {
         }
     }
 
-    /// Matches the design's time-of-day greeting.
+    /// Matches the design's time-of-day greeting. Which one is Core's rule.
     static func greetingText(now: Date = .now, calendar: Calendar = .current) -> String {
-        switch calendar.component(.hour, from: now) {
-        case 0..<12: String(localized: "Good morning")
-        case 12..<18: String(localized: "Good afternoon")
-        default: String(localized: "Good evening")
+        switch HomeGreeting(now: now, calendar: calendar) {
+        case .morning: String(localized: "Good morning")
+        case .afternoon: String(localized: "Good afternoon")
+        case .evening: String(localized: "Good evening")
         }
     }
 
-    /// How long until the greeting would change — noon, 18:00, or midnight.
-    ///
-    /// Floored at a minute so a clock change cannot spin this into a tight loop,
-    /// and it deliberately answers in seconds rather than handing back a `Date`,
-    /// because the only caller is a sleep.
     static func secondsUntilNextGreeting(now: Date = .now, calendar: Calendar = .current) -> Double {
-        let hour = calendar.component(.hour, from: now)
-        let nextHour = switch hour {
-        case 0..<12: 12
-        case 12..<18: 18
-        default: 24
-        }
-        let startOfDay = calendar.startOfDay(for: now)
-        guard let boundary = calendar.date(byAdding: .hour, value: nextHour, to: startOfDay) else {
-            return 3600
-        }
-        return max(60, boundary.timeIntervalSince(now))
+        HomeGreeting.secondsUntilNext(now: now, calendar: calendar)
     }
 }
 

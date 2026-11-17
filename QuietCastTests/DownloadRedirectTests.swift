@@ -19,7 +19,7 @@ struct DownloadRedirectTests {
         let task = URLSession.shared.dataTask(with: URL(string: original)!)
         let response = HTTPURLResponse(url: URL(string: original)!, statusCode: 302, httpVersion: "HTTP/1.1", headerFields: nil)!
         return await withCheckedContinuation { continuation in
-            manager.urlSession(
+            manager.backgroundEngine.urlSession(
                 URLSession.shared,
                 task: task,
                 willPerformHTTPRedirection: response,

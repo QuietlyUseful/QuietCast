@@ -145,6 +145,8 @@ struct TransportWarningTests {
 
     // MARK: - Pre-submission hardening R3
 
+    // iOS only: App Transport Security's rule, read from the iOS app's Info.plist (`PlaintextPolicy.app`); Android's plain-HTTP policy is phase 3's (D4).
+    #if canImport(Darwin)
     @Test("An address iOS will not reach in plain text is said to be refused, before anything else")
     func refusedAddressesAreSaidToBe() {
         for host in ["nas.lan", "music.home.arpa", "server.internal", "100.64.0.1", "nas.tail1234.ts.net", "music.example.com"] {
@@ -156,6 +158,7 @@ struct TransportWarningTests {
             #expect(transportWarning(for: url("http://\(host):4533"), policy: .app) == .plaintextOnLocalNetwork(host: host), "\(host)")
         }
     }
+    #endif
 
     @Test("NSAllowsArbitraryLoads beside NSAllowsLocalNetworking is ignored, as Apple documents")
     func arbitraryLoadsIgnoredBesideLocalNetworking() {

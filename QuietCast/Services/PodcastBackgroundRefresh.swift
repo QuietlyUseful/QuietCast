@@ -25,10 +25,9 @@ enum PodcastBackgroundRefresh {
     /// below, at launch, every time.
     static let taskIdentifier = "uk.co.quietlyuseful.quietcast.podcastRefresh"
 
-    /// The soonest iOS is asked to consider running it again. A floor, not a
-    /// schedule: the system will usually take longer, and asking for minutes
-    /// would not make it happen sooner.
-    static let earliestInterval: TimeInterval = 2 * 60 * 60
+    /// The soonest iOS is asked to consider running it again: Core's, which
+    /// Android's job asks for too.
+    static var earliestInterval: TimeInterval { PodcastRefresh.earliestInterval }
 
     private static let log = Logger(
         subsystem: "uk.co.quietlyuseful.quietcast",
@@ -152,7 +151,7 @@ enum PodcastBackgroundRefresh {
     /// Whether anything the refresh does is switched on. Neither is by
     /// default, and a wake with nothing to do signed in to every server.
     static func isWanted(by services: AppServices) -> Bool {
-        services.pro.downloadsNewEpisodes() || services.listening.announcesNewEpisodes
+        PodcastRefresh.isWanted(by: services)
     }
 
     /// Schedules the next wake only when it has work, and withdraws one
@@ -165,60 +164,23 @@ enum PodcastBackgroundRefresh {
         schedule()
     }
 
-    /// Checked when the app becomes active, not only on the OS's own schedule.
-    ///
-    /// A `BGAppRefreshTask` needs no view open at all, which is why the
-    /// feature is built around it for the case that matters most — new
-    /// episodes waiting the one morning nobody opened the app. But iOS
-    /// *learns* when to grant one from launch and foreground history, and it
-    /// is stingy: a fresh install, or a listener who opens the app several
-    /// times a day, can go the better part of a day without one firing even
-    /// once. "Automatically download new episodes" then reads as switched on
-    /// and doing nothing, because the only thing driving it almost never ran.
-    ///
-    /// This is the far more common case — the app already open, already
-    /// paying for a round trip to draw Home — so there is no reason to leave
-    /// it to a background grant that may not come. `minimumInterval` is what
-    /// stops that round trip repeating on every trivial foreground: switching
-    /// to Messages and back must not mean asking the server again a second
-    /// later.
+    /// Checked when the app becomes active, not only on the OS's own schedule:
+    /// iOS grants a background refresh sparingly, and the app already open is
+    /// the far more common moment. When it is due is Core's
+    /// (`PodcastRefresh.isDue`), as is everything the sweep decides.
     static func runIfDue(
         services: AppServices,
-        minimumInterval: TimeInterval = 30 * 60,
+        minimumInterval: TimeInterval = PodcastRefresh.foregroundInterval,
         now: Date = Date()
     ) {
-        let lastSweep = PodcastAutoDownloader(downloads: services.downloads).lastSweep
-        if let lastSweep, now.timeIntervalSince(lastSweep) < minimumInterval { return }
+        guard PodcastRefresh.isDue(for: services, minimumInterval: minimumInterval, now: now) else { return }
         Task { await run(services: services) }
     }
 
-    /// One sweep: find what is new, download it if asked to, announce it if
-    /// asked to. Shared by the background task and `runIfDue` so the two
-    /// cannot drift.
+    /// One sweep, announced through the notification centre. The sweep itself
+    /// is Core's (`PodcastRefresh.run`), shared with Android.
     @discardableResult
     static func run(services: AppServices) async -> Int {
-        // Not `bootstrap()` alone: that connects the servers and hands them to
-        // nothing, so an auto-download from a background wake was dropped by
-        // `DownloadManager.download` for want of a server. See
-        // `AppServices.prepareForBackgroundWork`.
-        let wantsDownloads = services.pro.downloadsNewEpisodes()
-        let wantsAnnouncements = services.listening.announcesNewEpisodes
-        // Neither job is wanted, so do not spend the listener's battery or their
-        // server's bandwidth discovering something nobody asked to know. Asked
-        // **before** signing in: this came after it, so every wake, for every
-        // listener, signed in to every server for nothing (AR6).
-        guard wantsDownloads || wantsAnnouncements else { return 0 }
-
-        await services.prepareForBackgroundWork()
-
-        let episodes = await PodcastAutoDownloader(downloads: services.downloads).sweep(
-            server: services.servers.server(providing: .podcast),
-            progress: services.progress.knownProgress,
-            autoDownload: wantsDownloads
-        )
-
-        guard wantsAnnouncements else { return episodes.count }
-        await EpisodeNotifier().announce(episodes)
-        return episodes.count
+        await PodcastRefresh.run(services: services, poster: EpisodeNotifier())
     }
 }

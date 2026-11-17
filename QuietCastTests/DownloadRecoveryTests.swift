@@ -124,8 +124,8 @@ private actor ShowBrowsingServer: MediaServer {
 
 /// A `UserDefaults` of its own per test, so one test's one-shot flag cannot
 /// decide another's — or the developer's real device's.
-private func scratchDefaults() -> UserDefaults {
-    UserDefaults(suiteName: "quietcast-tests-\(UUID().uuidString)")!
+private func scratchDefaults() -> any KeyValueStore {
+    TestDefaults.named("quietcast-tests-\(UUID().uuidString)")
 }
 
 private func makeManifest(_ id: MediaID, parts: Int = 1) -> DownloadManifest {

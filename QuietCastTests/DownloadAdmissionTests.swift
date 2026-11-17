@@ -225,7 +225,7 @@ struct DownloadAdmissionTests {
         let purchases = FakePurchases()
         let pro = ProStore(
             purchases: purchases,
-            defaults: UserDefaults(suiteName: "quietcast.tests.pro.\(UUID().uuidString)")!
+            defaults: TestDefaults.named("quietcast.tests.pro.\(UUID().uuidString)")
         )
         let manager = DownloadManager(
             store: DownloadStore(rootDirectory: root),
@@ -235,12 +235,12 @@ struct DownloadAdmissionTests {
         let services = AppServices(
             servers: ServerStore(
                 credentials: InMemoryCredentialStore(),
-                defaults: UserDefaults(suiteName: UUID().uuidString)!
+                defaults: TestDefaults.named(UUID().uuidString)
             ),
             player: PlaybackController(),
             progress: ProgressCoordinator(store: ProgressStore(directory: root)),
             downloads: manager,
-            listening: ListeningSettings(defaults: UserDefaults(suiteName: UUID().uuidString)!),
+            listening: ListeningSettings(defaults: TestDefaults.named(UUID().uuidString)),
             lastPlayed: PlaybackSnapshotStore(directory: root),
             pro: pro
         )

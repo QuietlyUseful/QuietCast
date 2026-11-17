@@ -155,15 +155,17 @@ struct CredentialHygieneTests {
     // MARK: - What the networking keeps
 
     @Test("The server sessions keep no cache, no cookie jar of the system's, and no TLS below 1.2")
-    func sessionConfiguration() {
+    func sessionConfiguration() throws {
         let client = ServerHTTPClient(descriptor: ServerDescriptor(
             kind: .audiobookshelf, displayName: "Books",
             baseURL: URL(string: "https://books.example.test")!, username: "jacob"
         ))
-        for configuration in [client.configuration, PinnedURLSession.shared.configuration] {
+        for configuration in [try #require(client.configuration), try #require(PinnedURLSession.shared as? URLSessionTransport).configuration] {
             #expect(configuration.urlCache == nil, "a URL cache writes signed URLs and Authorization headers to Cache.db")
             #expect(configuration.httpCookieStorage !== HTTPCookieStorage.shared, "the shared jar persists Audiobookshelf's refresh_token")
+            #if canImport(Darwin)
             #expect(configuration.tlsMinimumSupportedProtocolVersion == .TLSv12)
+            #endif
         }
     }
 
@@ -171,7 +173,7 @@ struct CredentialHygieneTests {
     func legacyHTTPState() throws {
         let caches = Self.temporaryDirectory()
         defer { try? FileManager.default.removeItem(at: caches) }
-        let defaults = UserDefaults(suiteName: "qc.credentials.\(UUID().uuidString)")!
+        let defaults = TestDefaults.named("qc.credentials.\(UUID().uuidString)")
         for name in ["Cache.db", "Cache.db-wal", "Cache.db-shm"] {
             try Data("u=jacob".utf8).write(to: caches.appending(path: name))
         }
@@ -215,7 +217,7 @@ struct CredentialHygieneTests {
         // phone (2026-10-04).
         let caches = Self.temporaryDirectory()
         defer { try? FileManager.default.removeItem(at: caches) }
-        let defaults = UserDefaults(suiteName: "qc.credentials.\(UUID().uuidString)")!
+        let defaults = TestDefaults.named("qc.credentials.\(UUID().uuidString)")
         let database = caches.appending(path: "Cache.db")
         try Data("u=jacob".utf8).write(to: database)
 
@@ -372,7 +374,7 @@ struct CredentialHygieneTests {
 
     @Test("A redirect that leaves the server takes none of its credentials along")
     func crossOriginRedirectIsStripped() async throws {
-        let evaluator = ServerTrustEvaluator(allowsCrossHostRedirects: true) { _ in nil }
+        let covers = URLSessionTransport(PinnedURLSession.policy)
         var original = URLRequest(url: URL(string: "https://books.example.test/api/items/1/cover")!)
         original.setValue("Bearer eyJSECRETTOKEN", forHTTPHeaderField: "Authorization")
         let task = URLSession(configuration: .ephemeral).dataTask(with: original)
@@ -383,7 +385,7 @@ struct CredentialHygieneTests {
         let response = HTTPURLResponse(url: original.url!, statusCode: 302, httpVersion: "HTTP/1.1", headerFields: nil)!
 
         let followed: URLRequest? = await withCheckedContinuation { continuation in
-            evaluator.urlSession(URLSession.shared, task: task, willPerformHTTPRedirection: response, newRequest: next) {
+            covers.delegate.urlSession(URLSession.shared, task: task, willPerformHTTPRedirection: response, newRequest: next) {
                 continuation.resume(returning: $0)
             }
         }
@@ -425,7 +427,7 @@ struct CredentialHygieneTests {
     @Test("A password saved inside an address by an earlier build is taken out of the preferences")
     @MainActor
     func savedAddressWithCredentials() throws {
-        let defaults = UserDefaults(suiteName: "qc.credentials.\(UUID().uuidString)")!
+        let defaults = TestDefaults.named("qc.credentials.\(UUID().uuidString)")
         let saved = ServerDescriptor(
             kind: .navidrome, displayName: "music.example.test",
             baseURL: URL(string: "https://jacob:hunter2@music.example.test")!, username: "jacob"
@@ -459,7 +461,7 @@ struct CredentialHygieneTests {
     @MainActor
     func renewalAfterCommitIsSaved() async throws {
         let credentials = InMemoryCredentialStore()
-        let defaults = UserDefaults(suiteName: "qc.credentials.\(UUID().uuidString)")!
+        let defaults = TestDefaults.named("qc.credentials.\(UUID().uuidString)")
         let store = ServerStore(credentials: credentials, defaults: defaults)
         let captured = CapturedRenewal()
         store.serverFactory = { descriptor, credential, updated in
@@ -513,13 +515,14 @@ struct CredentialHygieneTests {
         #expect(hosts.fingerprint(for: PinScope(host: "music.example.test", port: 443)) == "AB:CD")
         #expect(hosts.fingerprint(for: URL(string: "https://MUSIC.example.test/rest/getCoverArt.view")!) == "AB:CD")
 
-        let evaluator = ServerTrustEvaluator(
-            pinnedFingerprint: "AB:CD",
-            expectedScope: PinScope(url: URL(string: "https://Music.Example.TEST")!)
-        )
-        #expect(evaluator.pin(for: PinScope(host: "music.example.test", port: 443)) == "AB:CD")
-        #expect(evaluator.pin(for: PinScope(host: "other.example.test", port: 443)) == nil)
-        #expect(evaluator.pin(for: PinScope(host: "music.example.test", port: 8443)) == nil)
+        let policy = HTTPTransportPolicy.server(ServerDescriptor(
+            kind: .navidrome, displayName: "Music",
+            baseURL: URL(string: "https://Music.Example.TEST")!, username: "jacob",
+            pinnedCertificateSHA256: "AB:CD"
+        ))
+        #expect(policy.pin(PinScope(host: "music.example.test", port: 443)) == "AB:CD")
+        #expect(policy.pin(PinScope(host: "other.example.test", port: 443)) == nil)
+        #expect(policy.pin(PinScope(host: "music.example.test", port: 8443)) == nil)
     }
 }
 

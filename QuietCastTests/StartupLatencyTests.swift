@@ -80,7 +80,7 @@ struct StartupLatencyTests {
         // which is what leaves both connections `.idle` for `connectAll` to pick
         // up.
         let credentials = InMemoryCredentialStore()
-        let defaults = UserDefaults(suiteName: "quietcast.tests.\(UUID().uuidString)")!
+        let defaults = TestDefaults.named("quietcast.tests.\(UUID().uuidString)")
         let seeding = ServerStore(credentials: credentials, defaults: defaults)
         // Seeded with instant stand-ins: `commit` only persists the descriptor
         // and its credential, and paying the delay here would just make the test

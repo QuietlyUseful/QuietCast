@@ -203,3 +203,40 @@ struct ProgressPushPayloadTests {
         #expect(!AudiobookshelfServer.isPermanentPushFailure(.notAuthenticated))
     }
 }
+
+/// The question a screen asks: is what is playing finished? Answered by the
+/// server's rule, never a copy of it.
+@Suite("Finished, as a screen asks it")
+@MainActor
+struct FinishedQuestionTests {
+
+    private func coordinator(rule: FinishRule?) async -> (ProgressCoordinator, URL) {
+        let directory = URL.temporaryDirectory.appending(path: "quietcast-finished-\(UUID().uuidString)")
+        try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let store = ProgressStore(directory: directory)
+        if let rule { await store.setFinishRules([.audiobook: rule]) }
+        let coordinator = ProgressCoordinator(store: store)
+        await coordinator.loadLocalPositions()
+        return (coordinator, directory)
+    }
+
+    private let book = MediaID(serverID: UUID(), kind: .audiobook, remoteID: "book")
+
+    /// The spoken player's Mark played button said "Mark played" seven
+    /// seconds from the end of a book the store already counted as finished.
+    @Test("Seven seconds from the end is finished by Audiobookshelf's default")
+    func defaultRuleCoversTheGap() async {
+        let (progress, directory) = await coordinator(rule: nil)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        #expect(progress.isFinished(book, position: 3_593, duration: 3_600))
+        #expect(!progress.isFinished(book, position: 3_589, duration: 3_600))
+    }
+
+    @Test("A library's own threshold is the one the screen uses")
+    func configuredRuleIsUsed() async {
+        let (progress, directory) = await coordinator(rule: FinishRule(timeRemaining: 60))
+        defer { try? FileManager.default.removeItem(at: directory) }
+        #expect(progress.isFinished(book, position: 3_545, duration: 3_600))
+        #expect(!progress.isFinished(book, position: 3_530, duration: 3_600))
+    }
+}

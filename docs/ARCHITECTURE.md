@@ -5,7 +5,7 @@
 **Everything that makes a decision lives in `QuietCastCore`. The app target
 holds views.** A view asks Core what to show and tells Core what was tapped. So
 almost all of the app's behaviour can be tested without a simulator screen or a
-view, and it is: about 1,200 tests, most of them against Core.
+view, and it is: about 1,500 tests, most of them against Core.
 
 ## Layout
 
@@ -94,7 +94,7 @@ committed, so building needs only Xcode.
 
 ## Languages
 
-English (with a separate US English), Arabic, Dutch, French, German, Italian,
+English (with a separate US English), Dutch, French, German, Italian,
 Portuguese (Brazil), Spanish and Turkish: the app, Core, the Watch app, Siri's
 phrases and the permission prompt. String Catalogs throughout; `tools/l10n/`
 keeps them in step and refuses a translation that would crash at runtime (a

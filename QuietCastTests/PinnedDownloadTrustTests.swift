@@ -43,8 +43,9 @@ struct PinnedDownloadTrustTests {
     /// the download manager's delegate method.
     @MainActor
     private func answer(from manager: DownloadManager, for url: URL) async throws -> (status: Int?, error: Int?) {
+        let engine = manager.backgroundEngine
         let forwarder = ChallengeForwarder { session, challenge, completion in
-            manager.urlSession(session, didReceive: challenge, completionHandler: completion)
+            engine.urlSession(session, didReceive: challenge, completionHandler: completion)
         }
         let session = URLSession(configuration: .ephemeral, delegate: forwarder, delegateQueue: nil)
         defer { session.invalidateAndCancel() }

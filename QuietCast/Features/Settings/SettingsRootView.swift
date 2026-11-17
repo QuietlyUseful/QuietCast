@@ -226,61 +226,28 @@ struct SettingsRootView: View {
         }
     }
 
-    private var proSubtitle: String {
-        pro.isPro
-            ? String(localized: "Unlocked. Thank you.")
-            : String(localized: "Unlimited downloads and your library in CarPlay")
-    }
+    // What each row says is Core's (`SettingsSummary`), which Android's
+    // Settings says too.
+    private var proSubtitle: String { SettingsSummary.pro(isPro: pro.isPro) }
 
-    private var downloadsSubtitle: String {
-        allowsCellular
-            ? String(localized: "Wi-Fi and mobile data")
-            : String(localized: "Wi-Fi only")
-    }
+    private var downloadsSubtitle: String { SettingsSummary.downloads(allowsCellular: allowsCellular) }
 
     private var refreshSubtitle: String {
         switch refresh {
-        case .idle: String(localized: "Fetch everything again from your servers")
-        case .refreshing: String(localized: "Refreshing…")
-        case .done: String(localized: "Up to date with your servers")
+        case .idle: SettingsSummary.Refresh.idle.subtitle
+        case .refreshing: SettingsSummary.Refresh.refreshing.subtitle
+        case .done: SettingsSummary.Refresh.done.subtitle
         }
     }
 
-    private var serversSubtitle: String {
-        let connected = servers.connections.filter(\.status.isConnected)
-        if connected.isEmpty {
-            return servers.hasAnyServer
-                ? String(localized: "Not reachable")
-                : String(localized: "Connect Navidrome or Audiobookshelf")
-        }
-        return connected.map(\.descriptor.kind.displayName).joined(separator: " · ")
-    }
+    private var serversSubtitle: String { SettingsSummary.servers(servers) }
 
-    /// What is on disk, in words rather than in a formatter's idea of them.
-    ///
-    /// `ByteCountFormatter` renders nought bytes as **"Zero KB"**, so a fresh
-    /// install read "0 downloads · Zero KB" — two ways of saying nothing, one of
-    /// them in a register no other line in the app uses. There is a sentence for
-    /// this state, and it is shorter.
-    /// Says what is actually switched on, so the row is not a mystery door.
     private var podcastsSubtitle: String {
-        let announces = listening.announcesNewEpisodes
-        let downloadsNew = pro.downloadsNewEpisodes()
-        switch (announces, downloadsNew) {
-        case (true, true): return String(localized: "Notify and download new episodes")
-        case (true, false): return String(localized: "Notify about new episodes")
-        case (false, true): return String(localized: "Download new episodes")
-        case (false, false): return String(localized: "New episodes")
-        }
+        SettingsSummary.podcasts(announces: listening.announcesNewEpisodes, downloadsNew: pro.downloadsNewEpisodes())
     }
 
     private var storageSubtitle: String {
-        let count = downloads.manifests.count
-        guard count > 0 else { return String(localized: "Nothing downloaded") }
-        let size = ByteCountFormatter.string(fromByteCount: downloads.bytesOnDisk, countStyle: .file)
-        // A plural key, not a ternary: "download"/"downloads" is an English
-        // rule, and Arabic has six forms of it.
-        return "\(String(localized: "\(count) downloads")) · \(size)"
+        SettingsSummary.storage(count: downloads.manifests.count, bytes: downloads.bytesOnDisk)
     }
 
     @ViewBuilder

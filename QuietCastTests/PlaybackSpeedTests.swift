@@ -127,3 +127,85 @@ struct PlaybackSpeedTests {
         #expect(PlaybackSpeed.presets == PlaybackSpeed.presets.sorted())
     }
 }
+
+/// What "End of …" means for what is loaded, and the fade (1.1 B1, F1).
+@Suite("Sleep timer: where it stops, and the fade")
+struct SleepTimerStopTests {
+    private let server = UUID()
+
+    private func item(_ kind: MediaKind, chapters: [Chapter] = []) -> PlaybackItem {
+        PlaybackItem(
+            id: MediaID(serverID: server, kind: kind, remoteID: "x"),
+            title: "Title",
+            duration: 600,
+            timeline: .single(duration: 600, source: .remote(URL(string: "https://example.test/a")!)),
+            chapters: chapters
+        )
+    }
+
+    private let marks = [Chapter(id: 0, title: "One", start: 0, end: 300), Chapter(id: 1, title: "Two", start: 300, end: 600)]
+
+    /// The player stops at a chapter's end whenever there are chapters; the
+    /// label said "End of episode" for a podcast that had them.
+    @Test("A podcast with chapters stops at the chapter, and says so")
+    func chapteredPodcast() {
+        #expect(SleepTimer.stop(for: item(.podcast, chapters: marks)) == .chapter)
+    }
+
+    /// And said "End of chapter" for a book with none, which plays to its end.
+    @Test("A book with no chapters stops at the end of the book, and says so")
+    func unchapteredBook() {
+        #expect(SleepTimer.stop(for: item(.audiobook)) == .book)
+        #expect(SleepTimer.stop(for: item(.audiobook, chapters: marks)) == .chapter)
+    }
+
+    @Test("A track stops at its end; a podcast with no chapters at the episode's")
+    func trackAndEpisode() {
+        #expect(SleepTimer.stop(for: item(.music)) == .track)
+        #expect(SleepTimer.stop(for: item(.podcast)) == .episode)
+    }
+
+    @Test("Four different names, and a countdown is the same whatever plays")
+    func labels() {
+        let names = [item(.music), item(.podcast), item(.audiobook), item(.audiobook, chapters: marks)]
+            .map { SleepTimer.endOfEpisode.label(for: $0) }
+        #expect(Set(names).count == 4)
+        #expect(SleepTimer.minutes(15).label(for: item(.music)) == SleepTimer.minutes(15).label)
+    }
+
+    /// The option's name is how a listener tells where it stops, so two
+    /// stops with one name is B1 again in that language. Turkish said
+    /// "Bölüm sonu" for both chapter and episode: one word for both.
+    @Test("The four End of names differ in every language", arguments: ["ar", "de", "en", "es", "fr", "it", "nl", "pt-BR", "tr"])
+    func namesDifferInEveryLanguage(_ language: String) {
+        let locale = Locale(identifier: language)
+        let names = [
+            CoreStrings.text("End of chapter", locale: locale),
+            CoreStrings.text("End of track", locale: locale),
+            CoreStrings.text("End of episode", locale: locale),
+            CoreStrings.text("End of book", locale: locale)
+        ]
+        #expect(Set(names).count == 4, "\(language): \(names)")
+    }
+
+    @Test("A book or podcast the timer paused goes back by the fade; music and a paused item do not")
+    func resumePoint() {
+        #expect(SleepFade.resumePoint(stoppedAt: 600, wasPlaying: true, kind: .audiobook) == 600 - SleepFade.duration)
+        #expect(SleepFade.resumePoint(stoppedAt: 600, wasPlaying: true, kind: .podcast) == 600 - SleepFade.duration)
+        #expect(SleepFade.resumePoint(stoppedAt: 10, wasPlaying: true, kind: .audiobook) == 0, "not before the start")
+        #expect(SleepFade.resumePoint(stoppedAt: 600, wasPlaying: true, kind: .music) == nil)
+        #expect(SleepFade.resumePoint(stoppedAt: 600, wasPlaying: false, kind: .audiobook) == nil)
+    }
+
+    @Test("The fade is full outside its window, silent at the stop, and only ever falls")
+    func fadeCurve() {
+        #expect(SleepFade.volume(remaining: 120) == 1)
+        #expect(SleepFade.volume(remaining: SleepFade.duration) == 1)
+        #expect(SleepFade.volume(remaining: 0) == 0)
+        #expect(SleepFade.volume(remaining: -3) == 0)
+        #expect(SleepFade.volume(remaining: .infinity) == 1)
+        let steps = stride(from: SleepFade.duration, through: 0, by: -0.5).map { SleepFade.volume(remaining: $0) }
+        #expect(zip(steps, steps.dropFirst()).allSatisfy { $0 >= $1 })
+        #expect(SleepFade.volume(remaining: SleepFade.duration / 2) < 0.5, "half way through the fade should be well below half")
+    }
+}

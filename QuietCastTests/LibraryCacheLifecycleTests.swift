@@ -83,7 +83,7 @@ struct LibraryCacheLifecycleTests {
         // what `qc devices` reads as somebody having signed in.
         let store = await ServerStore(
             credentials: InMemoryCredentialStore(),
-            defaults: UserDefaults(suiteName: "quietcast.tests.\(UUID().uuidString)")!
+            defaults: TestDefaults.named("quietcast.tests.\(UUID().uuidString)")
         )
         await store.remove(id: server)
 

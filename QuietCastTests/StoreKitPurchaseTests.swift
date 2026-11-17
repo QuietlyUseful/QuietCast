@@ -44,11 +44,11 @@ final class StoreKitPurchaseTests {
         session.clearTransactions()
     }
 
-    private func freshDefaults() -> UserDefaults {
-        UserDefaults(suiteName: "quietcast.tests.storekit.\(UUID().uuidString)")!
+    private func freshDefaults() -> any KeyValueStore {
+        TestDefaults.named("quietcast.tests.storekit.\(UUID().uuidString)")
     }
 
-    private func makeStore(_ defaults: UserDefaults? = nil) -> ProStore {
+    private func makeStore(_ defaults: any KeyValueStore? = nil) -> ProStore {
         ProStore(purchases: StoreKitPurchases(), defaults: defaults ?? freshDefaults())
     }
 

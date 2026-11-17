@@ -94,6 +94,12 @@ public struct SubsonicAlbum: Decodable, Sendable {
     public var isFavourite: Bool { starred != nil }
 }
 
+/// OpenSubsonic's `replayGain` on a song. Every field is optional there.
+public struct SubsonicReplayGain: Decodable, Sendable {
+    public let trackGain: Double?
+    public let albumGain: Double?
+}
+
 public struct SubsonicSong: Decodable, Sendable {
     public let id: String
     public let title: String
@@ -125,8 +131,24 @@ public struct SubsonicSong: Decodable, Sendable {
     public let bitDepth: Int?
     public let channelCount: Int?
     public let starred: String?
+    /// OpenSubsonic. Absent from a plain Subsonic server, and from a file
+    /// with no ReplayGain tags.
+    public let replayGain: SubsonicReplayGain?
 
     public var isFavourite: Bool { starred != nil }
+
+    /// What volume levelling reads, or nil when the server said nothing.
+    ///
+    /// **Navidrome sends `0` for a gain the file has no tag for**, not an
+    /// absent field: every song on its public demo carries
+    /// `{trackGain: 0, albumGain: 0, trackPeak: 1, albumPeak: 1}` (0.64.2,
+    /// asked 2026-11-14). So a zero is "not said". Taken as a number it would
+    /// stand in for the real one beside it, and a file tagged for its track
+    /// only would play unlevelled whenever its album was asked for.
+    public var loudness: ReplayGain? {
+        func said(_ value: Double?) -> Double? { value == 0 ? nil : value }
+        return ReplayGain(trackGain: said(replayGain?.trackGain), albumGain: said(replayGain?.albumGain)).meaningful
+    }
 
     /// What the file is, for the badge that separates a good rip from a bad one.
     public var quality: AudioQuality? {
@@ -224,10 +246,15 @@ public enum SubsonicPayloadKeys: String, CodingKey {
     case artist
     case album
     case albumList2
+    case genres
     case starred2
     case playlists
     case playlist
     case searchResult3
+    case topSongs
+    case artistInfo2
+    case randomSongs
+    case similarSongs2
     case directory
     case index
     case song
@@ -294,6 +321,27 @@ public struct SubsonicAlbumListResponse: Decodable, Sendable {
     }
 }
 
+/// `getGenres`: every genre the library's tags name, with how much of each.
+public struct SubsonicGenresResponse: Decodable, Sendable {
+    public struct Genre: Decodable, Sendable {
+        /// The genre's name, which is also all there is to ask for it by.
+        public let value: String
+        public let songCount: Int?
+        public let albumCount: Int?
+    }
+
+    public let genres: [Genre]
+
+    private struct Container: Decodable {
+        @SubsonicList var genre: [Genre]
+    }
+
+    public init(from decoder: Decoder) throws {
+        let body = try subsonicBody(from: decoder)
+        genres = try body.decodeIfPresent(Container.self, forKey: .genres)?.genre ?? []
+    }
+}
+
 /// `getStarred2` — favourites across all three entity types.
 public struct SubsonicStarredResponse: Decodable, Sendable {
     public let artists: [SubsonicArtist]
@@ -336,6 +384,54 @@ public struct SubsonicPlaylistResponse: Decodable, Sendable {
     public init(from decoder: Decoder) throws {
         let body = try subsonicBody(from: decoder)
         playlist = try body.decode(SubsonicPlaylist.self, forKey: .playlist)
+    }
+}
+
+/// `getRandomSongs` and `getSimilarSongs2` — a list of songs under one key.
+public struct SubsonicSongListResponse: Decodable, Sendable {
+    public let songs: [SubsonicSong]
+
+    private struct Container: Decodable {
+        @SubsonicList var song: [SubsonicSong]
+    }
+
+    public init(from decoder: Decoder) throws {
+        let body = try subsonicBody(from: decoder)
+        let container = try body.decodeIfPresent(Container.self, forKey: .randomSongs)
+            ?? body.decodeIfPresent(Container.self, forKey: .similarSongs2)
+        songs = container?.song ?? []
+    }
+}
+
+/// `getTopSongs` — an artist's best-known songs, by name. Navidrome answers
+/// an empty list without an agent (Last.fm) to rank them.
+public struct SubsonicTopSongsResponse: Decodable, Sendable {
+    public let songs: [SubsonicSong]
+
+    private struct Container: Decodable {
+        @SubsonicList var song: [SubsonicSong]
+    }
+
+    public init(from decoder: Decoder) throws {
+        let body = try subsonicBody(from: decoder)
+        songs = try body.decodeIfPresent(Container.self, forKey: .topSongs)?.song ?? []
+    }
+}
+
+/// `getArtistInfo2`: read for the artists like this one **that are in the
+/// library**, which is all the server lists unless asked otherwise. Its
+/// biography and picture addresses are left: the picture is already the
+/// artist's own `coverArt`, served by the listener's server.
+public struct SubsonicArtistInfoResponse: Decodable, Sendable {
+    public let similar: [SubsonicArtist]
+
+    private struct Container: Decodable {
+        @SubsonicList var similarArtist: [SubsonicArtist]
+    }
+
+    public init(from decoder: Decoder) throws {
+        let body = try subsonicBody(from: decoder)
+        similar = try body.decodeIfPresent(Container.self, forKey: .artistInfo2)?.similarArtist ?? []
     }
 }
 

@@ -23,7 +23,13 @@ actor ShowcaseServer: MediaServer {
     private var servesMusic: Bool { descriptor.kind == .navidrome }
 
     var capabilities: ServerCapabilities {
-        get async { servesMusic ? .navidrome(serverType: "navidrome", protocolVersion: "1.16.1") : .audiobookshelf() }
+        get async {
+            servesMusic
+                ? .navidrome(serverType: "navidrome", protocolVersion: "1.16.1")
+                // An admin, so Add a podcast can be photographed: the public
+                // demo account is not one. Never one who can remove a show.
+                : .audiobookshelf(canAddPodcasts: true)
+        }
     }
 
     var persistableCredential: ServerCredential {
@@ -295,6 +301,8 @@ actor ShowcaseServer: MediaServer {
             return ShowcaseLibrary.books.filter { $0.authorID == authorID }.map(entry(for:))
         case .series:
             return series
+        case .genres, .genre:
+            return []
         case let .seriesBooks(seriesID):
             return ShowcaseLibrary.books
                 .filter { $0.series?.id == seriesID }
@@ -529,6 +537,65 @@ actor ShowcaseServer: MediaServer {
 
     func removeBookmark(_ id: MediaID, at time: TimeInterval) async throws {
         savedBookmarks.removeAll { $0.itemID == id && Int($0.time) == Int(time) }
+    }
+
+    // MARK: - Adding a podcast
+    //
+    // Enough to draw the sheet: a directory of invented shows, one of them
+    // already in the library, and a feed for whichever is opened. Nothing
+    // can be subscribed to: the showcase edits nothing.
+
+    private static let directory: [(title: String, author: String)] = [
+        ("Small Hours History", "Lamplight Audio"),
+        ("The History of Tea", "Steeped Productions"),
+        ("History on Foot", "Old Roads Audio"),
+        ("A Brief History of Maps", "Chart Room Radio")
+    ]
+
+    func podcastAccess() async throws -> PodcastAccess {
+        guard !servesMusic else { return .none }
+        return PodcastAccess(
+            canAdd: true,
+            canRemove: false,
+            libraries: [PodcastLibrary(id: "shows", name: "Podcasts", folders: [.init(id: "folder", path: "/podcasts")])]
+        )
+    }
+
+    func searchPodcastDirectory(_ term: String, region: String?) async throws -> [PodcastDirectoryResult] {
+        Self.directory.enumerated().compactMap { index, show in
+            URL(string: "https://feeds.example.invalid/\(index)").map {
+                PodcastDirectoryResult(title: show.title, author: show.author, feedURL: $0, directoryID: "showcase-\(index)")
+            }
+        }
+    }
+
+    func subscribedPodcasts(inLibrary libraryID: String) async throws -> [SubscribedPodcast] {
+        ShowcaseLibrary.shows.map { SubscribedPodcast(title: $0.title, directoryID: nil, itemID: $0.id) }
+    }
+
+    func podcastFeed(at url: URL) async throws -> PodcastFeed {
+        let index = Int(url.lastPathComponent) ?? 0
+        let show = Self.directory[min(max(index, 0), Self.directory.count - 1)]
+        let day: TimeInterval = 86_400
+        let episodes = [("Where It Began", 2.0, 41.0), ("The Long Road East", 9.0, 37.0), ("What Was Left Behind", 16.0, 44.0)]
+        return PodcastFeed(
+            title: show.title,
+            author: show.author,
+            summary: "A story told slowly, one episode a week, by people who went and looked.",
+            feedURL: url,
+            episodes: episodes.map { title, daysAgo, minutes in
+                PodcastFeed.Episode(
+                    title: title,
+                    publishedAt: Date().addingTimeInterval(-daysAgo * day),
+                    duration: minutes * 60,
+                    raw: Data(title.utf8)
+                )
+            }
+        )
+    }
+
+    func subscribe(to request: PodcastSubscription) async throws -> MediaEntry {
+        throw ServerError.notSupported(capability: "the showcase library adds nothing")
     }
 }
 #endif

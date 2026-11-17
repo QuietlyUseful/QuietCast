@@ -123,7 +123,7 @@ struct ContainerPagingTests {
     @Test("Search's long-press does too")
     func searchStorePagesThroughAShow() async throws {
         let server = makeServer()
-        let store = SearchStore(defaults: UserDefaults(suiteName: UUID().uuidString)!)
+        let store = SearchStore(defaults: TestDefaults.named(UUID().uuidString))
         store.attach(servers: [.podcast: server])
 
         let children = try await store.children(of: show)
@@ -141,7 +141,7 @@ struct ContainerPagingTests {
         let homeServer = makeServer()
         home.attach(servers: [.podcast: homeServer])
 
-        let search = SearchStore(defaults: UserDefaults(suiteName: UUID().uuidString)!)
+        let search = SearchStore(defaults: TestDefaults.named(UUID().uuidString))
         let searchServer = makeServer()
         search.attach(servers: [.podcast: searchServer])
 
@@ -149,7 +149,7 @@ struct ContainerPagingTests {
             cache: LibraryCache(
                 directory: URL.temporaryDirectory.appending(path: "qc-paging-\(UUID().uuidString)")
             ),
-            defaults: UserDefaults(suiteName: UUID().uuidString)!
+            defaults: TestDefaults.named(UUID().uuidString)
         )
         let libraryServer = makeServer()
         library.attach(servers: [.podcast: libraryServer])

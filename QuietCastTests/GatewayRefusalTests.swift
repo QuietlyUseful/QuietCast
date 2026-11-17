@@ -73,6 +73,25 @@ struct GatewayRefusalTests {
         <html lang="en"><head><title>authentik</title></head><body><ak-flow-executor></ak-flow-executor></body></html>
         """
 
+    /// Found on Android's setup screen, 2026-10-17: a server that is not
+    /// Audiobookshelf answered `/login` with Python's HTML error page, and the
+    /// listener was shown its first 200 characters of markup as the reason.
+    @Test("An error page's markup is not shown as the server's words")
+    func errorPageIsNotDetail() async {
+        let page = """
+            <!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01//EN" "http://www.w3.org/TR/html4/strict.dtd">
+            <html><head><title>Error response</title></head><body><h1>Error response</h1><p>Error code: 501</p></body></html>
+            """
+        let error = await refusal(.audiobookshelf, status: 501, headers: ["Content-Type": "text/html;charset=utf-8"], body: page)
+        #expect(error == .httpStatus(code: 501, detail: nil))
+    }
+
+    @Test("A server's own plain words are still shown")
+    func plainDetailIsKept() async {
+        let error = await refusal(.audiobookshelf, status: 500, headers: ["Content-Type": "text/plain"], body: "  database is locked\n")
+        #expect(error == .httpStatus(code: 500, detail: "database is locked"))
+    }
+
     @Test("Audiobookshelf's own refusal is still a wrong password")
     func audiobookshelfRefusalIsCredentials() async {
         // Exactly what audiobooks.dev sent for a wrong password.

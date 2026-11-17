@@ -1,6 +1,5 @@
 import Foundation
 import Observation
-import os
 
 /// Search, as a destination rather than a field on another screen.
 ///
@@ -34,7 +33,7 @@ public final class SearchStore {
     /// "asked, and there is nothing" — it could not, so typing the first letter
     /// produced a full-screen **"No Results for 'A'"** on a library containing
     /// Aladdin.
-    public static let minimumLength = 2
+    public nonisolated static let minimumLength = 2
     /// Enough to be useful, few enough to fit above the fold without scrolling.
     public static let maximumRecents = 8
 
@@ -47,6 +46,17 @@ public final class SearchStore {
     /// Every result, flattened. Playback queues from a flat list.
     public private(set) var results: [MediaEntry] = []
     public private(set) var isSearching = false
+    /// Groups the server has another page of (`SearchResults.more`): their
+    /// "Load more".
+    public private(set) var moreAvailable: Set<SearchLayout.Group> = []
+    /// Groups whose next page is on its way.
+    public private(set) var loadingMore: Set<SearchLayout.Group> = []
+    /// How many of each group the server has handed over, which is where its
+    /// next page starts. Not what is shown: the top result came from a group.
+    @ObservationIgnored private var fetchedCounts: [SearchLayout.Group: Int] = [:]
+    /// Moves on with every new query, so a page that arrives for the last one
+    /// is dropped.
+    @ObservationIgnored private var generation = 0
     /// What has been searched for before, newest first.
     public private(set) var recents: [String] = []
 
@@ -58,9 +68,9 @@ public final class SearchStore {
 
     @ObservationIgnored private var serversByKind: [MediaKind: any MediaServer] = [:]
     @ObservationIgnored private var task: Task<Void, Never>?
-    @ObservationIgnored private let defaults: UserDefaults
+    @ObservationIgnored private let defaults: any KeyValueStore
 
-    public init(defaults: UserDefaults = .standard) {
+    public init(defaults: any KeyValueStore = PlatformDefaults.standard) {
         self.defaults = defaults
         recents = (defaults.array(forKey: Keys.recents) as? [String] ?? [])
             .prefix(Self.maximumRecents)
@@ -68,6 +78,25 @@ public final class SearchStore {
     }
 
     public var isConnected: Bool { !connectedKinds.isEmpty }
+
+    /// What Search shows while something is connected, for what is in the
+    /// field now. Was decided in iOS's `SearchView`; here so Android shows
+    /// the same thing at the same moment.
+    public func state(for query: String) -> SearchState {
+        let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        if trimmed.isEmpty { return .idle }
+        if trimmed.count < Self.minimumLength { return .tooShort }
+        if isSearching { return .searching }
+        return layout.isEmpty ? .nothingFound : .found
+    }
+
+    /// The Library filters an empty Search offers to jump to: each connected
+    /// tab's first, in the Library's order.
+    public var browseFilters: [LibraryFilter] {
+        LibraryTab.allCases
+            .filter { connectedKinds.contains($0.kind) }
+            .map(\.defaultFilter)
+    }
 
     public func attach(servers: [MediaKind: any MediaServer]) {
         let changed = Set(servers.keys) != Set(serversByKind.keys)
@@ -102,6 +131,7 @@ public final class SearchStore {
     /// home server over a phone connection is a visible wait.
     public func search(_ query: String) {
         task?.cancel()
+        resetPaging()
 
         let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
         guard trimmed.count >= Self.minimumLength else {
@@ -120,23 +150,26 @@ public final class SearchStore {
             guard !Task.isCancelled, let self else { return }
 
             var found: [Section] = []
-            await withTaskGroup(of: (MediaKind, [MediaEntry]).self) { group in
+            var more: Set<SearchLayout.Group> = []
+            await withTaskGroup(of: (MediaKind, SearchResults).self) { group in
                 for (kind, server) in targets {
                     group.addTask {
                         do {
-                            return (kind, try await server.search(trimmed, scope: .kind(kind)).entries)
+                            return (kind, try await server.search(trimmed, scope: .kind(kind)))
                         } catch {
                             // One server failing must not empty the whole
                             // screen — the others still have answers.
                             ServerLog.library.error(
                                 "Search failed for \(kind.rawValue, privacy: .public): \(LogSafe.describe(error), privacy: .public)"
                             )
-                            return (kind, [])
+                            return (kind, .empty)
                         }
                     }
                 }
-                for await (kind, entries) in group where !entries.isEmpty {
-                    found.append(Section(kind: kind, entries: entries))
+                for await (kind, answer) in group where !answer.entries.isEmpty {
+                    found.append(Section(kind: kind, entries: answer.entries))
+                    // Only a group this server's kind fills can be paged here.
+                    more.formUnion(answer.more.filter { $0.kind == kind })
                 }
             }
 
@@ -146,6 +179,8 @@ public final class SearchStore {
             results = found.flatMap(\.entries)
             layout = SearchLayout.arrange(results, query: trimmed)
             answeredQuery = trimmed
+            fetchedCounts = Dictionary(grouping: results) { SearchLayout.Group(role: $0.role) }.mapValues(\.count)
+            moreAvailable = more
             // **Not remembered here.** This runs whenever typing pauses, and
             // real typing pauses between letters: the developer's recents read
             // "Sch", "Schmi", "Schmig" (2026-09-27). A query becomes a recent
@@ -159,10 +194,65 @@ public final class SearchStore {
 
     public func clear() {
         task?.cancel()
+        resetPaging()
         sections = []
         results = []
         layout = .empty
         isSearching = false
+    }
+
+    // MARK: - Load more
+
+    /// Asks the server for the next page of one group, for its "Load more",
+    /// and adds it below what is already shown (`SearchLayout.appending`).
+    ///
+    /// Search stopped at the server's first page, 20 artists or albums, and
+    /// "Show all" only opened out what that page held: a search for a common
+    /// word had no way to the rest (Android feedback, 2026-10-25).
+    /// - Returns: false when the server did not answer, so the screen can say
+    ///   so; the button stays for another try.
+    @discardableResult
+    public func loadMore(_ group: SearchLayout.Group) async -> Bool {
+        guard moreAvailable.contains(group), !loadingMore.contains(group),
+              let server = serversByKind[group.kind] else { return true }
+        let query = answeredQuery
+        let offset = fetchedCounts[group] ?? 0
+        let asked = generation
+        loadingMore.insert(group)
+
+        let page: SearchResults
+        do {
+            page = try await server.search(query, more: group, offset: offset)
+        } catch {
+            ServerLog.library.error(
+                "Search page failed for \(group.rawValue, privacy: .public): \(LogSafe.describe(error), privacy: .public)"
+            )
+            if generation == asked { loadingMore.remove(group) }
+            return false
+        }
+        // A new query since: these are answers to a question nobody is asking.
+        guard generation == asked else { return true }
+        loadingMore.remove(group)
+
+        fetchedCounts[group, default: 0] += page.entries.count
+        if page.entries.isEmpty || !page.more.contains(group) {
+            moreAvailable.remove(group)
+        }
+        let shown = Set(results.map(\.id))
+        let fresh = page.entries.filter { !shown.contains($0.id) }
+        results.append(contentsOf: fresh)
+        if let index = sections.firstIndex(where: { $0.kind == group.kind }) {
+            sections[index] = Section(kind: group.kind, entries: sections[index].entries + fresh)
+        }
+        layout = layout.appending(fresh, query: query)
+        return true
+    }
+
+    private func resetPaging() {
+        generation += 1
+        moreAvailable = []
+        loadingMore = []
+        fetchedCounts = [:]
     }
 
     /// Remembers a search the listener chose: they submitted it, or opened or
@@ -272,7 +362,9 @@ public final class SearchStore {
                 let entries = sections[sectionIndex].entries.map { $0.id == entry.id ? updated : $0 }
                 sections[sectionIndex] = Section(kind: entry.id.kind, entries: entries)
             }
-            layout = SearchLayout.arrange(results, query: answeredQuery)
+            // In place: arranged again, a page added by "Load more" would be
+            // ranked in among the rows above it.
+            layout = layout.replacing(updated)
             return true
         } catch {
             ServerLog.library.error(
@@ -290,4 +382,15 @@ public final class SearchStore {
         case let .remote(id): return try? await server.artworkURL(for: id, size: size)
         }
     }
+}
+
+/// See `SearchStore.state(for:)`.
+public enum SearchState: Equatable, Sendable {
+    /// Nothing typed: recents and Browse.
+    case idle
+    /// Fewer than `SearchStore.minimumLength` characters.
+    case tooShort
+    case searching
+    case nothingFound
+    case found
 }

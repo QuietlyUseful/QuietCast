@@ -46,7 +46,7 @@ public enum LibraryTab: String, CaseIterable, Identifiable, Hashable, Sendable {
     /// In display order. The first is what the tab opens on.
     public var filters: [LibraryFilter] {
         switch self {
-        case .music: [.albums, .artists, .playlists, .favourites]
+        case .music: [.albums, .artists, .playlists, .genres, .favourites]
         case .audiobooks: [.books, .authors, .series, .booksInProgress]
         case .podcasts: [.shows, .latestEpisodes, .unplayedEpisodes]
         }
@@ -102,9 +102,9 @@ public enum LibraryLayout: String, Sendable, CaseIterable {
 /// nonetheless documented as thread-safe. Nothing else is stored here.
 public struct LibraryLayoutPreference: @unchecked Sendable {
 
-    private let defaults: UserDefaults
+    private let defaults: any KeyValueStore
 
-    public init(defaults: UserDefaults = .standard) {
+    public init(defaults: any KeyValueStore = PlatformDefaults.standard) {
         self.defaults = defaults
     }
 
@@ -221,6 +221,8 @@ public enum LibraryFilter: String, CaseIterable, Identifiable, Hashable, Sendabl
     case albums
     case artists
     case playlists
+    /// By the genres the files are tagged with (1.3).
+    case genres
     case favourites
     // Audiobooks
     case books
@@ -234,11 +236,26 @@ public enum LibraryFilter: String, CaseIterable, Identifiable, Hashable, Sendabl
 
     public var id: String { rawValue }
 
+    /// Where Home's "See all" on a kind's shelf of new things goes: the filter
+    /// that asks the server the same question the shelf did. Podcasts map to
+    /// Latest rather than Shows, because the shelf lists episodes (`HomeStore`
+    /// expands the newest shows into their newest episodes), and "See all" has
+    /// to lead to more of what was on screen. Moved from iOS's `HomeView` so
+    /// Android's Home goes to the same place.
+    public static func seeAll(from kind: MediaKind) -> LibraryFilter {
+        switch kind {
+        case .music: .albums
+        case .audiobook: .books
+        case .podcast: .latestEpisodes
+        }
+    }
+
     public var title: String {
         switch self {
         case .albums: CoreStrings.text("Albums")
         case .artists: CoreStrings.text("Artists")
         case .playlists: CoreStrings.text("Playlists")
+        case .genres: CoreStrings.text("Genres")
         case .favourites: CoreStrings.text("Favourites")
         case .books: CoreStrings.text("All books")
         case .authors: CoreStrings.text("Authors")
@@ -252,7 +269,7 @@ public enum LibraryFilter: String, CaseIterable, Identifiable, Hashable, Sendabl
 
     public var tab: LibraryTab {
         switch self {
-        case .albums, .artists, .playlists, .favourites: .music
+        case .albums, .artists, .playlists, .genres, .favourites: .music
         case .books, .authors, .series, .booksInProgress: .audiobooks
         case .shows, .latestEpisodes, .unplayedEpisodes: .podcasts
         }
@@ -265,6 +282,7 @@ public enum LibraryFilter: String, CaseIterable, Identifiable, Hashable, Sendabl
         case .albums: .recentlyAdded(kind: .music)
         case .artists: .artists
         case .playlists: .playlists
+        case .genres: .genres
         case .favourites: .favourites(kind: .music)
         case .books: .recentlyAdded(kind: .audiobook)
         case .authors: .authors
@@ -296,7 +314,8 @@ public enum LibraryFilter: String, CaseIterable, Identifiable, Hashable, Sendabl
         switch self {
         case .albums, .favourites, .books, .booksInProgress, .shows,
              .artists, .playlists, .authors, .series: .grid
-        case .latestEpisodes, .unplayedEpisodes: .list
+        // A genre has no picture: a grid of them is a page of blank squares.
+        case .latestEpisodes, .unplayedEpisodes, .genres: .list
         }
     }
 
@@ -307,7 +326,7 @@ public enum LibraryFilter: String, CaseIterable, Identifiable, Hashable, Sendabl
     /// where the grid genuinely has nothing to show.
     public var offersLayoutChoice: Bool {
         switch self {
-        case .latestEpisodes, .unplayedEpisodes: false
+        case .latestEpisodes, .unplayedEpisodes, .genres: false
         default: true
         }
     }
@@ -347,7 +366,7 @@ public enum LibraryFilter: String, CaseIterable, Identifiable, Hashable, Sendabl
             [.recentlyAdded, .title, .creator, .recentlyPlayed, .mostPlayed, .random]
         case .books, .shows:
             [.recentlyAdded, .title, .creator]
-        case .artists, .playlists, .favourites, .authors, .series,
+        case .artists, .playlists, .genres, .favourites, .authors, .series,
              .booksInProgress, .latestEpisodes, .unplayedEpisodes:
             []
         }
@@ -369,15 +388,17 @@ public enum LibraryFilter: String, CaseIterable, Identifiable, Hashable, Sendabl
         case .albums: CoreStrings.text("No albums on your music server yet.")
         case .artists: CoreStrings.text("No artists on your music server yet.")
         case .playlists: CoreStrings.text("You haven't made any playlists yet.")
+        case .genres: CoreStrings.text("None of your music is tagged with a genre.")
         case .favourites: CoreStrings.text("Star something and it will show up here.")
         case .books: CoreStrings.text("No audiobooks in your library yet.")
         case .authors: CoreStrings.text("No authors in your library yet.")
         case .series: CoreStrings.text("None of your books are part of a series.")
         case .booksInProgress: CoreStrings.text("You aren't part way through any books.")
-        // Not "you aren't subscribed to any podcasts yet" — this app has never
-        // had subscriptions, and telling someone they have not done a thing
-        // they cannot do sends them looking for the button that would.
-        // Podcasts are added on the Audiobookshelf server, not here.
+        // Not "you aren't subscribed to any podcasts yet": true for the
+        // server's admin since 1.3, who can add one from here, and still a
+        // thing everyone else cannot do. So this says only what is so, and
+        // the screen adds the button or the sentence about who can
+        // (`PodcastSubscribing.emptyAction`).
         case .shows: CoreStrings.text("No podcasts in your Audiobookshelf library yet.")
         case .latestEpisodes: CoreStrings.text("No episodes have arrived yet.")
         case .unplayedEpisodes: CoreStrings.text("You're all caught up.")
@@ -392,6 +413,7 @@ public enum LibraryFilter: String, CaseIterable, Identifiable, Hashable, Sendabl
         case .albums: "square.stack"
         case .artists: "music.mic"
         case .playlists: "music.note.list"
+        case .genres: "guitars"
         case .favourites: "star"
         case .books: "books.vertical"
         case .authors: "person.2"
@@ -405,7 +427,7 @@ public enum LibraryFilter: String, CaseIterable, Identifiable, Hashable, Sendabl
 
     public var emptySymbolName: String {
         switch self {
-        case .albums, .artists, .playlists, .favourites: "opticaldisc"
+        case .albums, .artists, .playlists, .genres, .favourites: "opticaldisc"
         case .books, .authors, .series, .booksInProgress: "book.closed"
         case .shows, .latestEpisodes: "headphones"
         case .unplayedEpisodes: "checkmark.circle"

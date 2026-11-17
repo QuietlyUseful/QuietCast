@@ -54,14 +54,33 @@ public enum OnboardingDisplayState {
                 // from CarPlay" was true until those two became QuietCast
                 // Pro, and a first screen that promises what a later one
                 // charges for is how an app earns a one-star review.
-                message: CoreStrings.text("Download for the tunnel or the plane, and carry on from CarPlay. Streaming is free. QuietCast Pro, bought once, adds unlimited downloads and your whole library in the car.", locale: locale),
+                message: carMessage(locale: locale),
                 systemImage: "arrow.down.circle.fill"
             ),
             .init(
                 title: CoreStrings.text("Nothing leaves your network", locale: locale),
-                message: CoreStrings.text("No accounts, no ads, no listening data sent anywhere. Your credentials are stored in the device Keychain.", locale: locale),
+                message: privacyMessage(locale: locale),
                 systemImage: "lock.shield.fill"
             )
         ]
+    }
+
+    // The two pages that name the platform. Android's sentences are English
+    // until phase 6 brings Android-only strings into the catalogue
+    // (docs/android/shared-code.md §14).
+    private static func carMessage(locale: Locale?) -> String {
+        #if os(Android)
+        CoreStrings.text("Download for the tunnel or the plane, and carry on from Android Auto. Streaming is free. QuietCast Pro, bought once, adds unlimited downloads and your whole library in the car.", locale: locale)
+        #else
+        CoreStrings.text("Download for the tunnel or the plane, and carry on from CarPlay. Streaming is free. QuietCast Pro, bought once, adds unlimited downloads and your whole library in the car.", locale: locale)
+        #endif
+    }
+
+    private static func privacyMessage(locale: Locale?) -> String {
+        #if os(Android)
+        CoreStrings.text("No accounts, no ads, no listening data sent anywhere. Your credentials are encrypted on this device and never backed up.", locale: locale)
+        #else
+        CoreStrings.text("No accounts, no ads, no listening data sent anywhere. Your credentials are stored in the device Keychain.", locale: locale)
+        #endif
     }
 }

@@ -1,5 +1,4 @@
 import Foundation
-import os
 
 /// Durable storage for download manifests and the files they describe.
 ///
@@ -22,6 +21,33 @@ public actor DownloadStore {
     /// Folders can only be stranded by a *previous* launch, so the scan for them
     /// runs once rather than on every reconcile.
     private var hasAdoptedStrandedFolders = false
+    /// The record was there at launch and could not be read yet
+    /// (`StoreFile.Contents.locked`). Nothing is written until it has been.
+    private var isLocked = false
+
+    /// Reads the record a locked launch could not, keeping anything recorded
+    /// since. Returns whether the store may now be written.
+    private func unlockIfPossible() -> Bool {
+        guard isLocked else { return true }
+        switch StoreFile.read(manifestURL) {
+        case .locked:
+            return false
+        case .missing:
+            isLocked = false
+        case let .data(data):
+            isLocked = false
+            guard var loaded = try? JSONDecoder().decode(Snapshot.self, from: data),
+                  loaded.version == Self.formatVersion
+            else {
+                StoreFile.setAside(manifestURL, because: "is not a download list this version can read")
+                return true
+            }
+            for (key, manifest) in snapshot.manifests { loaded.manifests[key] = manifest }
+            snapshot = loaded
+            ServerLog.library.info("Read the download list that was locked at launch")
+        }
+        return true
+    }
 
     public init(rootDirectory: URL? = nil) {
         let base = rootDirectory
@@ -37,7 +63,9 @@ public actor DownloadStore {
         // A file that is there and cannot be used is moved aside rather than
         // written over (CC9): it is every download record there is.
         var decoded: Snapshot?
-        if case let .data(data) = StoreFile.read(manifestURL) {
+        let contents = StoreFile.read(manifestURL)
+        if case .locked = contents { isLocked = true }
+        if case let .data(data) = contents {
             decoded = (try? JSONDecoder().decode(Snapshot.self, from: data)).flatMap {
                 $0.version == Self.formatVersion ? $0 : nil
             }
@@ -155,6 +183,21 @@ public actor DownloadStore {
         persist()
     }
 
+    /// Replaces a download whose files no longer match the item on the
+    /// server: its audio and resume records are deleted, and `fresh` is
+    /// stored in its place. The cover and the marker stay. See
+    /// `DownloadManifest.matches`.
+    public func replaceChanged(_ fresh: DownloadManifest) {
+        let folder = directory(for: fresh.id)
+        if let names = try? FileManager.default.contentsOfDirectory(atPath: folder.path(percentEncoded: false)) {
+            for name in names where name != Self.markerFileName && name != Self.artworkFileName {
+                try? FileManager.default.removeItem(at: folder.appending(path: name))
+            }
+        }
+        snapshot.manifests[fresh.id.description] = fresh
+        persist()
+    }
+
     /// Changes some fields of the manifest **as it is stored now**, and
     /// persists only if `change` says it changed anything.
     ///
@@ -187,6 +230,7 @@ public actor DownloadStore {
         state: DownloadPart.State,
         downloadedBytes: Int64? = nil,
         expectedBytes: Int64? = nil,
+        retriesLater: Bool = false,
         now: Date = Date()
     ) -> DownloadManifest? {
         guard var manifest = snapshot.manifests[id.description],
@@ -202,6 +246,8 @@ public actor DownloadStore {
         if case .downloading = state { isDownloading = true } else { isDownloading = false }
 
         manifest.parts[position].state = state
+        // Only a failure can be one to come back to; any other state clears it.
+        manifest.parts[position].retriesLater = state.isFailed && retriesLater
         if let downloadedBytes { manifest.parts[position].downloadedBytes = downloadedBytes }
         if let expectedBytes { manifest.parts[position].expectedBytes = expectedBytes }
 
@@ -261,6 +307,25 @@ public actor DownloadStore {
         manifest.parts[position].attemptCount = 0
         snapshot.manifests[id.description] = manifest
         persist()
+    }
+
+    /// Puts every part that failed for the connection's sake back in line,
+    /// with its attempts given back. Returns how many there were.
+    public func reviveInterruptedParts() -> Int {
+        var revived = 0
+        for (key, var manifest) in snapshot.manifests {
+            var changed = false
+            for position in manifest.parts.indices where manifest.parts[position].retriesLater {
+                manifest.parts[position].retriesLater = false
+                manifest.parts[position].state = .pending
+                manifest.parts[position].attemptCount = 0
+                changed = true
+                revived += 1
+            }
+            if changed { snapshot.manifests[key] = manifest }
+        }
+        if revived > 0 { persist() }
+        return revived
     }
 
     /// Gives every part its full budget again, for when the user asks directly.
@@ -493,6 +558,8 @@ public actor DownloadStore {
     /// storage sweep by iOS. A manifest claiming a file that is gone would let
     /// the player try to open nothing, so the part is marked pending again.
     public func reconcile() {
+        // Before anything is judged missing: a list not read yet is not empty.
+        guard unlockIfPossible() else { return }
         var changed = false
 
         adoptFoldersFromEarlierLaunches()
@@ -787,6 +854,7 @@ public actor DownloadStore {
     }
 
     private func persist() {
+        guard unlockIfPossible() else { return }
         Self.write(snapshot, to: manifestURL)
     }
 

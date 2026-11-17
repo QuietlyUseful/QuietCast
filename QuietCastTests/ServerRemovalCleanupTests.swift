@@ -41,7 +41,7 @@ struct ServerRemovalCleanupTests {
     @Test("Signing in to another server of the same kind cleans up after the one it replaces")
     func replacementCleansUp() async throws {
         let credentials = InMemoryCredentialStore()
-        let store = ServerStore(credentials: credentials, defaults: UserDefaults(suiteName: "qc.removal.\(UUID().uuidString)")!)
+        let store = ServerStore(credentials: credentials, defaults: TestDefaults.named("qc.removal.\(UUID().uuidString)"))
         let captured = CapturedRenewal()
         store.serverFactory = { descriptor, _, updated in
             captured.renew = updated
@@ -67,7 +67,7 @@ struct ServerRemovalCleanupTests {
     @Test("A renewal that finishes after a server is removed does not bring its sign-in back")
     func renewalAfterRemovalIsDropped() async throws {
         let credentials = InMemoryCredentialStore()
-        let store = ServerStore(credentials: credentials, defaults: UserDefaults(suiteName: "qc.removal.\(UUID().uuidString)")!)
+        let store = ServerStore(credentials: credentials, defaults: TestDefaults.named("qc.removal.\(UUID().uuidString)"))
         let captured = CapturedRenewal()
         store.serverFactory = { descriptor, _, updated in
             captured.renew = updated

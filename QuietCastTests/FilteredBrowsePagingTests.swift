@@ -81,8 +81,7 @@ private actor FilteringServer: MediaServer {
 @MainActor
 private func makeStore(pageSize: Int) -> MusicLibraryStore {
     let name = "quietcast.tests.\(UUID().uuidString)"
-    let defaults = UserDefaults(suiteName: name)!
-    defaults.removePersistentDomain(forName: name)
+    let defaults = TestDefaults.named(name)
     return MusicLibraryStore(
         pageSize: pageSize,
         cache: LibraryCache(

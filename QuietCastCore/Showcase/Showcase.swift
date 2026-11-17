@@ -6,7 +6,7 @@ import Foundation
 /// For photographing. Everything the listener would see is the shipping
 /// code: the stores, the screens, the player and its queue. What is swapped
 /// is the two servers, for `ShowcaseServer`, and everything the app would
-/// write, for a scratch directory and a preferences suite of its own, so a
+/// write, for a scratch directory and a preferences file of its own, so a
 /// showcase launch reads and leaves nothing of a real installation's.
 ///
 /// Debug builds only. `qc release` checks the Release binary for the launch
@@ -31,18 +31,18 @@ public enum Showcase {
         return components.url ?? URL(fileURLWithPath: "/")
     }
 
-    /// Everything `AppServices` owns, pointed at the showcase.
+    /// The two servers, answered by `ShowcaseServer`, over a preferences
+    /// file of its own that is deleted each launch.
+    ///
+    /// Split from `makeServices` (in AppServices.swift) so the Android app,
+    /// which has no `AppServices` yet, can run its stores over the same library.
     @MainActor
-    static func makeServices(purchases: any PurchaseProviding) -> AppServices {
-        let root = FileManager.default.temporaryDirectory
-            .appending(path: "quietcast-showcase", directoryHint: .isDirectory)
-        // A fresh start each launch: a photograph should not depend on what
-        // the last tour happened to leave playing.
-        try? FileManager.default.removeItem(at: root)
-        try? FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
-
-        let defaults = UserDefaults(suiteName: suite) ?? .standard
-        defaults.removePersistentDomain(forName: suite)
+    public static func makeServers() -> (servers: ServerStore, defaults: any KeyValueStore) {
+        // A file of its own, deleted first: the same on both platforms, where
+        // a `UserDefaults` suite is iOS's alone (the key-value port).
+        let preferences = FileManager.default.temporaryDirectory.appending(path: "\(suite).plist")
+        try? FileManager.default.removeItem(at: preferences)
+        let defaults = FileKeyValueStore(at: preferences)
 
         let descriptors = [
             ServerDescriptor(
@@ -74,18 +74,7 @@ public enum Showcase {
             await cache.removeAll(forServer: musicServerID)
             await cache.removeAll(forServer: booksServerID)
         }
-
-        return AppServices(
-            servers: servers,
-            progress: ProgressCoordinator(store: ProgressStore(directory: root.appending(path: "progress"))),
-            downloads: DownloadManager(
-                store: DownloadStore(rootDirectory: root.appending(path: "downloads")),
-                sessionIdentifier: "quietcast.showcase.downloads"
-            ),
-            listening: ListeningSettings(defaults: defaults),
-            lastPlayed: PlaybackSnapshotStore(directory: root.appending(path: "last-played")),
-            pro: ProStore(purchases: purchases, defaults: defaults)
-        )
+        return (servers, defaults)
     }
 }
 #endif

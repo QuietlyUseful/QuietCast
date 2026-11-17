@@ -1,4 +1,3 @@
-import CryptoKit
 import Foundation
 
 /// Query-parameter authentication for Subsonic / OpenSubsonic.
@@ -62,8 +61,7 @@ public enum SubsonicAuth: Sendable {
 
     /// `md5(password + salt)`, lowercase hex, as the protocol specifies.
     public static func token(password: String, salt: String) -> String {
-        let digest = Insecure.MD5.hash(data: Data((password + salt).utf8))
-        return digest.map { String(format: "%02x", $0) }.joined()
+        Hashing.hex(Hashing.md5(Data((password + salt).utf8)))
     }
 
     /// The spec asks for at least six characters; this uses more.

@@ -33,8 +33,19 @@ struct PlayerView: View {
     @State private var lyrics: Lyrics?
 
     private enum PlayerSheet: String, Identifiable {
-        case queue, speed, sleep, lyrics, pro
+        case queue, speed, sleep, lyrics, pro, addToPlaylist
         var id: String { rawValue }
+    }
+
+    /// Where the player's overflow leads: the same links the titles are
+    /// (`PlayerLinks`), and Add to playlist for the playing song, where the
+    /// server edits playlists. Neither player had a way to any of them
+    /// from a menu, and on Android the titles were not links at all.
+    private var links: PlayerLinks { PlayerLinks(current: controller.queue.current, item: controller.item) }
+
+    private var offersAddToPlaylist: Bool {
+        guard let current = controller.queue.current, current.id == controller.item?.id else { return false }
+        return current.actions(AppServices.shared.actionContext(for: current, isFavourite: false, available: [.addToPlaylist])).contains(.addToPlaylist)
     }
 
     var body: some View {
@@ -74,6 +85,7 @@ struct PlayerView: View {
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     dismissButton
+                    moreButton
                     queueButton
                     lyricsButton
                     originTitle
@@ -127,6 +139,7 @@ struct PlayerView: View {
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     dismissButton
+                    moreButton
                     queueButton
                     lyricsButton
                     originTitle
@@ -147,6 +160,10 @@ struct PlayerView: View {
                 SleepTimerSheet(controller: controller, accent: sheetAccent) {
                     activeSheet = nil
                 }
+            case .addToPlaylist:
+                if let current = controller.queue.current {
+                    AddToPlaylistSheet(track: current)
+                }
             case .lyrics:
                 if let lyrics {
                     LyricsSheet(controller: controller, lyrics: lyrics, accent: sheetAccent)
@@ -163,10 +180,9 @@ struct PlayerView: View {
         // request). Books and podcasts have none.
         .task(id: controller.item?.id) {
             lyrics = nil
-            guard let item = controller.item, item.kind == .music,
-                  let server = servers.server(providing: .music)
-            else { return }
-            let found = try? await server.lyrics(for: item.id)
+            guard let item = controller.item else { return }
+            // Which server, and only music: `AppServices.lyrics`, Android's too.
+            let found = await AppServices.shared.lyrics(for: item)
             guard !Task.isCancelled, controller.item?.id == item.id else { return }
             lyrics = found
         }
@@ -383,14 +399,9 @@ struct PlayerView: View {
         }
     }
 
+    /// Core's (`PlayerDisplay`), which Android's player shows too.
     private var sleepTitle: String {
-        if let remaining = controller.sleepRemaining {
-            return Timecode.short(remaining)
-        }
-        if let timer = controller.sleepTimer {
-            return SleepTimerSheet.label(for: timer, kind: controller.item?.kind)
-        }
-        return String(localized: "Timer")
+        PlayerDisplay.sleepTitle(remaining: controller.sleepRemaining, timer: controller.sleepTimer, item: controller.item)
     }
 
     // MARK: - Pieces
@@ -401,6 +412,45 @@ struct PlayerView: View {
     /// the player is not a form — nothing here is being confirmed. Every player
     /// worth comparing this one to collapses on a downward chevron, which also
     /// says which direction the sheet will go.
+    /// Go to album, Go to artist (a book's page and author, an episode's
+    /// show) and Add to playlist. Hidden when there is nothing to offer.
+    @ToolbarContentBuilder
+    private var moreButton: some ToolbarContent {
+        let destinations = [links.title, links.subtitle].compactMap { $0 }
+        if !destinations.isEmpty || offersAddToPlaylist {
+            ToolbarItem(placement: .topBarTrailing) {
+                Menu {
+                    ForEach(Array(destinations.enumerated()), id: \.offset) { _, destination in
+                        Button {
+                            QuietHaptics.selection.play()
+                            router.open(destination)
+                        } label: {
+                            Label {
+                                PlayerTitles.goTo(destination)
+                            } icon: {
+                                Image(systemName: PlayerTitles.symbol(for: destination))
+                            }
+                        }
+                    }
+                    if offersAddToPlaylist {
+                        Button {
+                            activeSheet = .addToPlaylist
+                        } label: {
+                            Label(EntryAction.addToPlaylist.title, systemImage: "text.badge.plus")
+                        }
+                    }
+                } label: {
+                    Image(systemName: "ellipsis")
+                        .font(.system(size: 15, weight: .semibold))
+                        .quietHitTarget()
+                }
+                .buttonStyle(.plain)
+                .foregroundStyle(QuietColours.textSecondary)
+                .accessibilityLabel("More")
+            }
+        }
+    }
+
     @ToolbarContentBuilder
     private var dismissButton: some ToolbarContent {
         ToolbarItem(placement: .topBarTrailing) {
@@ -655,19 +705,11 @@ struct PlayerView: View {
     /// What VoiceOver says the repeat button is set to. It read the enum's
     /// raw value, so it said "off" in English in every language.
     private var repeatValue: String {
-        switch controller.repeatMode {
-        case .off: String(localized: "Off")
-        case .all: String(localized: "Whole queue")
-        case .one: String(localized: "This track")
-        }
+        PlayerDisplay.repeatDescription(controller.repeatMode)
     }
 
     private var nextRepeatMode: RepeatMode {
-        switch controller.repeatMode {
-        case .off: .all
-        case .all: .one
-        case .one: .off
-        }
+        PlayerDisplay.nextRepeatMode(after: controller.repeatMode)
     }
 
 

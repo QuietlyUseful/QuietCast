@@ -1,11 +1,14 @@
 import Foundation
 import Observation
-import os
+#if canImport(AVFoundation)
+import AVFoundation
+#endif
 
 /// Fetches downloads and keeps their manifests current.
 ///
-/// Uses a background `URLSession`, so a book keeps downloading after the app is
-/// suspended and finishes even if it is never reopened — which is the whole
+/// Uses a background transfer engine (`TransferEngine`: a background
+/// `URLSession` on Apple platforms), so a book keeps downloading after the app
+/// is suspended and finishes even if it is never reopened — which is the whole
 /// point for a twelve-hour audiobook over a home connection.
 ///
 /// Requests come from the adapters rather than being built here, because only
@@ -34,7 +37,7 @@ public final class DownloadManager: NSObject {
 
     @ObservationIgnored private let store: DownloadStore
     @ObservationIgnored private var serversByKind: [MediaKind: any MediaServer] = [:]
-    @ObservationIgnored private var session: URLSession!
+    @ObservationIgnored private(set) var engine: (any TransferEngine)!
     /// Maps a live task to the part it is fetching.
     @ObservationIgnored private var inFlight: [Int: (id: MediaID, partIndex: Int)] = [:]
     /// Tasks `remove(_:)` cancelled because their download was deleted. Their
@@ -256,7 +259,7 @@ public final class DownloadManager: NSObject {
 
     /// What the session was actually built with — permissive, always. The
     /// listener's preference lives on each request instead. See `makeSession`.
-    var sessionAllowsCellularAccess: Bool { session.configuration.allowsCellularAccess }
+    var sessionAllowsCellularAccess: Bool { engine.allowsCellularAccess }
 
     /// Whether downloads may use mobile data.
     ///
@@ -280,6 +283,11 @@ public final class DownloadManager: NSObject {
     /// A closure rather than a stored id, so it cannot go stale — the manager
     /// asks at the moment it is about to delete something.
     @ObservationIgnored public var currentlyPlaying: (@MainActor () -> MediaID?)?
+
+    /// What the listener has done with a download, asked as something is
+    /// about to be evicted (`DownloadEviction`). Unset in a test, where
+    /// everything is untouched.
+    @ObservationIgnored public var listeningState: (@MainActor (MediaID) -> DownloadListening)?
 
     /// How a cover is fetched. Replaced only by tests.
     ///
@@ -307,54 +315,29 @@ public final class DownloadManager: NSObject {
         store: DownloadStore = DownloadStore(),
         sessionIdentifier: String = "uk.co.quietlyuseful.quietcast.downloads",
         allowsCellular: Bool = false,
-        pins: PinnedHosts = .shared
+        pins: PinnedHosts = .shared,
+        makeEngine: (String, PinnedHosts, any TransferEngineDelegate) -> any TransferEngine = PlatformTransfers.engine
     ) {
         self.store = store
         self.sessionIdentifier = sessionIdentifier
         self.allowsCellular = allowsCellular
         self.pins = pins
         super.init()
-        session = Self.makeSession(identifier: sessionIdentifier, delegate: self)
+        engine = makeEngine(sessionIdentifier, pins, self)
         DownloadLog.session.info(
             "Download session ready, cellular \(allowsCellular ? "allowed" : "off", privacy: .public)"
         )
     }
 
-    /// **Permissive at the session level, on purpose.** The listener's actual
-    /// preference is applied per *request*, in `start(part:of:quality:server:)`.
-    ///
-    /// It has to be, because a background session's configuration cannot be
-    /// changed and the session cannot be replaced. A background identifier is a
-    /// **cache key**: `URLSession(configuration:delegate:delegateQueue:)` with
-    /// an identifier Foundation already knows returns the *existing* session
-    /// object and discards the configuration it was handed —
-    /// `DownloadCellularPreferenceTests` pins both halves against the real
-    /// `URLSession`. `invalidateAndCancel()` does not evict it either, so the
-    /// "fresh" session was the same object, now invalidated, for the rest of
-    /// the process.
-    ///
-    /// So a session built `allowsCellularAccess = false` could never be talked
-    /// out of it, and "Download over mobile data" was a switch that changed a
-    /// label and nothing else.
-    private static func makeSession(
-        identifier: String,
-        delegate: URLSessionDelegate
-    ) -> URLSession {
-        let configuration = URLSessionConfiguration.background(withIdentifier: identifier)
-        configuration.allowsCellularAccess = true
-        configuration.sessionSendsLaunchEvents = true
-        configuration.isDiscretionary = false
-        // A download authenticates in its URL and needs nothing kept for it.
-        // Left to the defaults, a background session uses the shared cookie
-        // jar and the shared URL cache, which are on disk (§3.73).
-        configuration.urlCache = nil
-        configuration.httpShouldSetCookies = false
-        configuration.httpCookieAcceptPolicy = .never
-        configuration.tlsMinimumSupportedProtocolVersion = .TLSv12
-        // Named like every other request, for the server's logs (C5).
-        configuration.httpAdditionalHeaders = ["User-Agent": ServerHTTPClient.userAgent]
-        return URLSession(configuration: configuration, delegate: delegate, delegateQueue: nil)
-    }
+    /// **The engine is permissive about mobile data, on purpose**, and the
+    /// listener's actual preference is applied per *request*, in
+    /// `start(part:of:quality:server:)`. A background session's configuration
+    /// cannot be changed and the session cannot be replaced: its identifier is
+    /// a **cache key**, and asking again returns the existing session with the
+    /// new configuration discarded (`DownloadCellularPreferenceTests`). So a
+    /// session built refusing mobile data could never be talked out of it, and
+    /// "Download over mobile data" was a switch that changed a label and
+    /// nothing else. See `BackgroundTransferEngine`.
 
     /// Applies the listener's mobile-data preference to everything queued from
     /// now on, and stops anything that is running if they have just said no.
@@ -461,7 +444,7 @@ public final class DownloadManager: NSObject {
     /// three shows pays three. Best effort, and the flag is only set once
     /// every show answered — a launch in a tunnel must not count as done, or
     /// the repair is spent on nothing.
-    public func repairPodcastMetadata(defaults: UserDefaults = .standard) async {
+    public func repairPodcastMetadata(defaults: any KeyValueStore = PlatformDefaults.standard) async {
         guard !defaults.bool(forKey: Self.repairedPodcastMetadataKey) else { return }
 
         // `subID` present is what makes it an episode: a podcast manifest
@@ -543,6 +526,22 @@ public final class DownloadManager: NSObject {
 
     public func isDownloaded(_ id: MediaID) -> Bool {
         manifest(for: id)?.state.isPlayableOffline ?? false
+    }
+
+    /// Whether there is enough on disk to start this item without a server.
+    ///
+    /// Distinct from `isDownloaded`, deliberately. `isDownloaded` is "the whole
+    /// thing is here" — the right question for a "Downloaded" badge, and for
+    /// deciding whether a download can be removed safely. This is "there is
+    /// *some* of this on disk, so playback must not go to the network to find
+    /// it" — the right question for the resume path, which otherwise awaits
+    /// `bootstrap()`/`connectAll()` for a book that could have started from the
+    /// file already on the phone. One missing part of a long audiobook must not
+    /// turn a resume into a two-minute wait on a server that is not there
+    /// (§3.58, reopened). Any completed part is enough: `offlineItem` plays
+    /// what it has and skips what it does not.
+    public func canPlayOffline(_ id: MediaID) -> Bool {
+        manifest(for: id)?.parts.contains { $0.state.isCompleted } ?? false
     }
 
     // MARK: - Starting
@@ -809,8 +808,11 @@ public final class DownloadManager: NSObject {
             chunk = []
         }
 
+        // A playlist may hold a song twice; it is downloaded once, filed at
+        // its first place in the list.
+        var seen: Set<MediaID> = []
         for (index, entry) in entries.enumerated() {
-            guard entry.isPlayable, !isDownloaded(entry.id) else { continue }
+            guard entry.isPlayable, !isDownloaded(entry.id), seen.insert(entry.id).inserted else { continue }
             guard let item = await resolve(entry) else {
                 result.unresolved += 1
                 continue
@@ -855,8 +857,11 @@ public final class DownloadManager: NSObject {
             return .removed
         }
         // Asked before the server is, so a listener who is going to be shown
-        // the paywall is not made to wait on a round trip first.
-        guard admits?(.listener) ?? true else { return .needsPro }
+        // the paywall is not made to wait on a round trip first. **Never of
+        // something already begun** (§3.91): a download that stopped part way
+        // reads "Download" on its row, and finishing it is not a new one.
+        let alreadyBegun = manifest(for: entry.id) != nil
+        guard alreadyBegun || (admits?(.listener) ?? true) else { return .needsPro }
         guard entry.isPlayable else {
             let members: [MediaEntry]
             do {
@@ -884,8 +889,8 @@ public final class DownloadManager: NSObject {
                 groupTitle: groupTitle,
                 groupIsPlaylist: groupIsPlaylist
             )
-            if queued > 0 { onListenerDownloadQueued?() }
-            return .queued(1)
+            if queued > 0, !alreadyBegun { onListenerDownloadQueued?() }
+            return queued > 0 ? .queued(1) : .nothingNeeded
         } catch {
             DownloadLog.session.error(
                 "Could not resolve a download: \(LogSafe.describe(error), privacy: .public)"
@@ -905,11 +910,17 @@ public final class DownloadManager: NSObject {
         groupIsPlaylist: Bool,
         server: any MediaServer
     ) async -> DownloadManifest {
-        var manifest = await store.manifest(for: item.id)
-            ?? DownloadManifest.make(
+        var manifest: DownloadManifest
+        if let fresh = await startedAfresh(for: item, quality: quality) {
+            manifest = fresh
+        } else if let stored = await store.manifest(for: item.id) {
+            manifest = stored
+        } else {
+            manifest = DownloadManifest.make(
                 for: item, quality: quality, groupID: groupID, groupTitle: groupTitle,
                 groupIndex: groupIndex, groupIsPlaylist: groupIsPlaylist
             )
+        }
         // Always refreshed, not only backfilled: a manifest already on disk
         // may have captured the wrong title — an episode mistitled under its
         // show's own name is the case this was found from — and `item` here
@@ -920,6 +931,7 @@ public final class DownloadManager: NSObject {
         manifest.subtitle = item.subtitle
         manifest.album = item.album ?? manifest.album
         manifest.publishedAt = item.publishedAt ?? manifest.publishedAt
+        manifest.replayGain = item.replayGain ?? manifest.replayGain
         // Refreshed for the same reason the title is: a manifest written before
         // quality was captured at all holds `nil`, and this is the one moment a
         // freshly-resolved item can fill it in. Only ever set from something —
@@ -972,6 +984,41 @@ public final class DownloadManager: NSObject {
             manifest.parts[index].attemptCount = 0
         }
         return manifest
+    }
+
+    /// Starts a download again when the item's files on the server are no
+    /// longer the ones it was made from, and returns the new record; `nil`
+    /// when there is no download or it still matches.
+    ///
+    /// What was fetched is deleted: it cannot be told which of the old files
+    /// are still in the book, or where. The listener's Keep, the date it was
+    /// pinned, its group and its cover stay.
+    private func startedAfresh(for item: PlaybackItem, quality: StreamQuality) async -> DownloadManifest? {
+        guard let stored = await store.manifest(for: item.id), !stored.matches(item.timeline) else { return nil }
+        DownloadLog.session.info(
+            """
+            A download's files changed on the server \
+            (\(stored.parts.count, privacy: .public) part(s) before, \
+            \(item.timeline.parts.count, privacy: .public) now); starting it again
+            """
+        )
+        dequeueAll(of: item.id)
+        abandonStarts { $0.id == item.id }
+        for task in await engine.transfers() where Self.parseTaskDescription(task.label)?.id == item.id {
+            inFlight.removeValue(forKey: task.transferID)
+            removedTaskIDs.insert(task.transferID)
+            task.cancel()
+        }
+        var fresh = DownloadManifest.make(
+            for: item, quality: quality, now: stored.pinnedAt, groupID: stored.groupID,
+            groupTitle: stored.groupTitle, groupIndex: stored.groupIndex, groupIsPlaylist: stored.groupIsPlaylist
+        )
+        fresh.isKept = stored.isKept
+        fresh.artworkURL = stored.artworkURL
+        fresh.artworkFileName = stored.artworkFileName
+        await store.replaceChanged(fresh)
+        await onSourcesChanged?(item.id)
+        return await store.manifest(for: item.id)
     }
 
     /// Fetches this download's cover and writes it beside its audio.
@@ -1226,14 +1273,22 @@ public final class DownloadManager: NSObject {
     public func recordChapters(_ chapters: [Chapter], for id: MediaID) async {
         guard !chapters.isEmpty else { return }
         let changed = await store.update(id) { stored in
-            guard stored.chapters.isEmpty else { return false }
+            // The audio actually on disk for this item, which is what the marks
+            // have to cover. Replace when there are none, or when the stored
+            // ones do not span the audio and the fetched ones do — a download
+            // that captured a wrong-edition chapter list healing itself once
+            // the server has the right one (§3.90). Never replace a list that
+            // already fits.
+            let duration = stored.parts.reduce(0) { $0 + $1.duration }
+            let haveUsable = !stored.chapters.isEmpty && stored.chapters.span(duration)
+            guard !haveUsable, chapters.span(duration) || stored.chapters.isEmpty else { return false }
             stored.chapters = chapters
             return true
         }
         guard changed else { return }
         await refresh()
         DownloadLog.session.info(
-            "Captured \(chapters.count, privacy: .public) chapter(s) for a download that had none"
+            "Recorded \(chapters.count, privacy: .public) chapter(s) for a download (none, or not matching the audio)"
         )
     }
 
@@ -1329,16 +1384,15 @@ public final class DownloadManager: NSObject {
         // file means fetching all 400MB again.
         if let resumeData = await store.resumeData(forPart: index, of: id) {
             guard !isWithdrawn else { return }
-            let task = session.downloadTask(withResumeData: resumeData)
-            task.taskDescription = Self.taskDescription(for: id, part: index)
+            let task = engine.prepare(resumingFrom: resumeData, label: Self.taskDescription(for: id, part: index))
             track(task, as: (id, index))
             // Consumed: the bytes it describes are the ones this task will now
             // continue from, and reusing it later would resume from a stale
             // offset into a file that has moved on.
             await store.clearResumeData(forPart: index, of: id)
-            task.resume()
+            task.begin()
             DownloadLog.session.info(
-                "Resumed part \(index, privacy: .public) task \(task.taskIdentifier, privacy: .public) from saved data"
+                "Resumed part \(index, privacy: .public) task \(task.transferID, privacy: .public) from saved data"
             )
             return
         }
@@ -1353,14 +1407,13 @@ public final class DownloadManager: NSObject {
             // session is permissive because it cannot be anything else; the
             // request is what carries the listener's answer, and it is read at
             // the moment the task is created rather than baked into a session
-            // built at launch. See `makeSession`.
+            // built at launch. See `BackgroundTransferEngine`.
             request.allowsCellularAccess = allowsCellular
-            let task = session.downloadTask(with: request)
-            task.taskDescription = Self.taskDescription(for: id, part: index)
+            let task = engine.prepare(request, label: Self.taskDescription(for: id, part: index))
             track(task, as: (id, index))
-            task.resume()
+            task.begin()
             DownloadLog.session.info(
-                "Started part \(index, privacy: .public) task \(task.taskIdentifier, privacy: .public) for \(request.url?.path() ?? "?", privacy: .public)"
+                "Started part \(index, privacy: .public) task \(task.transferID, privacy: .public) for \(request.url?.path() ?? "?", privacy: .public)"
             )
         } catch {
             // A withdrawn part keeps the state its withdrawal gave it.
@@ -1368,7 +1421,8 @@ public final class DownloadManager: NSObject {
             await store.updatePart(
                 index,
                 of: id,
-                state: .failed(reason: DownloadErrorText.brief(error))
+                state: .failed(reason: DownloadErrorText.brief(error)),
+                retriesLater: DownloadErrorText.isWorthRetrying(error)
             )
             // The slot this was holding is going spare, and something is waiting
             // for it. Without this a queue of sixty stops dead on one part whose
@@ -1385,8 +1439,8 @@ public final class DownloadManager: NSObject {
     /// a previous launch — and each of them also has to start the pump, so a
     /// fourth added later cannot produce a transfer whose progress nothing
     /// publishes. Same reasoning as `start`'s single reservation point.
-    private func track(_ task: URLSessionTask, as entry: (id: MediaID, partIndex: Int)) {
-        inFlight[task.taskIdentifier] = entry
+    private func track(_ task: any TransferTask, as entry: (id: MediaID, partIndex: Int)) {
+        inFlight[task.transferID] = entry
         startProgressPump()
     }
 
@@ -1545,7 +1599,8 @@ public final class DownloadManager: NSObject {
         let doomed = DownloadEviction.candidates(
             manifests: await store.all(),
             limit: storageLimit.bytes,
-            protecting: currentlyPlaying?()
+            protecting: currentlyPlaying?(),
+            listening: { [listeningState] in listeningState?($0) ?? .untouched }
         )
         guard !doomed.isEmpty else { return }
 
@@ -1572,6 +1627,23 @@ public final class DownloadManager: NSObject {
     ///
     /// Completed parts are left alone, so retrying a book that fetched eleven of
     /// twelve files costs one file rather than all twelve.
+    /// What Retry refreshes a title from: the entry, which opens nothing on
+    /// the server. A server that cannot look one up (Navidrome, which has no
+    /// listening sessions to disturb) is asked for the playback item, as
+    /// before. Nil when neither answers: offline or deleted is not a reason
+    /// to stop the retry.
+    private func describe(_ id: MediaID, on server: any MediaServer) async -> (title: String, subtitle: String?, album: String?)? {
+        do {
+            let entry = try await server.entry(for: id)
+            return (entry.title, entry.subtitle, entry.album)
+        } catch ServerError.notSupported {
+            guard let item = try? await server.playbackItem(for: id) else { return nil }
+            return (item.title, item.subtitle, item.album)
+        } catch {
+            return nil
+        }
+    }
+
     public func retry(_ id: MediaID) async {
         guard await store.manifest(for: id) != nil else { return }
         guard let server = serversByKind[id.kind] else {
@@ -1594,13 +1666,26 @@ public final class DownloadManager: NSObject {
         // it and saved the whole value back, then walked the parts as they
         // had been: a part that finished meanwhile went back to pending and
         // was fetched again, and a Keep set meanwhile was undone.
-        if let refreshed = try? await server.playbackItem(for: id) {
+        //
+        // **Not through `playbackItem`** (1.1 B2): on Audiobookshelf that is
+        // `POST …/play`, a listening session, one per device, so a Retry
+        // closed the session of whatever was playing. The same fault DL3
+        // took out of Download and the podcast sweep.
+        if let refreshed = await describe(id, on: server) {
             await store.update(id) { stored in
                 stored.title = refreshed.title
                 stored.subtitle = refreshed.subtitle
                 stored.album = refreshed.album ?? stored.album
                 return true
             }
+        }
+
+        // **And the files it names may no longer be the book's** (§3.91). A
+        // part is asked for by index; if the server's files changed, the
+        // index is somebody else's audio. `downloadItem` opens no session.
+        if let stored = await store.manifest(for: id),
+           let item = try? await server.downloadItem(for: stored.asMediaEntry) {
+            _ = await startedAfresh(for: item, quality: stored.quality)
         }
 
         await store.resetAttempts(of: id)
@@ -1652,16 +1737,10 @@ public final class DownloadManager: NSObject {
 
         guard let manifest = await store.manifest(for: id) else { return }
 
-        for task in await session.allTasks {
-            guard Self.parseTaskDescription(task.taskDescription)?.id == id else { continue }
-            guard let download = task as? URLSessionDownloadTask else {
-                task.cancel()
-                continue
-            }
-            let entry = inFlight.removeValue(forKey: task.taskIdentifier)
-            let data = await withCheckedContinuation { continuation in
-                download.cancel { continuation.resume(returning: $0) }
-            }
+        for task in await engine.transfers() {
+            guard Self.parseTaskDescription(task.label)?.id == id else { continue }
+            let entry = inFlight.removeValue(forKey: task.transferID)
+            let data = await task.cancelKeepingResumeData()
             guard let data, let entry else { continue }
             await store.saveResumeData(data, forPart: entry.partIndex, of: entry.id)
         }
@@ -1700,9 +1779,41 @@ public final class DownloadManager: NSObject {
     /// Call when the app becomes active.
     public func resume() async {
         await adoptRunningTasks()
+        await reviveInterruptedParts()
         await retryStalledDownloads()
         await enforceStorageLimit()
         startWatchdog()
+    }
+
+    /// Puts parts that failed because the connection did back in line
+    /// (§3.91).
+    ///
+    /// **A dropped connection used to be for ever.** A transfer that broke
+    /// with nothing to resume from, a 502 from a proxy, a file that arrived
+    /// short: each stamped the part `.failed`, and the retry pass leaves
+    /// `.failed` alone on purpose, because for a 404 or a cancelled download
+    /// that is right. So one blip on a 38-file book left a hole nothing
+    /// would ever fill, and the only notice was a caption on the Downloads
+    /// tab. Those failures are marked as they happen
+    /// (`DownloadPart.retriesLater`) and given another go here: when the app
+    /// comes back to the screen, and whenever a server connects. Bounded as
+    /// any start is, by `maximumStartAttempts` each time.
+    ///
+    /// Only with a server attached for the part's kind: reviving with none
+    /// would only move "failed" to "waiting" on a phone with no signal.
+    func reviveInterruptedParts() async {
+        guard !serversByKind.isEmpty else { return }
+        let revived = await store.reviveInterruptedParts()
+        guard revived > 0 else { return }
+        DownloadLog.session.info(
+            "Trying \(revived, privacy: .public) part(s) again that failed when the connection did"
+        )
+    }
+
+    /// Whether a response's status is the server or a proxy being briefly
+    /// unable, not its answer about this file.
+    nonisolated static func isTransientStatus(_ status: Int) -> Bool {
+        status == 401 || status == 408 || status == 429 || status >= 500
     }
 
     /// Stops the periodic check. The background session carries on regardless —
@@ -1797,7 +1908,10 @@ public final class DownloadManager: NSObject {
                         of: manifest.id,
                         state: .failed(
                             reason: CoreStrings.text("Couldn't start after \(Self.maximumStartAttempts) attempts.")
-                        )
+                        ),
+                        // Starts fail when the server is off or out of
+                        // reach; worth another round when it is back.
+                        retriesLater: true
                     )
                     changed = true
                 }
@@ -1873,12 +1987,12 @@ public final class DownloadManager: NSObject {
     /// nothing to attribute the file to and discarded it — a download that ran
     /// to completion and left nothing behind.
     private func adoptRunningTasks() async {
-        let tasks = await session.allTasks
+        let tasks = await engine.transfers()
         var adopted = 0
         for task in tasks {
-            guard task.state == .running || task.state == .suspended else { continue }
-            guard let parsed = Self.parseTaskDescription(task.taskDescription) else { continue }
-            guard inFlight[task.taskIdentifier] == nil else { continue }
+            guard task.isLive else { continue }
+            guard let parsed = Self.parseTaskDescription(task.label) else { continue }
+            guard inFlight[task.transferID] == nil else { continue }
             track(task, as: (parsed.id, parsed.part))
             adopted += 1
         }
@@ -1900,40 +2014,29 @@ public final class DownloadManager: NSObject {
     ///   just reversed. Those parts start again instead, which costs only bytes
     ///   that will now be fetched over Wi-Fi.
     private func cancelPreservingResumeData(keepingResumeData: Bool = true) async {
-        for task in await session.allTasks {
+        for task in await engine.transfers() {
             // Named by its description as well as by `inFlight`, for the same
             // reason as `attribute(taskID:taskDescription:)`: a task a previous
             // launch started may not have been adopted yet, and cancelling it
             // blind throws away every byte it had fetched.
-            let named = Self.parseTaskDescription(task.taskDescription).map { (id: $0.id, partIndex: $0.part) }
-            guard let download = task as? URLSessionDownloadTask,
-                  let entry = inFlight[task.taskIdentifier] ?? named
-            else {
+            let named = Self.parseTaskDescription(task.label).map { (id: $0.id, partIndex: $0.part) }
+            guard let entry = inFlight[task.transferID] ?? named else {
                 task.cancel()
                 continue
             }
             guard keepingResumeData else {
-                download.cancel()
+                task.cancel()
                 await store.clearResumeData(forPart: entry.partIndex, of: entry.id)
                 continue
             }
-            let data = await withCheckedContinuation { continuation in
-                download.cancel { continuation.resume(returning: $0) }
-            }
-            guard let data else { continue }
+            guard let data = await task.cancelKeepingResumeData() else { continue }
             await store.saveResumeData(data, forPart: entry.partIndex, of: entry.id)
         }
     }
 
     private func liveTaskDescriptions() async -> Set<String> {
-        let tasks = await session.allTasks
-        return Set(tasks.compactMap { task in
-            switch task.state {
-            case .running, .suspended: task.taskDescription
-            case .canceling, .completed: nil
-            @unknown default: nil
-            }
-        })
+        let tasks = await engine.transfers()
+        return Set(tasks.compactMap { $0.isLive ? $0.label : nil })
     }
 
     /// Identifies a task by both item and part.
@@ -1951,15 +2054,27 @@ public final class DownloadManager: NSObject {
         return (id, part)
     }
 
-    /// Marks a downloaded part as not playable, and deletes the file.
+    /// Marks a downloaded part as not playable, and deletes the file, **when
+    /// the file can be shown to be at fault**.
     ///
-    /// Called when playback actually tried the file and the device refused it.
-    /// A download can complete perfectly and still be unplayable here — the
-    /// server sends whatever container it holds, and "downloaded successfully"
-    /// only ever meant the bytes arrived. Leaving the part `.completed` would
-    /// make the manifest keep offering audio that does not play, and every
+    /// Called when playback tried the file and it did not play. A download
+    /// can complete perfectly and still be unplayable here: the server sends
+    /// whatever container it holds, and "downloaded successfully" only ever
+    /// meant the bytes arrived. Leaving such a part `.completed` would make
+    /// the manifest keep offering audio that does not play, and every
     /// `localise` would swap it back under a listener who had just been
     /// recovered onto the stream.
+    ///
+    /// **But "it did not play" is not "the file is bad", and this deletes.**
+    /// Until §3.98 the first was taken for the second with nothing checked,
+    /// and on 2026-11-17 the audio service restarting under a paused book
+    /// cost the listener the part they were in: 71 MB, complete, downloaded
+    /// three days before, removed, and then not there to play an hour from
+    /// home. So the file is looked at first (`FileVerdict`), and anything
+    /// short of proof keeps it. Keeping a file that really is bad costs a
+    /// moment's fall back to the stream each time it is played; deleting one
+    /// that is good costs the listener their download where there is no
+    /// stream.
     ///
     /// Marked failed rather than pending on purpose, for the same reason a
     /// cancelled download is: the watchdog restarts pending parts, and fetching
@@ -1971,15 +2086,99 @@ public final class DownloadManager: NSObject {
               let part = manifest.parts.first(where: { $0.index == index })
         else { return }
 
-        try? FileManager.default.removeItem(at: store.fileURL(for: id, part: part))
+        let url = store.fileURL(for: id, part: part)
+        let verdict = await FileVerdict.examine(url, expectedBytes: part.expectedBytes)
+        guard verdict.condemns else {
+            DownloadLog.session.error(
+                "Part \(index, privacy: .public) of a completed download did not play, and its file is \(verdict.rawValue, privacy: .public); kept"
+            )
+            return
+        }
+
+        try? FileManager.default.removeItem(at: url)
         _ = await store.updatePart(
             index,
             of: id,
             state: .failed(reason: CoreStrings.text("This device couldn't play the downloaded file.")),
-            downloadedBytes: 0
+            downloadedBytes: 0,
+            // A file that has gone is fetched again when a server is there to
+            // fetch it from: nothing about it failed that would fail twice.
+            retriesLater: verdict == .missing
         )
         DownloadLog.session.error(
-            "Part \(index, privacy: .public) of a completed download would not play; marked failed"
+            "Part \(index, privacy: .public) of a completed download would not play (\(verdict.rawValue, privacy: .public)); marked failed"
+        )
+        await refresh()
+    }
+
+    /// What can be said about a downloaded file that did not play, by
+    /// looking at it and not at the player.
+    enum FileVerdict: String, Sendable {
+        /// Not there. Nothing to delete, and nothing to offer.
+        case missing
+        /// Not the length the server said it was sending.
+        case short
+        /// All there, and the system says it cannot play it.
+        case undecodable
+        /// All there, and the system says it can play it.
+        case whole
+        /// All there as far as can be told, and the system would not say.
+        /// With the audio service gone, this is the answer.
+        case unexamined
+
+        /// Only what is shown to be bad. `unexamined` is kept: a file is not
+        /// deleted for a question nobody could answer.
+        var condemns: Bool {
+            switch self {
+            case .missing, .short, .undecodable: true
+            case .whole, .unexamined: false
+            }
+        }
+
+        static func examine(_ url: URL, expectedBytes: Int64?) async -> FileVerdict {
+            guard let size = (try? FileManager.default.attributesOfItem(atPath: url.path))?[.size] as? NSNumber else {
+                return .missing
+            }
+            if let expectedBytes, expectedBytes > 0, size.int64Value < expectedBytes { return .short }
+            if size.int64Value == 0 { return .short }
+            #if canImport(AVFoundation)
+            // A new asset, asked of the file, with no part in whatever the
+            // player was doing. A thrown error is no answer, and is not
+            // treated as one.
+            guard let playable = try? await AVURLAsset(url: url).load(.isPlayable) else { return .unexamined }
+            return playable ? .whole : .undecodable
+            #else
+            return .unexamined
+            #endif
+        }
+    }
+
+    static let repairedCondemnedPartsKey = "quietcast.downloads.repairedCondemnedParts.v1"
+
+    /// Puts back in line the parts §3.98's fault deleted, once.
+    ///
+    /// The source fix stops a good file being deleted; it cannot bring back
+    /// the ones already gone, and a part marked failed is left alone by every
+    /// retry on purpose. What marks them out: the download **had completed**
+    /// (`completedAt`), and a part of it is failed with nothing on disk. No
+    /// transfer does that; only `markUnplayable` did. They are marked to be
+    /// tried again, and `reviveInterruptedParts` fetches them the next time a
+    /// server is attached. Once, because after this a part in that state was
+    /// looked at before it was deleted.
+    public func repairCondemnedParts(defaults: any KeyValueStore = PlatformDefaults.standard) async {
+        guard !defaults.bool(forKey: Self.repairedCondemnedPartsKey) else { return }
+        var repaired = 0
+        for manifest in await store.all() where manifest.completedAt != nil {
+            for part in manifest.parts where part.state.isFailed && !part.retriesLater {
+                guard !FileManager.default.fileExists(atPath: store.fileURL(for: manifest.id, part: part).path) else { continue }
+                _ = await store.updatePart(part.index, of: manifest.id, state: part.state, downloadedBytes: 0, retriesLater: true)
+                repaired += 1
+            }
+        }
+        defaults.set(true, forKey: Self.repairedCondemnedPartsKey)
+        guard repaired > 0 else { return }
+        DownloadLog.session.info(
+            "\(repaired, privacy: .public) part(s) deleted after a playback failure will be downloaded again"
         )
         await refresh()
     }
@@ -2018,13 +2217,13 @@ public final class DownloadManager: NSObject {
         }
         // One pass over the session's tasks, not one per id — `allTasks` is an
         // await, and asking it forty times is forty round trips to the session.
-        let tasks = await session.allTasks
+        let tasks = await engine.transfers()
         var stopped = 0
-        for task in tasks where inFlight[task.taskIdentifier] == nil {
-            guard let parsed = Self.parseTaskDescription(task.taskDescription),
+        for task in tasks where inFlight[task.transferID] == nil {
+            guard let parsed = Self.parseTaskDescription(task.label),
                   doomed.contains(parsed.id)
             else { continue }
-            removedTaskIDs.insert(task.taskIdentifier)
+            removedTaskIDs.insert(task.transferID)
             task.cancel()
             stopped += 1
         }
@@ -2074,7 +2273,7 @@ public final class DownloadManager: NSObject {
         waiting.removeAll()
         abandonStarts { _ in true }
         withdrawalsOfEverything &+= 1
-        let tasks = await session.allTasks
+        let tasks = await engine.transfers()
         tasks.forEach { $0.cancel() }
         inFlight.removeAll()
         // Nothing is waiting for anything any more. Left in place, the queue
@@ -2089,12 +2288,37 @@ public final class DownloadManager: NSObject {
     /// No server involved: the whole point of a downloads screen is that it
     /// works when nothing is reachable.
     public func offlineItem(for id: MediaID) async -> PlaybackItem? {
-        guard let manifest = await store.manifest(for: id),
-              manifest.state.isPlayableOffline
-        else { return nil }
+        guard let manifest = await store.manifest(for: id) else { return nil }
 
         let directory = store.directory(for: id)
-        let timeline = Timeline(parts: manifest.parts.map { part in
+
+        // **Built from the parts that are actually on disk, not only from a
+        // book that is whole.** This used to demand `state.isPlayableOffline`,
+        // which is true only for `.completed`, so the moment a single part went
+        // missing — `reconcile` marking it pending when its file vanished, a
+        // background transfer that never finished, a part failed on a weak
+        // connection — the entire book stopped being resolvable offline and
+        // every caller fell through to the server. In a tunnel that meant a
+        // fully-paid-for, 11-hours-on-disk audiobook would not play at all and
+        // hung on `waitsForConnectivity` instead (§3.58's report, reopened: a
+        // Harry Potter book missing two of thirty-eight parts, resuming at a
+        // part that *was* present, routed to the server and sat silent). The
+        // `.partial` state's own contract has always been "plays the parts it
+        // has"; nothing honoured it.
+        //
+        // Each present part keeps its real `startOffset`, so positions,
+        // chapters and the scrubber stay absolute-correct even across a hole —
+        // `Timeline.locate` binary-searches offsets and `part(after:)` walks
+        // array order, so a missing part in the middle is simply skipped rather
+        // than breaking the walk. A file-existence check per part is the belt
+        // to `reconcile`'s braces: a manifest that still says `.completed` for a
+        // part whose file is gone must not hand `AVPlayer` a dead URL.
+        let localParts = manifest.parts
+            .filter { $0.state.isCompleted }
+            .filter { FileManager.default.fileExists(atPath: directory.appending(path: $0.fileName).path) }
+        guard !localParts.isEmpty else { return nil }
+
+        let timeline = Timeline(parts: localParts.map { part in
             Timeline.Part(
                 index: part.index,
                 startOffset: part.startOffset,
@@ -2121,6 +2345,13 @@ public final class DownloadManager: NSObject {
             quality: manifest.offlineQuality
         )
         item.album = manifest.album
+        item.replayGain = manifest.replayGain
+        // Said when parts are missing, so the player knows the book is longer
+        // than what it was handed: the end of the last file here is not the
+        // end of the book, and must never be reported as one (§3.91).
+        if localParts.count < manifest.parts.count {
+            item.wholeDuration = manifest.parts.map { $0.startOffset + $0.duration }.max()
+        }
         return item
     }
 
@@ -2139,13 +2370,13 @@ public final class DownloadManager: NSObject {
         // also stops a part of this server's that is mid-start.
         forgottenServers.insert(serverID)
         var stopped: [(id: MediaID, part: Int)] = []
-        for task in await session.allTasks {
-            guard let named = Self.parseTaskDescription(task.taskDescription),
+        for task in await engine.transfers() {
+            guard let named = Self.parseTaskDescription(task.label),
                   named.id.serverID == serverID
             else { continue }
-            inFlight.removeValue(forKey: task.taskIdentifier)
+            inFlight.removeValue(forKey: task.transferID)
             // Its callbacks are then quiet: nothing to record, nothing to keep.
-            removedTaskIDs.insert(task.taskIdentifier)
+            removedTaskIDs.insert(task.transferID)
             task.cancel()
             stopped.append((named.id, named.part))
         }
@@ -2177,95 +2408,36 @@ public final class DownloadManager: NSObject {
         // would silently drop every field added to `PlaybackItem` after it —
         // `quality` was the first, and would have vanished the moment a
         // downloaded track was played.
+        // Files from a book whose parts have since changed on the server are
+        // not this timeline's parts: the server's stream plays instead, and
+        // the next download or Retry starts the download again (§3.91).
+        guard manifest.matches(item.timeline) else {
+            DownloadLog.session.error(
+                "A download no longer matches its item on the server; streaming it instead"
+            )
+            return item
+        }
         var localised = item
         localised.timeline = manifest.localisedTimeline(item.timeline, directory: directory)
         return localised
     }
 }
 
-// MARK: - URLSessionDownloadDelegate
+// MARK: - TransferEngineDelegate
 
-extension DownloadManager: URLSessionDownloadDelegate {
+extension DownloadManager: TransferEngineDelegate {
 
-    /// The background session's redirects, under the same `RedirectPolicy`
-    /// every other request obeys (forensic audit H5). This session followed
-    /// every redirect by Foundation's defaults, down to plain HTTP included.
-    ///
-    /// Another host is allowed: a download carries its credentials in its
-    /// URL's query string, which a redirect does not copy, and sends no
-    /// authorisation header, so a redirected download reveals nothing. A
-    /// step down from HTTPS is refused, since that would fetch the listener's
-    /// audio in the clear. `AVPlayer` has no equivalent hook and is left to
-    /// its defaults; its URLs carry credentials the same way.
-    ///
-    /// **"A redirect does not copy the query" is true of Foundation, not of a
-    /// server**: a proxy that answers `301 https://elsewhere$request_uri`
-    /// copies it itself. So a redirect that leaves the server has the
-    /// credentials the original request sent taken back out
-    /// (`RedirectPolicy.stripped`).
-    public nonisolated func urlSession(
-        _ session: URLSession,
-        task: URLSessionTask,
-        willPerformHTTPRedirection response: HTTPURLResponse,
-        newRequest request: URLRequest,
-        completionHandler: @escaping @Sendable (URLRequest?) -> Void
-    ) {
-        let allowed = RedirectPolicy.allows(from: task.originalRequest?.url, to: request.url, crossHost: true)
-        if !allowed {
-            DownloadLog.session.error(
-                "Refused a download redirect to \(request.url?.host() ?? "?", privacy: .private(mask: .hash))"
-            )
-        }
-        completionHandler(allowed ? RedirectPolicy.stripped(request, leaving: task.originalRequest) : nil)
-    }
-
-    /// A download's TLS challenge, answered by the rule every other session
-    /// follows: the system's evaluation first, then the listener's pin for
-    /// that host and port, compared in constant time, and nothing else.
-    ///
-    /// **Nothing answered it before**, so a download got default validation
-    /// only, and a server whose self-signed certificate the listener had
-    /// pinned browsed, played covers and failed every download with a
-    /// certificate error. The pins come from `PinnedHosts`, which is seeded
-    /// from the saved server list itself, because iOS relaunches the app in
-    /// the background to answer exactly this challenge, with no window and
-    /// possibly before anything else has run.
-    public nonisolated func urlSession(
-        _ session: URLSession,
-        didReceive challenge: URLAuthenticationChallenge,
-        completionHandler: @escaping @Sendable (URLSession.AuthChallengeDisposition, URLCredential?) -> Void
-    ) {
-        let (disposition, credential) = ServerTrustEvaluator.disposition(for: challenge) { [pins] in
-            pins.fingerprint(for: $0)
-        }
-        completionHandler(disposition, credential)
-    }
-
-    /// The same, for a challenge the session hands to the task instead: which
-    /// method a session calls is its own business (`bytes(for:)` calls only
-    /// this one; see `ServerTrustEvaluator`), so both answer alike.
-    public nonisolated func urlSession(
-        _ session: URLSession,
-        task: URLSessionTask,
-        didReceive challenge: URLAuthenticationChallenge,
-        completionHandler: @escaping @Sendable (URLSession.AuthChallengeDisposition, URLCredential?) -> Void
-    ) {
-        urlSession(session, didReceive: challenge, completionHandler: completionHandler)
-    }
-
-    public nonisolated func urlSession(
-        _ session: URLSession,
-        downloadTask: URLSessionDownloadTask,
-        didFinishDownloadingTo location: URL
-    ) {
-        let taskID = downloadTask.taskIdentifier
-        let taskDescription = downloadTask.taskDescription
+    /// Redirects and TLS trust are answered by the engine itself, by the rules
+    /// every other request follows: `BackgroundTransferEngine`.
+    public nonisolated func transferFinished(_ id: Int, label: String?, file location: URL, response: TransferResponse) {
+        let taskID = id
+        let taskDescription = label
 
         // A download task "finishes" for any completed response, including 401
         // and 404 — and hands over the error body as if it were the file. Saving
         // that produced 28-byte "audio files" marked as downloaded, which is
         // worse than failing: the app then believed it could play offline.
-        let status = (downloadTask.response as? HTTPURLResponse)?.statusCode ?? 0
+        let status = response.status
         DownloadLog.session.info(
             "Task \(taskID, privacy: .public) finished with status \(status, privacy: .public)"
         )
@@ -2279,7 +2451,12 @@ extension DownloadManager: URLSessionDownloadDelegate {
             default: CoreStrings.text("Server returned \(status).")
             }
             deliveries.track(Task { @MainActor in
-                await self.fail(taskID: taskID, taskDescription: taskDescription, reason: reason)
+                await self.fail(
+                    taskID: taskID,
+                    taskDescription: taskDescription,
+                    reason: reason,
+                    retriesLater: Self.isTransientStatus(status)
+                )
             })
             return
         }
@@ -2296,19 +2473,17 @@ extension DownloadManager: URLSessionDownloadDelegate {
         // an opaque file ID with no extension at all — which is exactly what
         // Audiobookshelf returns.
         let fileExtension = Self.audioExtension(
-            suggested: downloadTask.response?.suggestedFilename,
-            mimeType: downloadTask.response?.mimeType,
-            url: downloadTask.originalRequest?.url
+            suggested: response.suggestedFilename,
+            mimeType: response.mimeType,
+            url: response.url
         )
 
         // How long the server said the whole file was, when it said anything.
         //
         let expectedBytes = Self.wholeFileBytes(
             status: status,
-            expectedContentLength: downloadTask.response?.expectedContentLength
-                ?? NSURLSessionTransferSizeUnknown,
-            contentRange: (downloadTask.response as? HTTPURLResponse)?
-                .value(forHTTPHeaderField: "Content-Range")
+            expectedContentLength: response.expectedContentLength,
+            contentRange: response.contentRange
         )
 
         deliveries.track(Task { @MainActor in
@@ -2378,22 +2553,12 @@ extension DownloadManager: URLSessionDownloadDelegate {
         return installedBytes < wholeFileBytes
     }
 
-    public nonisolated func urlSession(
-        _ session: URLSession,
-        downloadTask: URLSessionDownloadTask,
-        didWriteData bytesWritten: Int64,
-        totalBytesWritten: Int64,
-        totalBytesExpectedToWrite: Int64
-    ) {
+    public nonisolated func transferWrote(_ id: Int, total: Int64, expected: Int64?) {
         // **No `Task` here, deliberately.** This runs on the session's delegate
         // queue once per chunk written and has to stay cheap enough to be
         // called hundreds of times a second; `progressInbox` explains what
         // spawning one per callback cost. A lock and one struct assignment.
-        progressInbox.record(
-            taskID: downloadTask.taskIdentifier,
-            written: totalBytesWritten,
-            expected: totalBytesExpectedToWrite > 0 ? totalBytesExpectedToWrite : nil
-        )
+        progressInbox.record(taskID: id, written: total, expected: expected)
     }
 
     /// The session has been invalidated and will never run another task.
@@ -2401,11 +2566,7 @@ extension DownloadManager: URLSessionDownloadDelegate {
     /// Nothing in this app invalidates it any more — see `hasInvalidatedSession`
     /// for why it must not — so reaching here means something new has started
     /// doing so, and every download from this point on will silently do nothing.
-    public nonisolated func urlSession(
-        _ session: URLSession,
-        didBecomeInvalidWithError error: (any Error)?
-    ) {
-        let detail = error.map(LogSafe.describe) ?? "no error"
+    public nonisolated func transferEngineInvalidated(detail: String) {
         Task { @MainActor in
             self.hasInvalidatedSession = true
             DownloadLog.session.error(
@@ -2414,39 +2575,26 @@ extension DownloadManager: URLSessionDownloadDelegate {
         }
     }
 
-    public nonisolated func urlSession(
-        _ session: URLSession,
-        task: URLSessionTask,
-        didCompleteWithError error: Error?
-    ) {
-        guard let error else { return }
-        let taskID = task.taskIdentifier
-        let taskDescription = task.taskDescription
-        let nsError = error as NSError
-        let message = nsError.code == NSURLErrorCancelled ? nil : error.localizedDescription
-        if message != nil {
-            DownloadLog.session.error(
-                "Task \(taskID, privacy: .public) ended with \(LogSafe.describe(error), privacy: .public)"
-            )
-        }
-        // The system hands back everything already fetched when a transfer can
-        // be picked up again. Dropping it means starting a part-finished
-        // audiobook part from zero.
-        let resumeData = nsError.userInfo[NSURLSessionDownloadTaskResumeData] as? Data
-
+    /// The engine logs the error by its shape and hands back whatever was
+    /// already fetched: dropping it means starting a part-finished audiobook
+    /// part from zero.
+    public nonisolated func transferFailed(_ id: Int, label: String?, reason: String?, resumeData: Data?) {
         deliveries.track(Task { @MainActor in
+            // The transfer itself broke: the connection, never the server's
+            // answer about the file.
             await self.fail(
-                taskID: taskID,
-                taskDescription: taskDescription,
-                reason: message,
-                resumeData: resumeData
+                taskID: id,
+                taskDescription: label,
+                reason: reason,
+                resumeData: resumeData,
+                retriesLater: true
             )
         })
     }
 
     /// Every event the system was holding for this session has been handed
     /// over. See `finishBackgroundEvents`.
-    public nonisolated func urlSessionDidFinishEvents(forBackgroundURLSession session: URLSession) {
+    public nonisolated func transferEngineFinishedBackgroundEvents() {
         Task { @MainActor in await self.finishBackgroundEvents() }
     }
 
@@ -2639,7 +2787,8 @@ extension DownloadManager: URLSessionDownloadDelegate {
                 await store.updatePart(
                     entry.partIndex,
                     of: entry.id,
-                    state: .failed(reason: CoreStrings.text("The download stopped before the file was complete."))
+                    state: .failed(reason: CoreStrings.text("The download stopped before the file was complete.")),
+                    retriesLater: true
                 )
                 await refresh()
                 return
@@ -2664,7 +2813,9 @@ extension DownloadManager: URLSessionDownloadDelegate {
             await store.updatePart(
                 entry.partIndex,
                 of: entry.id,
-                state: .failed(reason: CoreStrings.text("Couldn't save the file."))
+                state: .failed(reason: CoreStrings.text("Couldn't save the file.")),
+                // A full disk, most likely; worth another go once it is not.
+                retriesLater: true
             )
         }
         await refresh()
@@ -2707,13 +2858,21 @@ extension DownloadManager: URLSessionDownloadDelegate {
         }
     }
 
-    func fail(taskID: Int, taskDescription: String?, reason: String?, resumeData: Data? = nil) async {
+    func fail(
+        taskID: Int,
+        taskDescription: String?,
+        reason: String?,
+        resumeData: Data? = nil,
+        retriesLater: Bool = false
+    ) async {
         // Cancelled by a removal: there is nothing left to record it against.
         if removedTaskIDs.remove(taskID) != nil { return }
         guard let entry = attribute(taskID: taskID, taskDescription: taskDescription) else { return }
         // Same rule as `finish`: the slot is released on every path out of this,
         // including the cancellation `return` below.
-        await recordFailure(taskID: taskID, entry: entry, reason: reason, resumeData: resumeData)
+        await recordFailure(
+            taskID: taskID, entry: entry, reason: reason, resumeData: resumeData, retriesLater: retriesLater
+        )
         await startNextWaiting()
     }
 
@@ -2721,7 +2880,8 @@ extension DownloadManager: URLSessionDownloadDelegate {
         taskID: Int,
         entry: (id: MediaID, partIndex: Int),
         reason: String?,
-        resumeData: Data?
+        resumeData: Data?,
+        retriesLater: Bool
     ) async {
         // Never for a server that has been removed: the resume data is the
         // request, signed with the sign-in just forgotten (CR1).
@@ -2752,7 +2912,7 @@ extension DownloadManager: URLSessionDownloadDelegate {
         // Resumable means this is worth another go rather than an answer: left
         // pending, the retry pass picks it up and continues from the saved data.
         let state: DownloadPart.State = resumeData == nil ? .failed(reason: reason) : .pending
-        await store.updatePart(entry.partIndex, of: entry.id, state: state)
+        await store.updatePart(entry.partIndex, of: entry.id, state: state, retriesLater: retriesLater)
         await refresh()
     }
 }
@@ -2842,10 +3002,7 @@ public enum DownloadRetryAction: Equatable, Sendable {
 }
 
 enum DownloadLog {
-    static let session = Logger(
-        subsystem: "uk.co.quietlyuseful.quietcast",
-        category: "downloads"
-    )
+    static let session = QuietLog(category: "downloads")
 }
 
 /// The newest byte count for each live transfer, waiting to be shown.
@@ -2918,6 +3075,17 @@ final class PendingDeliveries: @unchecked Sendable {
 
 /// Shortens an error for a manifest, which shows one line per part.
 enum DownloadErrorText {
+    /// Whether a request that could not be built failed for the
+    /// connection's sake: anything but the server's own refusal.
+    static func isWorthRetrying(_ error: Error) -> Bool {
+        guard let serverError = error as? ServerError else { return true }
+        switch serverError {
+        case .network, .cancelled, .notAuthenticated: return true
+        case let .httpStatus(code, _): return DownloadManager.isTransientStatus(code)
+        default: return false
+        }
+    }
+
     static func brief(_ error: Error) -> String {
         if let serverError = error as? ServerError {
             switch serverError {

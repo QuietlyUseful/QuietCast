@@ -12,11 +12,39 @@ struct CollectionDetailView: View {
     @Environment(ProgressCoordinator.self) private var progress
     @Environment(DownloadManager.self) private var downloads
     @Environment(AppRouter.self) private var router
+    @Environment(\.dismiss) private var dismiss
 
     let parent: MediaEntry
 
     @State private var children: [MediaEntry] = []
-    @State private var addingToPlaylist: MediaEntry?
+    /// One `.sheet(item:)` over every sheet this page shows: several
+    /// `.sheet(isPresented:)` on one view silently keep only one.
+    private enum Sheet: Identifiable {
+        case addToPlaylist(MediaEntry)
+        case addSongs
+        var id: String {
+            switch self {
+            case let .addToPlaylist(entry): "add-\(entry.id.description)"
+            case .addSongs: "add-songs"
+            }
+        }
+    }
+    @State private var sheet: Sheet?
+    /// An artist's best-known songs (`CollectionHeader.topSongsTitle`); empty
+    /// for any other page, and when the server has none.
+    @State private var topSongs: [MediaEntry] = []
+    /// Artists like this one that the library holds; empty hides the row.
+    @State private var similarArtists: [MediaEntry] = []
+    /// Rename and Delete, from the More menu, on a playlist of the
+    /// listener's own (`PlaylistAdding.canEdit`).
+    @State private var isRenaming = false
+    @State private var newName = ""
+    @State private var isConfirmingDelete = false
+    @State private var isConfirmingRemovePodcast = false
+    /// The name after a rename, which `parent` cannot carry.
+    @State private var renamedTitle: String?
+    /// Whether Add songs was open, so the page reloads when it closes.
+    @State private var addedSongs = false
     @State private var artworkURL: URL?
     @State private var error: ServerError?
     @State private var isLoading = true
@@ -85,10 +113,44 @@ struct CollectionDetailView: View {
             withAnimation(.easeInOut(duration: 0.2)) { showsBarTitle = isPastHeader }
         }
         .background(background)
-        .navigationTitle(showsBarTitle ? parent.title : "")
+        .navigationTitle(showsBarTitle ? title : "")
         .navigationBarTitleDisplayMode(.inline)
-        .sheet(item: $addingToPlaylist) { track in
-            AddToPlaylistSheet(track: track)
+        .sheet(item: $sheet, onDismiss: { if addedSongs { addedSongs = false; Task { await load() } } }) { sheet in
+            switch sheet {
+            case let .addToPlaylist(track):
+                AddToPlaylistSheet(track: track)
+            case .addSongs:
+                // What was added shows once the sheet goes: the page fetches
+                // itself again on dismiss.
+                AddSongsSheet(playlist: parent)
+                    .onAppear { addedSongs = true }
+            }
+        }
+        .alert(Text(PlaylistAdding.renameTitle), isPresented: $isRenaming) {
+            TextField(PlaylistAdding.namePlaceholder, text: $newName)
+            Button(PlaylistAdding.renameButton) { renamePlaylist() }
+                .disabled(PlaylistAdding.trimmedName(newName).isEmpty)
+            Button(PlaylistAdding.cancelButton, role: .cancel) {}
+        }
+        .confirmationDialog(Text(PlaylistAdding.deleteQuestion(for: parent)), isPresented: $isConfirmingDelete, titleVisibility: .visible) {
+            Button(PlaylistAdding.deleteButton, role: .destructive) { deletePlaylist() }
+            Button(PlaylistAdding.cancelButton, role: .cancel) {}
+        } message: {
+            Text(PlaylistAdding.deleteExplanation)
+        }
+        .confirmationDialog(
+            Text(verbatim: PodcastSubscribing.removeQuestion(for: title)),
+            isPresented: $isConfirmingRemovePodcast,
+            titleVisibility: .visible
+        ) {
+            Button(role: .destructive) {
+                removePodcast()
+            } label: {
+                Text(verbatim: PodcastSubscribing.removeTitle)
+            }
+            Button(PlaylistAdding.cancelButton, role: .cancel) {}
+        } message: {
+            Text(verbatim: PodcastSubscribing.removeWarning)
         }
         .task { await load() }
         // Also drops the cached lists behind this page, so going back shows
@@ -158,7 +220,7 @@ struct CollectionDetailView: View {
                 .shadow(color: .black.opacity(0.3), radius: 20, y: 10)
 
             VStack(spacing: 4) {
-                Text(parent.title)
+                Text(title)
                     .font(QuietTypography.subtitle)
                     .foregroundStyle(QuietColours.textPrimary)
                     .multilineTextAlignment(.center)
@@ -184,13 +246,14 @@ struct CollectionDetailView: View {
 
             if isBookLoaded {
                 bookActions
-            } else if !playableChildren.isEmpty, !opensChildren {
-                // Deliberately not offered over a grid of books. A book is
-                // playable, so an author page used to grow a Play button
-                // meaning "play everything this author wrote" and a Download
-                // button meaning "fetch their entire catalogue" — hundreds of
-                // gigabytes behind one tap. Neither is a thing anyone wants;
-                // both are one tap away on the book itself.
+            } else if CollectionLayout.offersPlay(children) {
+                // Core decides: a page of tracks, or an artist's albums,
+                // which Spotify leads with Play and Shuffle and this page
+                // did not. Never a grid of books: a book is playable, so an
+                // author page used to grow a Play button meaning "play
+                // everything this author wrote" and a Download button
+                // meaning "fetch their entire catalogue". Both are one tap
+                // away on the book itself.
                 actions
             }
         }
@@ -218,121 +281,42 @@ struct CollectionDetailView: View {
         parent.role == .artist || parent.role == .author
     }
 
-    /// Whose it is, in the accent colour: an album's artist, a book's author.
-    ///
-    /// Nothing for an artist, an author, a series or a playlist. Their
-    /// subtitle is a count ("6 books", "2 tracks"), and the line beneath
-    /// already gives the count with the running time beside it, so a series
-    /// page read "6 books" and then "6 books · 3h 20m" directly under it.
-    private var makerLine: String? {
-        switch parent.role {
-        case .artist, .author, .series, .playlist: nil
-        case .album, .book, .podcast, .track, .episode: parent.subtitle
-        }
+    /// Core's (`CollectionHeader`), which Android's page draws too.
+    private var collectionHeader: CollectionHeader {
+        CollectionHeader(parent: parent, children: children, hasMore: hasMore, totalCount: totalCount)
     }
 
-    /// The facts under the title. While the page is still loading, or for an
-    /// artist (whose albums are opened, not counted as playable), the entry's
-    /// own count stands in, so the line does not appear from nothing.
+    private var title: String { renamedTitle ?? parent.title }
+
+    /// Whether this is a playlist the listener can rename, delete and
+    /// shorten: Core's rule, per playlist (`PlaylistAdding.canEdit`).
+    private var editsPlaylist: Bool { PlaylistAdding.canEdit(parent, servers: servers) }
+
+    private var collectionActions: [CollectionAction] {
+        collectionHeader.actions(
+            downloadedCount: downloadedCount,
+            editsPlaylist: editsPlaylist,
+            removesPodcast: AppServices.shared.canRemovePodcasts
+        )
+    }
+
+    private var makerLine: String? { collectionHeader.makerLine }
+
     private var factsLine: String {
-        guard metaLine.isEmpty, makerLine == nil else { return metaLine }
-        return parent.subtitle ?? ""
-    }
-
-    /// Track count, running time, and offline state — the three facts worth
-    /// knowing before pressing anything.
-    private var metaLine: String {
-        if isBookLoaded { return bookMetaLine }
-
-        var parts: [String] = []
-        let count = playableChildren.count
-        // What the server says it holds, not what has been paged in so far —
-        // otherwise the count climbs as you scroll, which reads as the number
-        // having been wrong rather than partial.
-        let stated = hasMore ? (totalCount ?? count) : count
-        if stated > 0 {
-            parts.append(countText(stated))
-        }
-        // Running time stays a sum of what is actually known. Extrapolating it
-        // from a page would be inventing a number.
-        let total = playableChildren.compactMap(\.duration).reduce(0, +)
-        if total > 0, !hasMore {
-            parts.append(total.formattedDuration)
-        }
-        if downloadedCount > 0 {
-            parts.append(
-                downloadedCount == count
-                    ? String(localized: "Downloaded")
-                    : String(localized: "\(downloadedCount) offline")
+        guard !isBookLoaded else {
+            return CollectionHeader.bookFacts(
+                parent,
+                chapterCount: chapters.count,
+                progress: progress.progress(for: parent.id),
+                isDownloaded: downloads.isDownloaded(parent.id)
             )
         }
-        return parts.joined(separator: " · ")
+        return collectionHeader.factsLine(downloadedCount: downloadedCount)
     }
 
-    /// One answer for the whole record: the **worst** tier among its tracks, so
-    /// "Lossless" here means all of it is, not that one bonus track happens to
-    /// be.
-    ///
-    /// Withheld while `hasMore` is true. A half-paged album describing itself
-    /// from the tracks that have loaded so far would change its own badge as
-    /// someone scrolled, which reads as the first answer having been wrong —
-    /// the same failure the track count above deliberately avoids.
-    private var collectionTier: AudioQuality.Tier? {
-        guard !hasMore, !playableChildren.isEmpty else { return nil }
-        return AudioQuality.collectionTier(of: playableChildren.map(\.quality))
-    }
-
-    /// "11 tracks", "23 episodes", "6 books", each from the catalogue with
-    /// its own plural forms.
-    ///
-    /// An author's or a series' children are whole books, not tracks — calling
-    /// them "12 tracks" would be describing the wrong thing entirely. This was
-    /// a noun and an `s` put together by hand, which is an English rule: the
-    /// header of every album, show and series read "11 tracks", "23 episodes"
-    /// and "6 books" in all eight other languages (seen on screen in German,
-    /// 2026-10-02).
-    private func countText(_ count: Int) -> String {
-        switch parent.role {
-        case .author, .series:
-            String(localized: "\(count) books")
-        default:
-            parent.id.kind == .podcast
-                ? String(localized: "\(count) episodes")
-                : String(localized: "\(count) tracks")
-        }
-    }
-
-    /// Length, chapters, how much is left, and whether it is on the device.
-    ///
-    /// How far through you are goes first. It is the question a book you already
-    /// know answers — "have I got an hour left or six" — and the only reason a
-    /// twenty-hour item needs a screen of its own before it starts.
-    private var bookMetaLine: String {
-        var parts: [String] = []
-        let saved = progress.progress(for: parent.id)
-
-        // `ListeningState` decides "started", the one rule Home and CarPlay use;
-        // this was a hand-written `> 30` (forensic audit V7).
-        switch ListeningState(progress: saved, duration: parent.duration) {
-        case let .inProgress(_, remaining):
-            if let remaining { parts.append(remaining.formattedRemaining) }
-        case .notStarted, .finished:
-            if let duration = parent.duration, duration > 0 {
-                parts.append(duration.formattedDuration)
-            }
-        }
-
-        if !chapters.isEmpty {
-            parts.append(String(localized: "\(chapters.count) chapters"))
-        }
-        if saved?.isFinished == true {
-            parts.append(String(localized: "Finished"))
-        }
-        if downloads.isDownloaded(parent.id) {
-            parts.append(String(localized: "Downloaded"))
-        }
-        return parts.joined(separator: " · ")
-    }
+    /// The worst tier among the tracks, withheld while paging: Core's
+    /// (`CollectionHeader.qualityTier`), as Android's album page has it.
+    private var collectionTier: AudioQuality.Tier? { collectionHeader.qualityTier }
 
     /// Play and download for a book, which is one item rather than a list of them.
     ///
@@ -408,17 +392,9 @@ struct CollectionDetailView: View {
     /// looked at a book without playing it.
     private func play(from start: TimeInterval?) {
         QuietHaptics.toggle.play()
-        attachResolver()
-        Task {
-            // Through the queue path, which asks the disk first and fetches a
-            // downloaded book's chapters behind playback. This page used to
-            // resolve the book itself, **server first**, falling back to the
-            // download only on an error, so a downloaded book waited on the
-            // network before it made a sound; `waitsForConnectivity` holds
-            // that request for up to two minutes on the weak signal the
-            // download was for (forensic audit V9, the §3.51 rule).
-            await player.play(entries: [parent], startingAt: 0, startAt: start)
-        }
+        // Through the queue path, disk first (`AppServices.playBook`, the
+        // §3.51 rule), shared with Android's book page.
+        Task { await AppServices.shared.playBook(parent, from: start) }
     }
 
     /// Downloading needs the file URLs, which is the other thing only a play
@@ -448,21 +424,9 @@ struct CollectionDetailView: View {
             }
             // Through `toggle` for the outcome: this returned in silence when
             // the server did not answer, and the button simply did nothing.
-            let outcome = await downloads.toggle(
-                parent,
-                children: { [] },
-                resolve: { entry in try await resolveForDownload(entry) }
-            )
+            let outcome = await AppServices.shared.toggleDownload(parent)
             QuietDownloadFeedback.present(outcome, on: router)
         }
-    }
-
-    /// The server this page's items come from, or the error that says there
-    /// is none. Removing never goes through here: it is local and must never
-    /// wait on a server.
-    private func resolveForDownload(_ entry: MediaEntry) async throws -> PlaybackItem {
-        guard let server = server() else { throw ServerError.notAuthenticated }
-        return try await server.downloadItem(for: entry)
     }
 
     private var actions: some View {
@@ -486,7 +450,7 @@ struct CollectionDetailView: View {
             .buttonStyle(.glassProminent)
             .accessibilityLabel("Play")
 
-            // Shuffling a podcast is meaningless; shuffling an album is not.
+            // Music of two tracks or more: `CollectionLayout.offersShuffle`.
             //
             // Icon-only now, at the same fixed 52pt as Download and the
             // overflow menu — not a second flexible-width label sharing the
@@ -497,7 +461,7 @@ struct CollectionDetailView: View {
             // decide *how* it failed under real pressure — wrapping to two
             // lines, or shrinking until "Shuffle" read as "S…" — not stop it
             // failing. A fixed-width icon button cannot be squeezed at all.
-            if parent.id.kind == .music {
+            if CollectionLayout.offersShuffle(children, hasMore: hasMore) {
                 Button {
                     playAll(shuffled: true)
                 } label: {
@@ -509,11 +473,14 @@ struct CollectionDetailView: View {
                 .accessibilityLabel("Shuffle")
             }
 
+            // Never over an artist's albums: "download everything they
+            // made" is the unbounded fetch the menus refuse too.
+            if !opensChildren {
             Button {
                 downloadAll()
             } label: {
                 ZStack {
-                    if let fraction = collectionDownloadProgress {
+                    if case let .downloading(fraction) = collectionDownload {
                         // Progress where the download was started, rather than
                         // only on the Downloads tab.
                         Circle()
@@ -532,53 +499,78 @@ struct CollectionDetailView: View {
                 .frame(width: 52, height: 46)
             }
             .buttonStyle(.glass)
-            .disabled(downloadedCount == playableChildren.count || collectionDownloadProgress != nil)
-            .accessibilityLabel(downloadAccessibilityLabel)
+            .disabled(!collectionDownload.isEnabled)
+            .accessibilityLabel(collectionDownload.accessibilityLabel)
+            }
 
-            collectionMenu
+            // Nothing to offer on an artist's page: no empty menu.
+            if !collectionActions.isEmpty {
+                collectionMenu
+            }
         }
     }
 
-    /// Everything the header has room to *mean* but not to show.
-    ///
-    /// A collection offered Play, Shuffle and Download and nothing else — no way
-    /// to queue an album behind what is playing, and no way back to the artist
-    /// from one of their records, which every player this is measured against
-    /// puts one long-press away. The actions themselves already existed on
-    /// `PlaybackController`; there was simply nowhere on this screen to ask for
-    /// them.
+    /// Everything the header has room to *mean* but not to show: what is
+    /// offered is Core's (`CollectionHeader.actions`), which Android's page
+    /// offers too.
     private var collectionMenu: some View {
         Menu {
-            if !playableChildren.isEmpty {
-                Button {
-                    QuietHaptics.toggle.play()
-                    queueAll(next: true)
-                } label: {
-                    Label("Play next", systemImage: "text.line.first.and.arrowtriangle.forward")
-                }
-
-                Button {
-                    QuietHaptics.toggle.play()
-                    queueAll(next: false)
-                } label: {
-                    Label("Add to queue", systemImage: "text.append")
-                }
-            }
-
-            // Only from a record to its maker, never the other way — an artist
-            // page has no artist to go to, and neither does a playlist.
-            if let artist = parentArtist {
-                NavigationLink(value: artist) {
-                    Label("Go to artist", systemImage: "music.mic")
-                }
-            }
-
-            if downloadedCount > 0 {
-                Divider()
-                Button(role: .destructive) {
-                    removeAllDownloads()
-                } label: {
-                    Label("Remove downloads", systemImage: "trash")
+            ForEach(collectionActions, id: \.self) { action in
+                switch action {
+                case .playNext:
+                    Button {
+                        QuietHaptics.toggle.play()
+                        queueAll(next: true)
+                    } label: {
+                        Label(action.title, systemImage: "text.line.first.and.arrowtriangle.forward")
+                    }
+                case .addToQueue:
+                    Button {
+                        QuietHaptics.toggle.play()
+                        queueAll(next: false)
+                    } label: {
+                        Label(action.title, systemImage: "text.append")
+                    }
+                case .goToArtist:
+                    if let artist = collectionHeader.artist {
+                        NavigationLink(value: artist) {
+                            Label(action.title, systemImage: "music.mic")
+                        }
+                    }
+                case .removeDownloads:
+                    Divider()
+                    Button(role: .destructive) {
+                        removeAllDownloads()
+                    } label: {
+                        Label(action.title, systemImage: "trash")
+                    }
+                case .addSongs:
+                    Button {
+                        sheet = .addSongs
+                    } label: {
+                        Label(action.title, systemImage: "text.badge.plus")
+                    }
+                case .renamePlaylist:
+                    Button {
+                        newName = title
+                        isRenaming = true
+                    } label: {
+                        Label(action.title, systemImage: "pencil")
+                    }
+                case .deletePlaylist:
+                    Divider()
+                    Button(role: .destructive) {
+                        isConfirmingDelete = true
+                    } label: {
+                        Label(action.title, systemImage: "trash")
+                    }
+                case .removePodcast:
+                    Divider()
+                    Button(role: .destructive) {
+                        isConfirmingRemovePodcast = true
+                    } label: {
+                        Label(action.title, systemImage: "minus.circle")
+                    }
                 }
             }
         } label: {
@@ -587,72 +579,27 @@ struct CollectionDetailView: View {
                 .frame(width: 52, height: 46)
         }
         .buttonStyle(.glass)
-        .accessibilityLabel("More actions for \(parent.title)")
+        .accessibilityLabel(collectionHeader.moreActionsLabel)
     }
 
-    /// The artist an album belongs to, when the entry carries enough to address
-    /// one. `nil` rather than a guess: navigating to the wrong artist is worse
-    /// than not offering it. Built by `MediaEntry.maker`, which the player's
-    /// artist line uses too.
-    private var parentArtist: MediaEntry? {
-        guard parent.role == .album else { return nil }
-        return parent.maker
-    }
-
-    /// Queues the whole collection in listening order, never the shuffled one:
-    /// "add to queue" on an album means the album.
+    /// Core's (`AppServices.queueAll`), which Android's page uses too.
     private func queueAll(next: Bool) {
-        let tracks = playableChildren
-        guard !tracks.isEmpty else { return }
-        attachResolver()
-        Task {
-            if player.item == nil {
-                await player.play(entries: tracks, startingAt: 0, from: parent)
-                return
-            }
-            // Reversed for Play next, so the first track ends up first: each
-            // insertion goes directly after what is playing.
-            for entry in (next ? tracks.reversed() : tracks) {
-                if next { player.playNext(entry) } else { player.addToQueue(entry) }
-            }
-        }
+        let children = children
+        Task { await AppServices.shared.queueAll(of: parent, children: children, next: next) }
     }
 
     private func removeAllDownloads() {
-        let doomed = playableChildren.filter { downloads.isDownloaded($0.id) }.map(\.id)
-        // The array version, which has existed since a 40-track album was
-        // watched counting itself down 40, 39, 38 as it was swiped away. This
-        // call site was still looping the single-id one beside it.
-        Task { await downloads.remove(doomed) }
+        let children = children
+        Task { await AppServices.shared.removeDownloads(of: children) }
     }
 
-    /// Average progress across everything still downloading, or `nil` when
-    /// nothing in this collection is in flight.
-    private var collectionDownloadProgress: Double? {
-        let active = playableChildren.compactMap { downloads.manifest(for: $0.id) }
-            .filter { manifest in
-                switch manifest.state {
-                case .queued, .downloading: true
-                case .completed, .partial, .failed: false
-                }
-            }
-        guard !active.isEmpty else { return nil }
-        return active.reduce(0.0) { $0 + $1.fractionCompleted } / Double(active.count)
-    }
-
-    private var downloadAccessibilityLabel: String {
-        if let fraction = collectionDownloadProgress {
-            return String(localized: "Downloading, \(Int(saturating: fraction * 100)) percent")
-        }
-        return downloadedCount == playableChildren.count
-            ? String(localized: "Downloaded")
-            : String(localized: "Download all")
+    /// Core's (`CollectionDownloadState`), which Android's page draws too.
+    private var collectionDownload: CollectionDownloadState {
+        CollectionDownloadState(playable: playableChildren, manifest: downloads.manifest(for:))
     }
 
     private var downloadSymbol: String {
-        downloadedCount == playableChildren.count && !playableChildren.isEmpty
-            ? "arrow.down.circle.fill"
-            : "arrow.down.circle"
+        collectionDownload == .complete ? "arrow.down.circle.fill" : "arrow.down.circle"
     }
 
     // MARK: - Content
@@ -689,11 +636,35 @@ struct CollectionDetailView: View {
             .padding(.top, 40)
             .plainListRow()
         } else if children.isEmpty {
-            ContentUnavailableView {
-                Label("Empty", systemImage: accent.symbolName)
-            } description: {
-                Text("\(parent.title) has nothing in it.")
+            VStack(spacing: 16) {
+                ContentUnavailableView {
+                    Label("Empty", systemImage: accent.symbolName)
+                } description: {
+                    if PlaylistAdding.offersHint(for: parent) {
+                        Text(verbatim: PlaylistAdding.emptyPlaylistHint)
+                    } else {
+                        Text("\(parent.title) has nothing in it.")
+                    }
+                }
+                // The way in, right where the emptiness is (Spotify's "Add
+                // to this playlist"). Beside the unavailable view, not in
+                // its `actions`, which tint a button's words in the accent
+                // over the accent: a blank capsule (seen 2026-10-25).
+                if editsPlaylist {
+                    Button {
+                        sheet = .addSongs
+                    } label: {
+                        Label(PlaylistSongSearch.title, systemImage: "text.badge.plus")
+                            .font(.system(size: 17, weight: .semibold))
+                            .foregroundStyle(.white)
+                            .padding(.horizontal, 22)
+                            .frame(height: 46)
+                            .background(accent.colour, in: Capsule())
+                    }
+                    .buttonStyle(.quietPress)
+                }
             }
+            .frame(maxWidth: .infinity)
             .padding(.top, 40)
             .plainListRow()
         } else if opensChildren {
@@ -704,15 +675,10 @@ struct CollectionDetailView: View {
         }
     }
 
-    /// Whether these children are things to open rather than play.
-    ///
-    /// Books as well as albums. An author or a series returns whole books, and
-    /// they were falling through to the track list — so tapping one started
-    /// twenty hours of audio, the same jolt the Library used to give. A book
-    /// opens everywhere now, and a grid of covers is the right shape for it:
-    /// it matches the Library's own Audiobooks layout.
+    /// Whether these children are things to open rather than play: Core's
+    /// `CollectionLayout` decides, and says why a book is one of them.
     private var opensChildren: Bool {
-        children.contains { $0.role == .album || $0.role == .book }
+        CollectionLayout(children: children) == .covers
     }
 
     /// The whole grid, in `page`'s `ScrollView`: nothing in it needs a swipe,
@@ -720,6 +686,9 @@ struct CollectionDetailView: View {
     /// a track at a time. Not a `List` row: see `page`.
     private var collectionGrid: some View {
         VStack(spacing: 0) {
+            if !topSongs.isEmpty {
+                topSongsRows
+            }
             QuietCoverGrid {
                 // Identified by position, not `child.id` — the same reasoning
                 // as `trackRows`. Lower-risk here (an artist's albums or an
@@ -741,6 +710,80 @@ struct CollectionDetailView: View {
             .padding(20)
 
             pagingFooter
+
+            if !similarArtists.isEmpty, !hasMore {
+                similarArtistsRow
+            }
+        }
+    }
+
+    /// Where to go next from an artist: the ones like them that are in the
+    /// library, each opening its own page. Under the albums, and only once
+    /// they are all on the page, so it never sits between two halves of the
+    /// grid. A `ScrollView`'s row, so each link is its own (see `page`).
+    private var similarArtistsRow: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text(CollectionHeader.similarArtistsTitle)
+                .font(QuietTypography.section)
+                .padding(.horizontal, 20)
+                .accessibilityAddTraits(.isHeader)
+            ScrollView(.horizontal, showsIndicators: false) {
+                LazyHStack(alignment: .top, spacing: 14) {
+                    ForEach(Array(similarArtists.enumerated()), id: \.offset) { _, artist in
+                        NavigationLink(value: artist) {
+                            SimilarArtistTile(entry: artist, server: server())
+                        }
+                        .buttonStyle(.quietPress)
+                    }
+                }
+                .padding(.horizontal, 20)
+            }
+        }
+        .padding(.top, 8)
+        .padding(.bottom, 24)
+    }
+
+    /// An artist's Top songs, above the albums: the first five the server
+    /// ranks, played as a list of their own. Hidden when the server has
+    /// none, never shown empty.
+    private var topSongsRows: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(CollectionHeader.topSongsTitle)
+                .font(QuietTypography.section)
+                .padding(.horizontal, 20)
+                .padding(.top, 8)
+                .accessibilityAddTraits(.isHeader)
+            ForEach(Array(topSongs.prefix(5).enumerated()), id: \.offset) { position, song in
+                Button {
+                    attachResolver()
+                    Task { await AppServices.shared.play(song, within: topSongs) }
+                } label: {
+                    TrackRow(
+                        entry: song,
+                        ordinal: position + 1,
+                        download: downloads.manifest(for: song.id)?.state,
+                        progress: nil,
+                        accent: accent,
+                        isCurrent: player.item?.id == song.id
+                    )
+                }
+                .buttonStyle(.quietPressRow)
+                .padding(.horizontal, 20)
+                .contextMenu {
+                    QuietEntryMenu(
+                        entry: song,
+                        page: parent.id,
+                        isDownloaded: downloads.isDownloaded(song.id),
+                        isFavourite: song.isFavourite,
+                        supportsFavourites: supportsFavourites,
+                        supportsPlaylistEditing: supportsPlaylistEditing,
+                        playNext: { queue(song, next: true) },
+                        addToQueue: { queue(song, next: false) },
+                        addToPlaylist: { sheet = .addToPlaylist(song) },
+                        toggleDownload: { downloadOne(song) }
+                    )
+                }
+            }
         }
     }
 
@@ -760,15 +803,9 @@ struct CollectionDetailView: View {
             } label: {
                 TrackRow(
                     entry: child,
-                    // The position in *this* list, not the server's own
-                    // track index. `child.ordinal` is whatever the file's
-                    // metadata says, so a one-track album pulled out of a
-                    // compilation displayed a lone row numbered "12" —
-                    // counting something the listener cannot see. The
-                    // server's number is only right when the list is the
-                    // whole record, which is exactly when it agrees with
-                    // the position anyway.
-                    ordinal: parent.id.kind == .music ? position + 1 : nil,
+                    // The position in this list, not the file's track
+                    // number: see `CollectionLayout.number`.
+                    ordinal: CollectionLayout.number(at: position, under: parent),
                     download: downloads.manifest(for: child.id)?.state,
                     progress: progress.progress(for: child.id),
                     accent: accent,
@@ -780,6 +817,7 @@ struct CollectionDetailView: View {
             .contextMenu {
                 QuietEntryMenu(
                     entry: child,
+                    page: parent.id,
                     isDownloaded: downloads.isDownloaded(child.id),
                     isFavourite: child.isFavourite,
                     supportsFavourites: supportsFavourites,
@@ -788,7 +826,14 @@ struct CollectionDetailView: View {
                     playNext: { queue(child, next: true) },
                     addToQueue: { queue(child, next: false) },
                     toggleFavourite: { toggleFavourite(child) },
-                    addToPlaylist: { addingToPlaylist = child },
+                    addToPlaylist: { sheet = .addToPlaylist(child) },
+                    // A position in *this* list, which is why only this
+                    // page can offer it (`EntryActionContext.editsPage`).
+                    removeFromPlaylist: editsPlaylist ? { removeFromPlaylist(at: position) } : nil,
+                    position: position,
+                    count: children.count,
+                    moveUp: editsPlaylist ? { move(from: position, to: position - 1) } : nil,
+                    moveDown: editsPlaylist ? { move(from: position, to: position + 1) } : nil,
                     toggleDownload: { downloadOne(child) },
                     toggleFinished: {
                         Task { await QuietPlayedToggle.toggle(child, progress: progress, router: router) }
@@ -812,19 +857,6 @@ struct CollectionDetailView: View {
                             manifest.isKept ? "Don't Keep" : "Keep",
                             systemImage: manifest.isKept ? "pin.slash" : "pin"
                         )
-                    }
-                }
-
-                // Only here, and only over a playlist's own children: removing
-                // is a position in *this* list, which is exactly what makes it
-                // wrong to offer from `QuietEntryMenu` — that menu is shared by
-                // screens with no ordinal of their own to remove.
-                if parent.role == .playlist, supportsPlaylistEditing {
-                    Divider()
-                    Button(role: .destructive) {
-                        removeFromPlaylist(at: position)
-                    } label: {
-                        Label("Remove from playlist", systemImage: "minus.circle")
                     }
                 }
             }
@@ -875,7 +907,7 @@ struct CollectionDetailView: View {
                     .tint(QuietColours.success)
                 }
 
-                if parent.role == .playlist, supportsPlaylistEditing {
+                if editsPlaylist {
                     Button(role: .destructive) {
                         QuietHaptics.removal.play()
                         removeFromPlaylist(at: position)
@@ -888,6 +920,14 @@ struct CollectionDetailView: View {
                 if child.id == children.last?.id { await loadMore() }
             }
         }
+        // A long press then a drag reorders a playlist of the listener's
+        // own, as Apple Music's does; Move up and Move down in the menu are
+        // the same thing for VoiceOver.
+        .onMove(perform: editsPlaylist ? { offsets, destination in
+            var reordered = children
+            reordered.move(fromOffsets: offsets, toOffset: destination)
+            apply(order: reordered)
+        } : nil)
 
         pagingFooter.plainListRow()
     }
@@ -997,6 +1037,13 @@ struct CollectionDetailView: View {
             return
         }
 
+        // Beside the albums, not before them: an agent that is slow to
+        // answer must not hold the page.
+        if parent.role == .artist {
+            Task { topSongs = (try? await server.topSongs(byArtistNamed: parent.title)) ?? [] }
+            Task { similarArtists = (try? await server.similarArtists(to: parent.id)) ?? [] }
+        }
+
         guard let target = target() else {
             error = .notSupported(capability: "\(parent.role.rawValue) has nothing to open")
             isLoading = false
@@ -1065,8 +1112,7 @@ struct CollectionDetailView: View {
     /// to show, so a caller can decide what to do when there was not.
     @discardableResult
     private func applyOfflineChildren() -> Bool {
-        guard let groupID = musicGroupID else { return false }
-        let offline = OfflineLibrary.children(ofGroupID: groupID, in: downloads.manifests)
+        let offline = AppServices.shared.downloadedChildren(of: parent)
         guard !offline.isEmpty else { return false }
         children = offline
         consumed = offline.count
@@ -1135,6 +1181,7 @@ struct CollectionDetailView: View {
         case .podcast: .podcast(id: parent.id.remoteID)
         case .author: .author(id: parent.id.remoteID)
         case .series: .seriesBooks(id: parent.id.remoteID)
+        case .genre: .genre(name: parent.id.remoteID)
         default: nil
         }
     }
@@ -1168,52 +1215,25 @@ struct CollectionDetailView: View {
         }
     }
 
+    /// Shuffle starts on a random track: `AppServices.playAll`, where the
+    /// rule is written once for both apps.
     private func playAll(shuffled: Bool) {
-        let tracks = playableChildren
-        guard !tracks.isEmpty else { return }
-        attachResolver()
+        guard !playableChildren.isEmpty else { return }
         QuietHaptics.toggle.play()
-        Task {
-            // Shuffle has to be applied *after* `play(entries:)`, which builds a
-            // fresh queue and clears the flag itself — but the start index is
-            // fixed before that, and it was always 0. So Shuffle opened on track
-            // one every time and only randomised what came after, which is
-            // immediately obvious on an album you know well.
-            let start = shuffled ? Int.random(in: tracks.indices) : 0
-            await player.play(entries: tracks, startingAt: start, from: parent)
-            if shuffled {
-                player.setShuffled(true)
-            }
-        }
+        Task { await AppServices.shared.playAll(of: parent, children: children, shuffled: shuffled) }
     }
 
     private func play(_ entry: MediaEntry) {
-        guard entry.isPlayable else { return }
-        let tracks = playableChildren
-        guard let index = tracks.firstIndex(of: entry) else { return }
-        attachResolver()
-        Task { await player.play(entries: tracks, startingAt: index, from: parent) }
+        guard entry.isPlayable, playableChildren.contains(entry) else { return }
+        Task { await AppServices.shared.play(entry, in: parent, children: children) }
     }
 
+    /// The whole list, unfiltered, filed under this album or playlist:
+    /// `AppServices.downloadAll`, Core's, which Android's pages use too.
     private func downloadAll() {
-        guard server() != nil else {
-            QuietDownloadFeedback.present(.unreachable, on: router)
-            return
-        }
         Task {
-            // The whole list, unfiltered: `download(entries:resolve:)` skips
-            // what is already on the device itself, which is what keeps each
-            // track's `groupIndex` equal to its place on the record rather than
-            // its place among whatever happened to be missing.
-            let result = await downloads.download(
-                entries: playableChildren,
-                groupID: musicGroupID,
-                groupTitle: musicGroupTitle,
-                groupIsPlaylist: parent.role == .playlist
-            ) { entry in
-                try? await resolveForDownload(entry)
-            }
-            QuietDownloadFeedback.present(result.outcome, on: router)
+            let outcome = await AppServices.shared.downloadAll(of: parent, children: children)
+            QuietDownloadFeedback.present(outcome, on: router)
         }
     }
 
@@ -1228,7 +1248,7 @@ struct CollectionDetailView: View {
     /// *server* can edit playlists; `isReadOnly` says whether this one will
     /// accept it.
     private var supportsPlaylistEditing: Bool {
-        servers.supportsPlaylistEditing(for: parent.id.kind) && !parent.isReadOnly
+        servers.supportsPlaylistEditing(for: parent.id.kind)
     }
 
     private func queue(_ entry: MediaEntry, next: Bool) {
@@ -1269,33 +1289,9 @@ struct CollectionDetailView: View {
     /// server, which the old `guard` at the top made it need anyway.
     private func downloadOne(_ entry: MediaEntry) {
         Task {
-            let outcome = await downloads.toggle(
-                entry,
-                groupID: musicGroupID,
-                groupTitle: musicGroupTitle,
-                groupIndex: playableChildren.firstIndex(of: entry),
-                groupIsPlaylist: parent.role == .playlist,
-                children: { [] },
-                resolve: { try await resolveForDownload($0) }
-            )
+            let outcome = await AppServices.shared.toggleDownload(entry, in: parent, children: children)
             QuietDownloadFeedback.present(outcome, on: router)
         }
-    }
-
-    /// This screen's own id and name, when a track downloaded from it should
-    /// be remembered as belonging to it — see `DownloadManifest.groupID`.
-    ///
-    /// Only a playlist or an album is a group worth keeping: an artist page
-    /// is not itself a stable download identity (tracks on it may span many
-    /// albums), and every other kind either isn't music or already groups
-    /// another way.
-    private var musicGroupID: String? {
-        guard parent.id.kind == .music, parent.role == .album || parent.role == .playlist else { return nil }
-        return parent.id.remoteID
-    }
-
-    private var musicGroupTitle: String? {
-        musicGroupID == nil ? nil : parent.title
     }
 
     /// Removes one entry, server-side, so it is gone from Navidrome's own copy
@@ -1307,24 +1303,81 @@ struct CollectionDetailView: View {
     /// always fetches the whole playlist unpaged and slices it client-side
     /// (`NavidromeServer.page`), so `position` here lines up with the
     /// server's own order even after paging has loaded more than one screen.
+    /// Rename, from the More menu, in Core's words (`AppServices.rename`).
+    private func renamePlaylist() {
+        let name = PlaylistAdding.trimmedName(newName)
+        Task {
+            let outcome = await AppServices.shared.rename(parent, to: name)
+            router.showToast(translated: outcome.message, isFailure: !outcome.added)
+            if outcome.added { renamedTitle = name }
+        }
+    }
+
+    /// Off the server, once confirmed, for everyone on its library
+    /// (`AppServices.unsubscribe`); the page closes once the server agrees.
+    /// Downloads on this device are the listener's and stay.
+    private func removePodcast() {
+        Task {
+            let outcome = await AppServices.shared.unsubscribe(from: parent)
+            router.showToast(translated: outcome.message, isFailure: !outcome.succeeded)
+            if outcome.succeeded {
+                QuietHaptics.removal.play()
+                await servers.refreshContent()
+                dismiss()
+            }
+        }
+    }
+
+    /// Delete, once confirmed; the page closes once the server agrees.
+    private func deletePlaylist() {
+        Task {
+            let outcome = await AppServices.shared.delete(parent)
+            router.showToast(translated: outcome.message, isFailure: !outcome.added)
+            if outcome.added {
+                QuietHaptics.removal.play()
+                dismiss()
+            }
+        }
+    }
+
+    /// Move up or Move down: the row to its neighbour's place.
+    private func move(from: Int, to: Int) {
+        apply(order: PlaylistAdding.moved(children, from: from, to: to))
+    }
+
+    /// Shows the new order at once and sends it whole (`AppServices
+    /// .reorder`, since Subsonic has no move call); a refusal puts the
+    /// server's order back.
+    private func apply(order: [MediaEntry]) {
+        guard order != children else { return }
+        children = order
+        Task {
+            let outcome = await AppServices.shared.reorder(parent, to: order)
+            guard !outcome.added else { return }
+            router.showToast(translated: outcome.message, isFailure: true)
+            await load()
+        }
+    }
+
     private func removeFromPlaylist(at index: Int) {
-        guard let server = server(), index < children.count else { return }
+        guard index < children.count else { return }
         let removed = children[index]
         Task {
-            do {
-                try await server.removeFromPlaylist(parent.id, songIndex: index)
-                guard index < children.count, children[index].id == removed.id else {
-                    // The list changed under this task — a refresh is the
-                    // honest way to recover rather than guessing which row is
-                    // still the one that was removed.
-                    await load()
-                    return
-                }
-                children.remove(at: index)
-                totalCount = totalCount.map { max($0 - 1, 0) }
-            } catch {
-                router.showToast("Couldn't remove \(removed.title)", isFailure: true)
+            // Core's (`AppServices.remove`), as Android's row: said either
+            // way, so a swipe that worked is not silent beside one that did
+            // not.
+            let outcome = await AppServices.shared.remove(removed, at: index, from: parent)
+            router.showToast(translated: outcome.message, isFailure: !outcome.added)
+            guard outcome.added else { return }
+            guard index < children.count, children[index].id == removed.id else {
+                // The list changed under this task — a refresh is the
+                // honest way to recover rather than guessing which row is
+                // still the one that was removed.
+                await load()
+                return
             }
+            children.remove(at: index)
+            totalCount = totalCount.map { max($0 - 1, 0) }
         }
     }
 
@@ -1543,6 +1596,41 @@ struct TrackRow: View {
 /// tinted square** — the covers existed on the server and were simply never
 /// asked for. It resolves its own artwork now, the same way `MediaArtwork` in
 /// the Library does.
+/// One artist in the Similar artists row: a circle, as people are drawn
+/// everywhere else, with an edge of its own, because `QuietArtwork` has no
+/// intrinsic size and a row is not a grid.
+private struct SimilarArtistTile: View {
+    let entry: MediaEntry
+    let server: (any MediaServer)?
+
+    @State private var artworkURL: URL?
+
+    private static let edge: CGFloat = 104
+
+    var body: some View {
+        VStack(spacing: 8) {
+            QuietArtwork(
+                url: artworkURL,
+                title: entry.title,
+                kind: entry.id.kind,
+                edge: Self.edge,
+                isCircular: true
+            )
+            .task(id: entry.id) {
+                guard case let .remote(id) = entry.artwork, let server else { return }
+                artworkURL = try? await server.artworkURL(for: id, size: 300)
+            }
+            Text(entry.title)
+                .font(QuietTypography.compactItemTitle)
+                .foregroundStyle(QuietColours.textPrimary)
+                .lineLimit(2)
+                .multilineTextAlignment(.center)
+        }
+        .frame(width: Self.edge)
+        .accessibilityElement(children: .combine)
+    }
+}
+
 private struct CollectionTile: View {
     let entry: MediaEntry
     let server: (any MediaServer)?

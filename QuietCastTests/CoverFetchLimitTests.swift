@@ -38,22 +38,22 @@ struct CoverFetchLimitTests {
         override func stopLoading() {}
     }
 
-    private func session() -> URLSession {
-        let configuration = URLSessionConfiguration.ephemeral
-        configuration.protocolClasses = [EndlessProtocol.self]
-        return URLSession(configuration: configuration)
+    /// The covers' own transport, over the stand-in.
+    private func transport() -> URLSessionTransport {
+        var policy = PinnedURLSession.policy
+        policy.protocolClasses = [EndlessProtocol.self]
+        return URLSessionTransport(policy)
     }
 
     @Test("An endless cover is cut off at the limit rather than read whole")
     func endlessBodyIsCutOff() async throws {
         EndlessProtocol.megabytes = 64
         EndlessProtocol.declaredLength = nil
-        let session = session()
-        defer { session.invalidateAndCancel() }
+        let transport = transport()
+        defer { transport.invalidate() }
         await #expect(throws: URLError.self) {
-            _ = try await PinnedURLSession.bounded(
-                URLRequest(url: URL(string: "https://music.example.test/rest/getCoverArt.view?id=1")!),
-                in: session,
+            _ = try await transport.data(
+                for: URLRequest(url: URL(string: "https://music.example.test/rest/getCoverArt.view?id=1")!),
                 limit: 1_000_000
             )
         }
@@ -63,12 +63,11 @@ struct CoverFetchLimitTests {
     func declaredOversizeIsRefused() async throws {
         EndlessProtocol.megabytes = 2
         EndlessProtocol.declaredLength = 2 * 1_024 * 1_024
-        let session = session()
-        defer { session.invalidateAndCancel() }
+        let transport = transport()
+        defer { transport.invalidate() }
         await #expect(throws: URLError.self) {
-            _ = try await PinnedURLSession.bounded(
-                URLRequest(url: URL(string: "https://music.example.test/rest/getCoverArt.view?id=1")!),
-                in: session,
+            _ = try await transport.data(
+                for: URLRequest(url: URL(string: "https://music.example.test/rest/getCoverArt.view?id=1")!),
                 limit: 1_000_000
             )
         }
@@ -78,19 +77,18 @@ struct CoverFetchLimitTests {
     func ordinaryCoverIsRead() async throws {
         EndlessProtocol.megabytes = 1
         EndlessProtocol.declaredLength = nil
-        let session = session()
-        defer { session.invalidateAndCancel() }
-        let (data, _) = try await PinnedURLSession.bounded(
-            URLRequest(url: URL(string: "https://music.example.test/rest/getCoverArt.view?id=1")!),
-            in: session,
+        let transport = transport()
+        defer { transport.invalidate() }
+        let (data, _) = try await transport.data(
+            for: URLRequest(url: URL(string: "https://music.example.test/rest/getCoverArt.view?id=1")!),
             limit: 2_000_000
         )
         #expect(data.count == 1_024 * 1_024)
     }
 
     @Test("The shared session cannot hold a fetch for days")
-    func sharedSessionHasTimeouts() {
-        let configuration = PinnedURLSession.shared.configuration
+    func sharedSessionHasTimeouts() throws {
+        let configuration = try #require(PinnedURLSession.shared as? URLSessionTransport).configuration
         #expect(configuration.timeoutIntervalForResource <= 60)
         #expect(configuration.timeoutIntervalForRequest <= 20)
     }

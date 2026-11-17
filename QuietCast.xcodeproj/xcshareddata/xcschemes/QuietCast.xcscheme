@@ -14,7 +14,7 @@
             buildForAnalyzing = "YES">
             <BuildableReference
                BuildableIdentifier = "primary"
-               BlueprintIdentifier = "72A1C7BF6B43128AD4E2F731"
+               BlueprintIdentifier = "91D79BCFFD85533DB2CC766C"
                BuildableName = "QuietCast.app"
                BlueprintName = "QuietCast"
                ReferencedContainer = "container:QuietCast.xcodeproj">
@@ -28,7 +28,7 @@
             buildForAnalyzing = "NO">
             <BuildableReference
                BuildableIdentifier = "primary"
-               BlueprintIdentifier = "9D150534BD1F30F1A1437AA0"
+               BlueprintIdentifier = "16BC206FD6B2DEF5DEFE0A1E"
                BuildableName = "QuietCastTests.xctest"
                BlueprintName = "QuietCastTests"
                ReferencedContainer = "container:QuietCast.xcodeproj">
@@ -47,7 +47,7 @@
             parallelizable = "YES">
             <BuildableReference
                BuildableIdentifier = "primary"
-               BlueprintIdentifier = "9D150534BD1F30F1A1437AA0"
+               BlueprintIdentifier = "16BC206FD6B2DEF5DEFE0A1E"
                BuildableName = "QuietCastTests.xctest"
                BlueprintName = "QuietCastTests"
                ReferencedContainer = "container:QuietCast.xcodeproj">
@@ -69,7 +69,7 @@
          runnableDebuggingMode = "0">
          <BuildableReference
             BuildableIdentifier = "primary"
-            BlueprintIdentifier = "72A1C7BF6B43128AD4E2F731"
+            BlueprintIdentifier = "91D79BCFFD85533DB2CC766C"
             BuildableName = "QuietCast.app"
             BlueprintName = "QuietCast"
             ReferencedContainer = "container:QuietCast.xcodeproj">
@@ -89,7 +89,7 @@
          runnableDebuggingMode = "0">
          <BuildableReference
             BuildableIdentifier = "primary"
-            BlueprintIdentifier = "72A1C7BF6B43128AD4E2F731"
+            BlueprintIdentifier = "91D79BCFFD85533DB2CC766C"
             BuildableName = "QuietCast.app"
             BlueprintName = "QuietCast"
             ReferencedContainer = "container:QuietCast.xcodeproj">

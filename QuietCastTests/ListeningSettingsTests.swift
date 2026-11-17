@@ -9,9 +9,8 @@ struct ListeningSettingsTests {
     /// A fresh `UserDefaults` per test. The shared suite would carry state
     /// between them and, worse, between a test run and the developer's own
     /// simulator.
-    private func defaults(_ name: String = UUID().uuidString) -> UserDefaults {
-        let defaults = UserDefaults(suiteName: name)!
-        defaults.removePersistentDomain(forName: name)
+    private func defaults(_ name: String = UUID().uuidString) -> any KeyValueStore {
+        let defaults = TestDefaults.named(name)
         return defaults
     }
 

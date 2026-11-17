@@ -311,7 +311,8 @@ public final class PlaybackSnapshotStore {
     /// carry on with, and which one a listener wants next is not for this app to
     /// guess by throwing the other away.
     public var resumables: [PlaybackSnapshot] {
-        cached.values.filter(\.isUsable).sorted { $0.updatedAt > $1.updatedAt }
+        _ = unlockIfPossible()
+        return cached.values.filter(\.isUsable).sorted { $0.updatedAt > $1.updatedAt }
     }
 
     public func save(_ snapshot: PlaybackSnapshot) {
@@ -414,7 +415,20 @@ public final class PlaybackSnapshotStore {
         return adopted
     }
 
+    /// The file could not be read at launch (`StoreFile.Contents.locked`).
+    @ObservationIgnored private var isLocked = false
+
+    /// Reads the file a locked launch could not. Returns whether it may now
+    /// be written.
+    private func unlockIfPossible() -> Bool {
+        guard isLocked else { return true }
+        isLocked = false
+        load()
+        return !isLocked
+    }
+
     private func write() {
+        guard unlockIfPossible() else { return }
         guard let data = try? JSONEncoder().encode(cached) else { return }
         try? data.write(to: url, options: .atomic)
     }
@@ -431,10 +445,19 @@ public final class PlaybackSnapshotStore {
     private func load() {
         // The only record music has of where a listener was (CC9): a file
         // this cannot read is moved aside, never written over.
-        guard case let .data(data) = StoreFile.read(url) else { return }
+        let contents = StoreFile.read(url)
+        // There and not readable yet: nothing is written until it has been
+        // read, or the only record of an album's place is written over.
+        if case .locked = contents {
+            isLocked = true
+            return
+        }
+        guard case let .data(data) = contents else { return }
+        let saved = cached
 
         if let byKind = try? JSONDecoder().decode([MediaKind: PlaybackSnapshot].self, from: data) {
-            cached = byKind
+            // Whatever was saved while the file was locked is newer.
+            cached = byKind.merging(saved) { _, newer in newer }
             // **A file an older build wrote can hold a signed cover URL**, and
             // nothing else would ever rewrite it: a listener who never plays
             // again keeps the credential on disk, and in their backups, for

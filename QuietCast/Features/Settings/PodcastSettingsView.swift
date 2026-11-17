@@ -108,16 +108,13 @@ struct PodcastSettingsView: View {
     /// downloads (`DownloadManager.admits`), so a switch left on would be a
     /// setting that says yes while nothing downloads; turning it on asks for
     /// Pro instead. Turning it off is always allowed.
+    /// Pro's rule is Core's (`PodcastSettings`), Android's too.
     private var autoDownloadBinding: Binding<Bool> {
         Binding(
             get: { autoDownload && pro.isUnlocked(.automaticDownloads) },
             set: { wantsIt in
-                guard wantsIt else {
-                    autoDownload = false
-                    return
-                }
-                if pro.isUnlocked(.automaticDownloads) {
-                    autoDownload = true
+                if PodcastSettings.setDownloadsNewEpisodes(wantsIt, pro: pro) {
+                    autoDownload = wantsIt
                 } else {
                     showingPro = true
                 }
@@ -167,21 +164,9 @@ struct PodcastSettingsView: View {
         isChecking = true
         defer { isChecking = false }
 
-        let episodes = await PodcastAutoDownloader(downloads: downloads).sweep(
-            server: servers.server(providing: .podcast),
-            progress: progress.knownProgress,
-            autoDownload: pro.downloadsNewEpisodes()
-        )
-        if listening.announcesNewEpisodes {
-            await EpisodeNotifier().announce(episodes)
-        }
-        // `String(localized:)`, not a plain interpolation handed to
-        // `Text(_:)`: the verbatim initialiser neither localises nor reaches
-        // the extractor, so this read English in every language, and the
-        // hand-made plural was English only.
-        lastResult = episodes.isEmpty
-            ? String(localized: "Nothing new.")
-            : String(localized: "Found \(episodes.count) new episodes.")
+        // The sweep and its sentence are Core's (`PodcastSettings.checkNow`),
+        // Android's too, and localised there.
+        lastResult = await PodcastSettings.checkNow(services: AppServices.shared, poster: EpisodeNotifier())
     }
 
     private func openSystemSettings() {

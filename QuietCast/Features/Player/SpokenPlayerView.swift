@@ -17,6 +17,7 @@ struct SpokenPlayerView: View {
     @Environment(DownloadManager.self) private var downloads
     @Environment(ListeningSettings.self) private var listening
     @Environment(ServerStore.self) private var servers
+    @Environment(ProgressCoordinator.self) private var progress
     @Environment(\.dynamicTypeSize) private var typeSize
     let controller: PlaybackController
     var artworkURL: URL?
@@ -35,10 +36,8 @@ struct SpokenPlayerView: View {
     /// appeared to do nothing.
     @State private var activeSheet: PlayerSheet?
 
-    @State private var bookmarks: [Bookmark] = []
-    /// Whether the last attempt to load bookmarks failed, so the list can say
-    /// so instead of looking as if there were none.
-    @State private var bookmarksFailedToLoad = false
+    /// Core's (`PlayerBookmarks`), which Android's player keeps too.
+    @State private var marks = PlayerBookmarks(services: AppServices.shared)
     /// A short line under the scrubber when a bookmark could not be saved or
     /// removed. The app's toast is drawn by the root view, underneath this
     /// sheet, so it cannot be seen from here.
@@ -84,7 +83,7 @@ struct SpokenPlayerView: View {
             case .pro: ProSheet(reason: .downloads)
             }
         }
-        .task(id: controller.item?.id) { await loadBookmarks() }
+        .task(id: controller.item?.id) { await marks.load() }
         .confirmationDialog(
             "Remove this download?",
             isPresented: $confirmingRemoveDownload,
@@ -155,10 +154,11 @@ struct SpokenPlayerView: View {
     /// it — read as one control that had stopped working rather than two
     /// answering different questions. The words already say which is which.
     private var bookProgress: some View {
+        // The words are Core's (`PlayerDisplay`), Android's too.
         HStack(spacing: 6) {
-            Text("\(Int(saturating: controller.progress * 100))% through")
-            Text("·")
-            Text("\(Timecode.long(max(0, controller.duration - controller.itemTime))) left")
+            Text(PlayerDisplay.percentThrough(controller.progress))
+            Text(verbatim: "·")
+            Text(PlayerDisplay.timeLeft(itemTime: controller.itemTime, duration: controller.duration))
         }
         .font(QuietTypography.caption)
         .foregroundStyle(QuietColours.textSecondary)
@@ -167,7 +167,7 @@ struct SpokenPlayerView: View {
         .accessibilityElement(children: .combine)
         .accessibilityLabel("Book progress")
         .accessibilityValue(
-            String(localized: "\(Int(saturating: controller.progress * 100)) percent through, \(Timecode.long(max(0, controller.duration - controller.itemTime))) remaining")
+            PlayerDisplay.progressDescription(progress: controller.progress, itemTime: controller.itemTime, duration: controller.duration)
         )
     }
 
@@ -393,10 +393,10 @@ struct SpokenPlayerView: View {
         // reaches for most, and Apple Books keeps it at the top level too.
         if supportsBookmarks {
             PlayerAction.icon(
-                bookmarks.isEmpty ? "bookmark" : "bookmark.fill",
+                marks.bookmarks.isEmpty ? "bookmark" : "bookmark.fill",
                 label: "Bookmark",
-                value: bookmarks.isEmpty ? nil : "\(bookmarks.count)",
-                isActive: !bookmarks.isEmpty,
+                value: marks.bookmarks.isEmpty ? nil : "\(marks.bookmarks.count)",
+                isActive: !marks.bookmarks.isEmpty,
                 accent: accent.colour
             ) {
                 addBookmark()
@@ -405,11 +405,11 @@ struct SpokenPlayerView: View {
             // only to say "No bookmarks" is gone; the ones that exist are behind
             // a long press on the button that makes them.
             .contextMenu {
-                if !bookmarks.isEmpty {
+                if !marks.bookmarks.isEmpty {
                     Button {
                         activeSheet = .bookmarks
                     } label: {
-                        Label("\(bookmarks.count) bookmarks", systemImage: "bookmark.fill")
+                        Label("\(marks.bookmarks.count) bookmarks", systemImage: "bookmark.fill")
                     }
                 }
                 Button {
@@ -473,10 +473,13 @@ struct SpokenPlayerView: View {
         (controller.item?.chapters.isEmpty ?? true) ? "No chapters" : "Chapters"
     }
 
-    /// Within a few seconds of the end counts as played, matching how the
-    /// progress store decides the same thing.
+    /// Near enough the end counts as played **by the server's own rule**,
+    /// asked of the progress coordinator. This was a hard-coded five seconds
+    /// while the store used the server's (ten by default), so between the two
+    /// the button offered "Mark played" for a book already finished.
     private var isFinished: Bool {
-        controller.duration > 0 && controller.itemTime >= controller.duration - 5
+        guard let item = controller.item else { return false }
+        return progress.isFinished(item.id, position: controller.itemTime, duration: controller.duration)
     }
 
     /// Shared with the music player, so the two cannot come to disagree about
@@ -487,14 +490,9 @@ struct SpokenPlayerView: View {
 
     private var isDownloaded: Bool { download.isDownloaded }
 
+    /// Core's (`PlayerDisplay`), which Android's player shows too.
     private var sleepTitle: String {
-        if let remaining = controller.sleepRemaining {
-            return Timecode.short(remaining)
-        }
-        if let timer = controller.sleepTimer {
-            return SleepTimerSheet.label(for: timer, kind: controller.item?.kind)
-        }
-        return String(localized: "Timer")
+        PlayerDisplay.sleepTitle(remaining: controller.sleepRemaining, timer: controller.sleepTimer, item: controller.item)
     }
 
 
@@ -502,34 +500,7 @@ struct SpokenPlayerView: View {
 
     // MARK: - Bookmarks
 
-    /// Bookmarks belong to a whole Audiobookshelf item, and a podcast episode is
-    /// not one — it is a track inside the show, which is what the item actually
-    /// is. Offering the button there would save marks that then appeared in
-    /// every other episode of the same show. See `AudiobookshelfServer.bookmarks`.
-    private var supportsBookmarks: Bool {
-        guard controller.item?.id.subID == nil else { return false }
-        return servers.connection(kind: .audiobookshelf)?.capabilities?.supportsBookmarks ?? false
-    }
-
-    private func server() -> (any MediaServer)? {
-        controller.item.flatMap { servers.server(providing: $0.id.kind) }
-    }
-
-    private func loadBookmarks() async {
-        guard supportsBookmarks, let item = controller.item, let server = server() else {
-            bookmarks = []
-            bookmarksFailedToLoad = supportsBookmarks && controller.item != nil
-            return
-        }
-        do {
-            bookmarks = try await server.bookmarks(for: item.id)
-            bookmarksFailedToLoad = false
-        } catch {
-            // Kept as they were rather than blanked: an empty list after a
-            // failed request reads as "you have no bookmarks", which is false.
-            bookmarksFailedToLoad = true
-        }
-    }
+    private var supportsBookmarks: Bool { marks.isOffered }
 
     /// Says briefly that a bookmark change did not reach the server.
     private func noteBookmarkFailure(_ message: String) {
@@ -554,52 +525,39 @@ struct SpokenPlayerView: View {
         }
     }
 
-    /// Names the bookmark after where it is, because the alternative is prompting
-    /// for a title at the exact moment the listener wanted to keep listening.
-    /// It can be renamed on the server; here, speed matters more.
     private func addBookmark() {
-        guard let item = controller.item, let server = server() else { return }
-        let time = controller.itemTime
-        let title = controller.currentChapter?.title ?? Timecode.short(time)
         Task {
-            // The success haptic played before the request was even sent, so
-            // a bookmark the server refused was announced as saved.
-            do {
-                _ = try await server.addBookmark(item.id, at: time, title: title)
+            if let failure = await marks.add() {
+                noteBookmarkFailure(failure)
+            } else {
                 QuietHaptics.success.play()
-            } catch {
-                noteBookmarkFailure(String(localized: "Couldn't save the bookmark"))
             }
-            await loadBookmarks()
         }
     }
 
     private func removeBookmark(_ bookmark: Bookmark) {
-        guard let server = server() else { return }
         Task {
-            do {
-                try await server.removeBookmark(bookmark.itemID, at: bookmark.time)
+            if let failure = await marks.remove(bookmark) {
+                noteBookmarkFailure(failure)
+            } else {
                 QuietHaptics.removal.play()
-            } catch {
-                noteBookmarkFailure(String(localized: "Couldn't remove the bookmark"))
             }
-            await loadBookmarks()
         }
     }
 
     private var bookmarkList: some View {
         NavigationStack {
             List {
-                if bookmarks.isEmpty {
+                if marks.bookmarks.isEmpty {
                     // A blank sheet used to stand for both of these, and they
                     // want different things from the listener.
-                    if bookmarksFailedToLoad {
+                    if marks.failedToLoad {
                         ContentUnavailableView {
                             Label("Couldn't load bookmarks", systemImage: "exclamationmark.triangle")
                         } description: {
                             Text("Your server didn't answer.")
                         } actions: {
-                            Button("Try again") { Task { await loadBookmarks() } }
+                            Button("Try again") { Task { await marks.load() } }
                                 .buttonStyle(.glassProminent)
                         }
                         .listRowBackground(Color.clear)
@@ -612,7 +570,7 @@ struct SpokenPlayerView: View {
                         .listRowBackground(Color.clear)
                     }
                 }
-                ForEach(bookmarks) { bookmark in
+                ForEach(marks.bookmarks) { bookmark in
                     Button {
                         controller.seek(to: bookmark.time)
                         activeSheet = nil
@@ -633,7 +591,7 @@ struct SpokenPlayerView: View {
                 }
                 .onDelete { offsets in
                     for offset in offsets {
-                        removeBookmark(bookmarks[offset])
+                        removeBookmark(marks.bookmarks[offset])
                     }
                 }
             }

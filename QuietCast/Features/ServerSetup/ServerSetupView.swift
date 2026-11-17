@@ -102,27 +102,14 @@ private struct ServerRow: View {
         kind == .navidrome ? QuietAccent.music.colour : QuietAccent.audiobook.colour
     }
 
-    private var statusText: String {
-        guard let connection else { return String(localized: "Not connected") }
-        switch connection.status {
-        case .idle: return connection.descriptor.baseURL.host() ?? String(localized: "Saved")
-        case .connecting: return String(localized: "Connecting…")
-        case .connected:
-            let host = connection.descriptor.baseURL.host() ?? String(localized: "Connected")
-            let count = connection.libraries.count
-            // A plain key with plural variations in the catalogue, not
-            // `^[…](inflect: true)`: automatic grammar agreement is an English
-            // rule, and eight other languages each want their own forms.
-            return count > 0 ? "\(host) · \(String(localized: "\(count) libraries"))" : host
-        case let .failed(error): return ServerErrorText.message(for: error)
-        }
-    }
+    /// What the row says: Core's, which Android's list says too.
+    private var statusText: String { ServerConnectionSummary.text(for: connection) }
 
     private var statusColour: Color {
-        switch connection?.status {
-        case .connected: QuietColours.success
-        case .failed: QuietColours.destructive
-        default: QuietColours.textSecondary
+        switch ServerConnectionSummary.tone(for: connection) {
+        case .success: QuietColours.success
+        case .failure: QuietColours.destructive
+        case .neutral: QuietColours.textSecondary
         }
     }
 }
@@ -134,10 +121,8 @@ private struct ServerConnectionView: View {
 
     let kind: ServerKind
 
-    @State private var address = ""
-    @State private var username = ""
-    @State private var password = ""
-    @State private var authMode: AuthMode = .password
+    /// The form's rules are Core's (`ServerSetupForm`), shared with Android.
+    @State private var form: ServerSetupForm
     @State private var state: ConnectionState = .editing
     @State private var confirmingRemove = false
     /// The sign-in in progress, so Cancel can stop it (AR5): a server that
@@ -150,41 +135,11 @@ private struct ServerConnectionView: View {
     /// it for a token, and `AudiobookshelfServer.authenticate` refuses
     /// `.apiKey` outright — so offering the choice there would be a control
     /// whose only outcome is an error.
-    private enum AuthMode: String, CaseIterable, Identifiable {
-        case password
-        case apiKey
-
-        var id: String { rawValue }
-
-        var title: String {
-            switch self {
-            case .password: String(localized: "Password")
-            case .apiKey: String(localized: "API key")
-            }
-        }
-
-        /// What the secret field is called.
-        var fieldLabel: String {
-            switch self {
-            case .password: String(localized: "Password")
-            case .apiKey: String(localized: "API key")
-            }
-        }
+    init(kind: ServerKind) {
+        self.kind = kind
+        _form = State(initialValue: ServerSetupForm(kind: kind))
     }
 
-    /// Whether this server has more than one way to sign in.
-    private var offersAuthChoice: Bool { kind == .navidrome }
-
-    /// The credential the form is describing.
-    /// An API key is pasted, and a paste brings a stray space or newline with
-    /// it; no key contains one. A password is taken exactly as typed.
-    private var credential: ServerCredential {
-        offersAuthChoice && authMode == .apiKey
-            ? .apiKey(password.trimmingCharacters(in: .whitespacesAndNewlines))
-            : .password(password)
-    }
-    /// Self-hosted passwords tend to be long and generated. Typing one blind
-    /// into a field that only ever reports "rejected" is a miserable loop.
     @State private var revealPassword = false
     @Environment(\.scenePhase) private var scenePhase
     @FocusState private var focus: Field?
@@ -207,7 +162,7 @@ private struct ServerConnectionView: View {
         NavigationStack {
             Form {
                 Section {
-                    TextField("Address", text: $address, prompt: Text(placeholderAddress))
+                    TextField("Address", text: $form.address, prompt: Text(form.placeholderAddress))
                         .textContentType(.URL)
                         .keyboardType(.URL)
                         .textInputAutocapitalization(.never)
@@ -216,7 +171,7 @@ private struct ServerConnectionView: View {
                         .submitLabel(.next)
                         .onSubmit { focus = .username }
 
-                    TextField("Username", text: $username)
+                    TextField("Username", text: $form.username)
                         .textContentType(.username)
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
@@ -229,18 +184,16 @@ private struct ServerConnectionView: View {
                     // form was the missing half, so every listener was on the
                     // salted-MD5 scheme whether or not their server offered
                     // better. See `ServerStore.test(kind:baseURL:username:credential:…)`.
-                    if offersAuthChoice {
-                        Picker("Sign in with", selection: $authMode) {
-                            ForEach(AuthMode.allCases) { mode in
-                                Text(mode.title).tag(mode)
-                            }
+                    if form.offersAuthChoice {
+                        Picker("Sign in with", selection: usesAPIKey) {
+                            Text("Password").tag(false)
+                            Text("API key").tag(true)
                         }
                         .pickerStyle(.segmented)
                         .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
                         // The secret means something different now; keeping the
                         // old one would submit a password as a key.
-                        .onChange(of: authMode) { _, _ in
-                            password = ""
+                        .onChange(of: form.usesAPIKey) { _, _ in
                             state = .editing
                             focus = .password
                         }
@@ -249,9 +202,9 @@ private struct ServerConnectionView: View {
                     HStack {
                         Group {
                             if revealPassword {
-                                TextField(secretLabel, text: $password)
+                                TextField(form.secretLabel, text: $form.secret)
                             } else {
-                                SecureField(secretLabel, text: $password)
+                                SecureField(form.secretLabel, text: $form.secret)
                             }
                         }
                         // On both, stated rather than left to UIKit's handling
@@ -263,7 +216,7 @@ private struct ServerConnectionView: View {
                         // to the password autofill heuristics, or Keychain
                         // suggests the wrong secret and offers to save a key
                         // under the server's password entry.
-                        .textContentType(authMode == .apiKey ? nil : .password)
+                        .textContentType(form.usesAPIKey ? nil : .password)
                         .focused($focus, equals: .password)
                         .submitLabel(.go)
                         .onSubmit { startConnecting() }
@@ -277,19 +230,19 @@ private struct ServerConnectionView: View {
                         }
                         .buttonStyle(.plain)
                         .accessibilityLabel(
-                            revealPassword ? "Hide \(secretLabel.lowercased())" : "Show \(secretLabel.lowercased())"
+                            revealPassword ? "Hide \(form.secretLabel.lowercased())" : "Show \(form.secretLabel.lowercased())"
                         )
                     }
                 } header: {
                     Text(kind.displayName)
                 } footer: {
-                    Text(footerText)
+                    Text(form.footer)
                 }
 
                 // Shown while typing, not after connecting. The point is that
                 // the downgrade is visible *before* a password is entered into
                 // a field that will post it in the clear.
-                if let warning = transportWarning {
+                if let warning = form.transportWarning {
                     Section {
                         VStack(alignment: .leading, spacing: 8) {
                             Label(warning.title, systemImage: "lock.open.trianglebadge.exclamationmark.fill")
@@ -385,7 +338,7 @@ private struct ServerConnectionView: View {
                 // their own password does not need it, and a destructive-looking
                 // "fill this in with something else" under a working server is
                 // an invitation to a mistake.
-                if existingConnection == nil {
+                if ServerSetupForm.offersDemo(for: kind, in: servers) {
                     Section {
                         Button {
                             useDemoServer()
@@ -440,7 +393,7 @@ private struct ServerConnectionView: View {
                         ProgressView()
                     } else {
                         Button("Connect") { startConnecting() }
-                        .disabled(!canSubmit)
+                        .disabled(!form.canSubmit)
                     }
                 }
             }
@@ -460,41 +413,10 @@ private struct ServerConnectionView: View {
         servers.connection(kind: kind)
     }
 
-    private var canSubmit: Bool {
-        !address.trimmingCharacters(in: .whitespaces).isEmpty
-            && !username.trimmingCharacters(in: .whitespaces).isEmpty
-            && !password.isEmpty
-    }
-
-    private var placeholderAddress: String {
-        kind == .navidrome ? "music.example.com" : "books.example.com"
-    }
-
-    /// `nil` for everything over TLS — which is every address that does not
-    /// spell out `http://`, because a bare host is coerced to `https`.
-    private var transportWarning: TransportWarning? {
-        ServerStore.parseBaseURL(address).flatMap { QuietCastCore.transportWarning(for: $0) }
-    }
-
-    /// What the secret field is called, so the label, the placeholder and the
-    /// show/hide button cannot come to disagree about which one is being asked
-    /// for.
-    private var secretLabel: String {
-        offersAuthChoice ? authMode.fieldLabel : String(localized: "Password")
-    }
-
-    private var footerText: String {
-        switch kind {
-        case .navidrome:
-            authMode == .apiKey
-                // Says where to get one, because "API key" is a Navidrome
-                // feature a listener may never have looked at, and a field with
-                // no way to fill it is worse than no field.
-                ? String(localized: "Your Navidrome address, with the port if it isn't the default. Create a key in Navidrome under Settings → Personal → API Keys. A key can be revoked without changing your password, and your password never leaves your server.")
-                : String(localized: "Your Navidrome address, with the port if it isn't the default. Plain host names are treated as https.")
-        case .audiobookshelf:
-            String(localized: "Your Audiobookshelf address. QuietCast exchanges your password for a token and stores only the token.")
-        }
+    /// The picker's side of `ServerSetupForm.setUsesAPIKey`, which empties
+    /// the secret when the choice changes.
+    private var usesAPIKey: Binding<Bool> {
+        Binding(get: { form.usesAPIKey }, set: { form.setUsesAPIKey($0) })
     }
 
     private var demo: DemoServer { DemoServer.forKind(kind) }
@@ -507,11 +429,7 @@ private struct ServerConnectionView: View {
     /// what they would have had to type, which is the more useful lesson if
     /// they go on to build a server of their own.
     private func useDemoServer() {
-        // Password, whatever the picker was on: neither demo issues API keys.
-        authMode = .password
-        address = demo.host
-        username = demo.username
-        password = demo.password
+        form.useDemo()
         state = .editing
         focus = nil
         QuietHaptics.selection.play()
@@ -519,10 +437,9 @@ private struct ServerConnectionView: View {
 
     private func prefill() {
         if let descriptor = existingConnection?.descriptor {
-            address = descriptor.baseURL.absoluteString
-            username = descriptor.username
+            form = ServerSetupForm(kind: kind, existing: descriptor)
         }
-        focus = address.isEmpty ? .address : .password
+        focus = form.address.isEmpty ? .address : .password
     }
 
     private func startConnecting(pinning fingerprint: String? = nil) {
@@ -533,105 +450,30 @@ private struct ServerConnectionView: View {
     /// - Parameter pinning: a fingerprint the user has explicitly accepted after
     ///   being shown it. Never set automatically.
     private func connect(pinning fingerprint: String? = nil) async {
-        guard canSubmit else { return }
-        // Said plainly, rather than "not a valid address": a password typed
-        // into the address is sent as HTTP Basic and saved as plain text with
-        // it, so the address is refused (`ServerStore.addressCarriesCredentials`).
-        if ServerStore.addressCarriesCredentials(address) {
-            state = .failed(String(localized: "Leave the username and password out of the address and enter them in the fields below, where QuietCast keeps them in the Keychain."))
-            return
-        }
-        guard let baseURL = ServerStore.parseBaseURL(address) else {
-            state = .failed(String(localized: "That doesn't look like a valid address."))
-            return
-        }
-
+        guard form.canSubmit else { return }
         focus = nil
         state = .testing
-
-        do {
-            let pending = try await servers.testAndCommit(
-                kind: kind,
-                baseURL: baseURL,
-                // Sent even for an API key, which does not authenticate with
-                // it: it is what `ServerStore.existingIdentity` matches on, and
-                // that is what keeps a server's `id` — and therefore every
-                // download, position and saved queue filed under it — when
-                // someone signs in again or switches auth mode.
-                username: username.trimmingCharacters(in: .whitespaces),
-                credential: credential,
-                pinnedCertificateSHA256: fingerprint
-            )
-            // Connecting a server is the single moment this app has to feel like
-            // it worked. It was silent.
+        // The rules (what is refused before a request, what a failure says,
+        // when the certificate is read back for the listener) are Core's:
+        // `ServerSetupForm.connect`, which Android's setup screen runs too.
+        switch await form.connect(to: servers, pinning: fingerprint) {
+        case let .connected(libraries):
+            // Connecting a server is the single moment this app has to feel
+            // like it worked. It was silent.
             QuietHaptics.success.play()
             withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) {
-                state = .succeeded(libraries: pending.libraries)
+                state = .succeeded(libraries: libraries)
             }
             try? await Task.sleep(for: .milliseconds(700))
             dismiss()
-        } catch ServerError.untrustedCertificate where fingerprint == nil {
-            // Read back what is being offered so the user can decide with the
-            // fingerprint in front of them, rather than blind.
-            if let info = await servers.inspectCertificate(at: baseURL) {
-                state = .untrusted(info)
-            } else {
-                state = .failed(ServerErrorText.message(for: .untrustedCertificate(host: baseURL.host() ?? String(localized: "That server"))))
-            }
-        } catch ServerError.cancelled {
+        case let .untrusted(info):
+            state = .untrusted(info)
+        case let .failed(message):
+            QuietHaptics.failure.play()
+            state = .failed(message)
+        case .cancelled, .incomplete:
             // The listener's own Cancel: the sheet is already closing.
             return
-        } catch let error as ServerError {
-            QuietHaptics.failure.play()
-            state = .failed(ServerErrorText.message(for: error))
-        } catch {
-            QuietHaptics.failure.play()
-            state = .failed(error.localizedDescription)
-        }
-    }
-}
-
-/// Turns a `ServerError` into something that tells the user what to do next.
-enum ServerErrorText {
-    static func message(for error: ServerError) -> String {
-        // `detail`, `message` and the `unsupportedServer` case are passed
-        // through untranslated on purpose: they are the *server's* own words,
-        // and putting them through a catalogue would either lose them or
-        // pretend to translate a sentence nobody here wrote.
-        switch error {
-        case let .invalidURL(value):
-            String(localized: "\(value) isn't a valid address.")
-        case .notAuthenticated:
-            String(localized: "Not signed in.")
-        case .credentialsRejected:
-            String(localized: "That username or password was rejected.")
-        case let .unsupportedServer(detail):
-            detail
-        case let .untrustedCertificate(host):
-            String(localized: "\(host) uses a certificate iOS doesn't trust. That's normal for a self-signed home server.")
-        case let .certificateChanged(host):
-            String(localized: "The certificate \(host) presents has changed since you trusted it. If you renewed it, sign in again to check the new fingerprint. If you didn't, someone may be intercepting the connection.")
-        case let .network(detail):
-            detail
-        case let .httpStatus(code, detail):
-            detail.map { String(localized: "The server returned \(code): \($0)") }
-                ?? String(localized: "The server returned \(code).")
-        case let .decoding(detail):
-            String(localized: "The server's response couldn't be read. \(detail)")
-        case let .remote(_, message):
-            message
-        case .notFound:
-            String(localized: "That item is no longer on the server.")
-        case let .notSupported(capability):
-            String(localized: "Not available yet: \(capability).")
-        case .cancelled:
-            String(localized: "Cancelled.")
-        case .gatewayRefused(.passwordPrompt):
-            String(localized: "Something in front of your server, such as a reverse proxy, asked for a password of its own. QuietCast can't answer that prompt: let QuietCast's paths through without it (/rest for Navidrome; /api, /login and /auth for Audiobookshelf), or connect by an address that skips it.")
-        case .gatewayRefused(.signInPage):
-            String(localized: "Your server's address answered with a web page instead of the server: usually the sign-in page of an access gateway such as Authelia, Authentik or Cloudflare Access, or a Wi-Fi network's own sign-in. QuietCast can't sign in there: let QuietCast's paths through, or connect by an address that skips it.")
-        case let .gatewayRefused(.refused(status)):
-            String(localized: "Something in front of your server refused QuietCast (HTTP \(status)): a reverse proxy, a firewall or an access gateway, not the server's own sign-in. Check that its rules let this device through.")
         }
     }
 }

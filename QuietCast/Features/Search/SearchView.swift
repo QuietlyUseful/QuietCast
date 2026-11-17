@@ -25,15 +25,17 @@ struct SearchView: View {
     /// Groups the listener has opened out past their preview.
     @State private var expandedGroups: Set<SearchLayout.Group> = []
     @State private var addingToPlaylist: MediaEntry?
+    /// This tab's pages, held so a long press's Go to actions can push.
+    @State private var path = NavigationPath()
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             VStack(spacing: 0) {
-                ForEach(servers.failedConnections) { connection in
+                ForEach(servers.failureNotices) { notice in
                     ServerFailureBanner(
-                        connection: connection,
-                        onSignIn: { signingIntoKind = connection.descriptor.kind },
-                        onRetry: { Task { await servers.reconnect(id: connection.id) } }
+                        notice: notice,
+                        onSignIn: { signingIntoKind = notice.kind },
+                        onRetry: { Task { await servers.reconnect(id: notice.id) } }
                     )
                 }
 
@@ -75,6 +77,8 @@ struct SearchView: View {
                 store.attach(servers: servers.serversByKind)
             }
         }
+        // On the stack, so every page pushed on it has it too.
+        .environment(\.quietOpenPage) { path.append($0) }
     }
 
     /// Never names a medium. Results come from every connected server, so
@@ -88,18 +92,58 @@ struct SearchView: View {
     private var content: some View {
         if !store.isConnected {
             offlineContent
-        } else if trimmedQuery.isEmpty {
-            idleState
-        } else if isQueryTooShort {
-            tooShortState
-        } else if store.isSearching {
-            ScrollView { QuietSkeletonList() }
-                .scrollDisabled(true)
-                .quietSkeleton("Searching")
-        } else if store.layout.isEmpty {
-            ContentUnavailableView.search(text: trimmedQuery)
         } else {
-            results
+            switch store.state(for: query) {
+            case .idle: idleState
+            case .tooShort: tooShortState
+            case .searching:
+                ScrollView { QuietSkeletonList() }
+                    .scrollDisabled(true)
+                    .quietSkeleton("Searching")
+            case .nothingFound:
+                if offersFindNewPodcasts {
+                    // Nothing in the library, and somewhere else to look.
+                    List {
+                        Section {
+                            ContentUnavailableView.search(text: trimmedQuery)
+                                .listRowBackground(Color.clear)
+                        }
+                        findNewPodcastsSection
+                    }
+                    .listStyle(.insetGrouped)
+                    .scrollContentBackground(.hidden)
+                    .scrollDismissesKeyboard(.immediately)
+                } else {
+                    ContentUnavailableView.search(text: trimmedQuery)
+                }
+            case .found: results
+            }
+        }
+    }
+
+    /// Core's rule (`PodcastSubscribing.offersFindNew`): the server's admin,
+    /// with something typed.
+    private var offersFindNewPodcasts: Bool {
+        PodcastSubscribing.offersFindNew(for: trimmedQuery, canAdd: AppServices.shared.canAddPodcasts)
+    }
+
+    /// One row under the library's own results. **Nothing is asked until it
+    /// is tapped**: what someone types to find their own music is not passed
+    /// to the podcast directory by their server, a letter at a time.
+    private var findNewPodcastsSection: some View {
+        Section {
+            Button {
+                router.route(to: .addPodcast(term: trimmedQuery))
+            } label: {
+                Label {
+                    Text(verbatim: PodcastSubscribing.findNew(for: trimmedQuery))
+                        .foregroundStyle(QuietColours.textPrimary)
+                } icon: {
+                    Image(systemName: "plus.magnifyingglass")
+                        .foregroundStyle(QuietAccent.podcast.colour)
+                }
+            }
+            .listRowBackground(QuietColours.surface)
         }
     }
 
@@ -119,10 +163,6 @@ struct SearchView: View {
         query.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
-    private var isQueryTooShort: Bool {
-        trimmedQuery.count < SearchStore.minimumLength
-    }
-
     // MARK: - No server reachable
 
     /// What downloaded audio is on the device at all, regardless of query —
@@ -138,21 +178,12 @@ struct SearchView: View {
     /// already on the device, filtered by the same field.
     @ViewBuilder
     private var offlineContent: some View {
-        if trimmedQuery.isEmpty {
-            if OfflineLibrary.shelves(from: offlineManifests).isEmpty {
-                notConnectedState
-            } else {
-                offlineIdleState
-            }
-        } else if isQueryTooShort {
-            tooShortState
-        } else {
-            let matches = OfflineLibrary.search(trimmedQuery, in: offlineManifests)
-            if matches.isEmpty {
-                ContentUnavailableView.search(text: trimmedQuery)
-            } else {
-                offlineResults(matches)
-            }
+        switch OfflineSearchState(query: query, manifests: offlineManifests, hasAnyServer: servers.hasAnyServer) {
+        case .ready: offlineIdleState
+        case .unreachable, .nothingConnected: notConnectedState
+        case .tooShort: tooShortState
+        case .nothingFound: ContentUnavailableView.search(text: trimmedQuery)
+        case .found: offlineResults(OfflineLibrary.search(trimmedQuery, in: offlineManifests))
         }
     }
 
@@ -323,11 +354,7 @@ struct SearchView: View {
 
     /// One way in per connected kind, in the Library's own reading order — so
     /// nothing is offered for a server that is not there.
-    private var browseDestinations: [LibraryFilter] {
-        LibraryTab.allCases
-            .filter { servers.connectedKinds.contains($0.kind) }
-            .map(\.defaultFilter)
-    }
+    private var browseDestinations: [LibraryFilter] { store.browseFilters }
 
     // MARK: - Results
 
@@ -352,6 +379,13 @@ struct SearchView: View {
                     ForEach(Array(shown.enumerated()), id: \.offset) { _, entry in
                         row(for: entry, isTop: false)
                     }
+                    // The server's next page, once what it sent is all on
+                    // screen: "Show all" opens out the first page, this goes
+                    // past it.
+                    if expanded || section.entries.count <= section.group.previewCount,
+                       store.moreAvailable.contains(section.group) {
+                        loadMoreRow(for: section.group)
+                    }
                     if section.entries.count > section.group.previewCount {
                         Button(expanded ? "Show fewer" : "Show all") {
                             withAnimation {
@@ -367,12 +401,35 @@ struct SearchView: View {
                     }
                 }
             }
+            // The library's results stay first.
+            if offersFindNewPodcasts { findNewPodcastsSection }
         }
         .listStyle(.insetGrouped)
         .scrollContentBackground(.hidden)
         // Typing and scrolling are different intentions. Dismissing the
         // keyboard on the first drag is what gives the results the screen.
         .scrollDismissesKeyboard(.immediately)
+    }
+
+    /// "Load more", or a spinner in its place while the page is on its way.
+    @ViewBuilder
+    private func loadMoreRow(for group: SearchLayout.Group) -> some View {
+        if store.loadingMore.contains(group) {
+            ProgressView()
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .listRowBackground(QuietColours.surface)
+        } else {
+            Button("Load more") {
+                Task {
+                    if !(await store.loadMore(group)) {
+                        QuietHaptics.failure.play()
+                        router.showToast("Can't reach your server", isFailure: true)
+                    }
+                }
+            }
+            .font(QuietTypography.itemSubtitle)
+            .listRowBackground(QuietColours.surface)
+        }
     }
 
     @ViewBuilder
@@ -387,12 +444,10 @@ struct SearchView: View {
             showsQuality: false
         )
 
-        // A track or an episode plays; everything else opens. The rule the
-        // whole phone follows, and the reason a book, which is playable and
-        // also a container, is not started by a tap. Either way the query was
-        // chosen, so it becomes a recent.
+        // A track or an episode plays; everything else opens (`EntryTap`).
+        // Either way the query was chosen, so it becomes a recent.
         Group {
-            if entry.isPlayable, entry.role != .book {
+            if entry.tap(in: .searching) == .play {
                 Button {
                     QuietHaptics.toggle.play()
                     store.commit(query)
@@ -463,19 +518,9 @@ struct SearchView: View {
     /// screen. Its own group rather than every result, because rolling from a
     /// track into an audiobook is not what anyone meant.
     private func play(_ entry: MediaEntry) {
-        player.resolveItem = { [store] entry in
-            try await store.playbackItem(for: entry)
-        }
-        // The songs (or episodes) shown with it, in the order shown, so the
-        // next track is the next row. The top result plays on its own.
-        let group = SearchLayout.Group(role: entry.role)
-        let playable = (store.layout.sections.first { $0.group == group }?.entries ?? [])
-            .filter(\.isPlayable)
-        guard let index = playable.firstIndex(of: entry) else {
-            Task { await player.play(entry: entry) }
-            return
-        }
-        Task { await player.play(entries: playable, startingAt: index) }
+        // The songs (or episodes) shown with it, in the order shown
+        // (`SearchLayout.playQueue`); both rules are Core's, Android's too.
+        Task { await AppServices.shared.play(entry, within: store.layout.playQueue(for: entry)) }
     }
 
     private static func sectionTitle(for kind: MediaKind) -> String {

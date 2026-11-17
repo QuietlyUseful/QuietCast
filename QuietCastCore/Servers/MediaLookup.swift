@@ -13,6 +13,9 @@ public enum MediaLookup {
     /// search away.
     static let findableRoles: Set<MediaEntry.Role> = [.album, .playlist, .artist, .track, .book, .podcast, .episode]
 
+    /// How long servers are given to answer a spoken request.
+    static let searchBudget: Duration = .seconds(5)
+
     /// Best matches for `query`, across every connected server, best first.
     ///
     /// Downloads answer when no server does, so "play the book I downloaded"
@@ -26,14 +29,30 @@ public enum MediaLookup {
         let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
         guard trimmed.count >= 2 else { return [] }
 
-        let found = await withTaskGroup(of: [MediaEntry].self) { group in
+        // **Bounded** (§3.91): a server out of reach does not refuse, it
+        // waits, up to two minutes, and Siri gives up long before that with
+        // the downloaded book never looked for. Whatever has answered by
+        // then is used; with nothing, the downloads answer.
+        let found = await withTaskGroup(of: [MediaEntry]?.self) { group in
             for (kind, server) in servers {
                 group.addTask {
                     (try? await server.search(trimmed, scope: .kind(kind)).entries) ?? []
                 }
             }
+            group.addTask {
+                try? await Task.sleep(for: searchBudget)
+                return nil
+            }
             var all: [MediaEntry] = []
-            for await entries in group { all += entries }
+            var answered = 0
+            for await entries in group {
+                guard let entries else { break }
+                all += entries
+                answered += 1
+                // Every server has answered: nothing to wait out.
+                if answered == servers.count { break }
+            }
+            group.cancelAll()
             return all
         }
         let candidates = found.isEmpty
@@ -96,7 +115,7 @@ public enum MediaLookup {
                 tracks += try await server.fullBrowse(target: .album(id: album.id.remoteID)).entries.filter(\.isPlayable)
             }
             return Array(tracks.prefix(maximumArtistTracks))
-        case .author, .series:
+        case .author, .series, .genre:
             return []
         }
     }
@@ -108,12 +127,12 @@ public enum MediaLookup {
         switch entry.role {
         case .album, .playlist:
             return downloads
-                .filter { $0.groupID == entry.id.remoteID && $0.state.isPlayableOffline }
+                .filter { $0.groupID == entry.id.remoteID && $0.hasAudioOnDevice }
                 .sorted { ($0.groupIndex ?? .max) < ($1.groupIndex ?? .max) }
                 .map(\.asMediaEntry)
         case .track, .episode, .book:
-            return downloads.contains { $0.id == entry.id && $0.state.isPlayableOffline } ? [entry] : []
-        case .podcast, .artist, .author, .series:
+            return downloads.contains { $0.id == entry.id && $0.hasAudioOnDevice } ? [entry] : []
+        case .podcast, .artist, .author, .series, .genre:
             return []
         }
     }

@@ -45,7 +45,7 @@ final class FakePurchases: PurchaseProviding, @unchecked Sendable {
 
     func product() async throws -> ProProduct {
         guard lock.withLock({ productIsAvailable }) else { throw PurchaseError.productUnavailable }
-        return ProProduct(id: StoreKitPurchases.proProductID, displayPrice: "£9.99", isFamilyShareable: true)
+        return ProProduct(id: ProProduct.proID, displayPrice: "£9.99", isFamilyShareable: true)
     }
 
     func purchase() async throws -> PurchaseOutcome {
@@ -83,7 +83,7 @@ extension ProStore {
     static func ownedForTesting() -> ProStore {
         let store = ProStore(
             purchases: FakePurchases(owned: true),
-            defaults: UserDefaults(suiteName: "quietcast.tests.pro.\(UUID().uuidString)")!
+            defaults: TestDefaults.named("quietcast.tests.pro.\(UUID().uuidString)")
         )
         store.assumeOwnedForTesting()
         return store

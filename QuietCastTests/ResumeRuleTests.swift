@@ -76,7 +76,7 @@ struct ResumeRuleTests {
         let playlist = snapshot([track], ageInHours: 20)
 
         let decision = decide(
-            trigger: .carPlay,
+            trigger: .carConnected,
             snapshots: [playlist, audiobook],
             finishedIDs: [book.id]
         )
@@ -92,7 +92,7 @@ struct ResumeRuleTests {
         let audiobook = snapshot([book], ageInHours: 0.05)
         let playlist = snapshot([entry("Track 1")], ageInHours: 20)
 
-        #expect(decide(trigger: .carPlay, snapshots: [playlist, audiobook]) == .play(.saved(audiobook)))
+        #expect(decide(trigger: .carConnected, snapshots: [playlist, audiobook]) == .play(.saved(audiobook)))
     }
 
     /// **What is loaded outranks anything on disk.** A paused book in the player
@@ -105,7 +105,7 @@ struct ResumeRuleTests {
         let book = entry("The Long Way Home", kind: .audiobook)
         let playlist = snapshot([entry("Track 1")], ageInHours: 0.01)
 
-        let decision = decide(trigger: .carPlay, loaded: book.id, snapshots: [playlist])
+        let decision = decide(trigger: .carConnected, loaded: book.id, snapshots: [playlist])
 
         #expect(decision == .play(.loaded(book.id)))
     }
@@ -119,7 +119,7 @@ struct ResumeRuleTests {
         let book = entry("An Old Book", kind: .audiobook)
         let ancient = snapshot([book], ageInHours: 24 * 9)
 
-        #expect(decide(trigger: .carPlay, loaded: book.id, snapshots: [ancient]) == .cue(.loaded(book.id)))
+        #expect(decide(trigger: .carConnected, loaded: book.id, snapshots: [ancient]) == .cue(.loaded(book.id)))
     }
 
     // MARK: - Somebody else's audio
@@ -134,7 +134,7 @@ struct ResumeRuleTests {
     @Test("Another app's audio is never played over")
     func otherAudioIsNeverInterrupted() {
         let saved = snapshot(ageInHours: 0.1)
-        for trigger in [ResumeTrigger.carPlay, .bluetoothAudio] {
+        for trigger in [ResumeTrigger.carConnected, .bluetoothAudio] {
             #expect(
                 decide(trigger: trigger, isOtherAudioPlaying: true, snapshots: [saved])
                     == .cue(.saved(saved)),
@@ -189,7 +189,7 @@ struct ResumeRuleTests {
 
     @Test("With the car setting off, a car does nothing")
     func respectsTheSetting() {
-        for trigger in [ResumeTrigger.carPlay, .bluetoothAudio] {
+        for trigger in [ResumeTrigger.carConnected, .bluetoothAudio] {
             #expect(
                 decide(trigger: trigger, snapshots: [snapshot()], isEnabled: false)
                     == .declined(.turnedOff)
@@ -199,7 +199,7 @@ struct ResumeRuleTests {
 
     @Test("Nothing to resume is not an error, it is nothing")
     func nothingToResume() {
-        #expect(decide(trigger: .carPlay) == .declined(.nothingToResume))
+        #expect(decide(trigger: .carConnected) == .declined(.nothingToResume))
     }
 
     /// An index past the end of the queue describes nothing playable. Treating
@@ -208,7 +208,7 @@ struct ResumeRuleTests {
     @Test("A snapshot pointing outside its own queue is not resumable")
     func unusableSnapshot() {
         let broken = PlaybackSnapshot(entries: [], index: 0, itemTime: 0, updatedAt: Date())
-        #expect(decide(trigger: .carPlay, snapshots: [broken]) == .declined(.nothingToResume))
+        #expect(decide(trigger: .carConnected, snapshots: [broken]) == .declined(.nothingToResume))
     }
 
     // MARK: - Staleness
@@ -220,7 +220,7 @@ struct ResumeRuleTests {
         // Yesterday evening: a car should carry on, a random speaker should not.
         let yesterday = snapshot(ageInHours: 20)
 
-        #expect(decide(trigger: .carPlay, snapshots: [yesterday]) == .play(.saved(yesterday)))
+        #expect(decide(trigger: .carConnected, snapshots: [yesterday]) == .play(.saved(yesterday)))
         #expect(decide(trigger: .bluetoothAudio, snapshots: [yesterday]) == .cue(.saved(yesterday)))
     }
 
@@ -229,7 +229,7 @@ struct ResumeRuleTests {
     @Test("Both car triggers cover a there-and-back commute")
     func commuteWorksOnBoth() {
         let thisMorning = snapshot(ageInHours: 10)
-        for trigger in [ResumeTrigger.carPlay, .bluetoothAudio] {
+        for trigger in [ResumeTrigger.carConnected, .bluetoothAudio] {
             #expect(
                 decide(trigger: trigger, snapshots: [thisMorning]) == .play(.saved(thisMorning)),
                 "\(trigger) must resume a listen from this morning"
@@ -240,7 +240,7 @@ struct ResumeRuleTests {
     @Test("A stale listen is cued silently rather than started")
     func staleIsCued() {
         let old = snapshot(ageInHours: 24 * 5)
-        #expect(decide(trigger: .carPlay, snapshots: [old]) == .cue(.saved(old)))
+        #expect(decide(trigger: .carConnected, snapshots: [old]) == .cue(.saved(old)))
     }
 
     /// A snapshot dated in the future is a clock that moved — a timezone change,
@@ -249,7 +249,7 @@ struct ResumeRuleTests {
     @Test("A snapshot from the future still resumes")
     func futureDatedSnapshotResumes() {
         let ahead = snapshot(ageInHours: -3)
-        #expect(decide(trigger: .carPlay, snapshots: [ahead]) == .play(.saved(ahead)))
+        #expect(decide(trigger: .carConnected, snapshots: [ahead]) == .play(.saved(ahead)))
     }
 
     /// Finishing a book and getting in the car must not start it again from
@@ -259,7 +259,7 @@ struct ResumeRuleTests {
     func finishedIsNotRestarted() {
         let done = entry("Episode 12", kind: .podcast)
         let recent = snapshot([done], ageInHours: 0.1)
-        #expect(decide(trigger: .carPlay, snapshots: [recent], finishedIDs: [done.id]) == .cue(.saved(recent)))
+        #expect(decide(trigger: .carConnected, snapshots: [recent], finishedIDs: [done.id]) == .cue(.saved(recent)))
     }
 
     // MARK: - Shape
@@ -278,7 +278,7 @@ struct ResumeRuleTests {
     /// and it is an interruption of anything else that holds one.
     @Test("Only CarPlay claims the session for something it has merely cued")
     func onlyCarPlayClaimsTheSession() {
-        #expect(ResumeTrigger.carPlay.claimsSessionWhenCueing)
+        #expect(ResumeTrigger.carConnected.claimsSessionWhenCueing)
         for trigger in [ResumeTrigger.bluetoothAudio, .appOpened, .listenerAsked] {
             #expect(!trigger.claimsSessionWhenCueing)
         }

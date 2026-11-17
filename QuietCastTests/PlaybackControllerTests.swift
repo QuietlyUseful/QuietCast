@@ -740,7 +740,11 @@ struct PlaybackControllerTests {
 
         controller.handleFailure(reason: "the file would not open")
 
-        #expect(controller.status == .failed("This file couldn't be played."))
+        // A stream that never opened is the server not being reached, and is
+        // said as that rather than blamed on the file (§3.91). Asserted by
+        // what it names, not by the sentence, which is localised (§3.61).
+        #expect(controller.status.isFailed)
+        #expect(controller.status.failureReason == CoreStrings.text("Couldn't reach your server to play this."))
     }
 
     @Test("Falling back does not fall back a second time onto the broken file")
@@ -1729,6 +1733,228 @@ struct PlaybackControllerTests {
         #expect(controller.sleepTimer == nil)
     }
 
+    // MARK: - Sleep timer: the fade (1.1 F1)
+
+    /// A real file with a chapter ending `chapterEnd` seconds in, so the
+    /// boundary is near and the player's clock really moves.
+    private func localChapteredBook(chapterEnd: TimeInterval) throws -> PlaybackItem {
+        var item = try localBook()
+        item.chapters = [
+            Chapter(id: 0, title: "One", start: 0, end: chapterEnd),
+            Chapter(id: 1, title: "Two", start: chapterEnd, end: 30)
+        ]
+        return item
+    }
+
+    private func waitForSleep(_ condition: () -> Bool) async {
+        let deadline = ContinuousClock.now + .seconds(10)
+        while !condition(), ContinuousClock.now < deadline {
+            try? await Task.sleep(for: .milliseconds(50))
+        }
+    }
+
+    @Test("End of chapter fades the player down inside the last thirty seconds, and turning it off puts it back")
+    func endOfChapterFades() async throws {
+        let (controller, _, _) = makeController()
+        await controller.play(try localChapteredBook(chapterEnd: 12))
+        controller.startSleepTimer(.endOfEpisode)
+
+        await waitForSleep { controller.player.volume < 1 }
+        #expect(controller.player.volume < 0.5, "twelve seconds from the stop is well into the fade")
+        #expect(controller.isPlaying)
+
+        controller.cancelSleepTimer()
+        #expect(controller.player.volume == 1, "turned off mid-fade, and the next play would be quiet")
+    }
+
+    @Test("When the timer stops playback the volume is back for the next play")
+    func finishedTimerRestoresVolume() async throws {
+        let (controller, _, _) = makeController()
+        await controller.play(try localChapteredBook(chapterEnd: 2))
+        controller.startSleepTimer(.endOfEpisode)
+
+        await waitForSleep { controller.sleepTimer == nil }
+        #expect(controller.sleepTimer == nil, "the timer never fired")
+        #expect(!controller.isPlaying)
+        #expect(controller.player.volume == 1, "stopped at silence, and the next play would be silent too")
+    }
+
+    @Test("A book the timer paused is left thirty seconds back, where the listener last heard it")
+    func timerLeavesABookBack() async throws {
+        let made = try TestAudio.makeFiles(count: 1, seconds: 60)
+        let book = PlaybackItem(
+            id: MediaID(serverID: server, kind: .audiobook, remoteID: "bk-rewind"),
+            title: "The Long Corridor",
+            duration: 60,
+            timeline: .single(duration: 60, source: .local(made.urls[0])),
+            chapters: [Chapter(id: 0, title: "One", start: 0, end: 45), Chapter(id: 1, title: "Two", start: 45, end: 60)]
+        )
+        let (controller, _, _) = makeController()
+        await controller.play(book)
+        controller.seek(to: 43)
+        await waitForSleep { controller.itemTime >= 43 }
+        controller.startSleepTimer(.endOfEpisode)
+
+        await waitForSleep { controller.sleepTimer == nil }
+        #expect(!controller.isPlaying)
+        #expect(controller.itemTime > 12 && controller.itemTime < 17, "left at \(controller.itemTime), not thirty seconds before the stop")
+    }
+
+    @Test("Music the timer paused stays where it stopped")
+    func timerLeavesMusicWhereItIs() async throws {
+        let (controller, _, _) = makeController()
+        await controller.play(try localTrack())
+        controller.startSleepCountdown(seconds: 2)
+        await waitForSleep { controller.sleepTimer == nil && controller.sleepRemaining == nil && !controller.isPlaying }
+        #expect(controller.itemTime >= 1, "music was moved back")
+    }
+
+    // MARK: - Sleep timer: a shake gives more time (1.3 F5)
+
+    @Test("Extending during the fade brings the volume back and counts down ten more minutes")
+    func extendingDuringTheFade() async throws {
+        let (controller, _, _) = makeController()
+        await controller.play(try localBook())
+        controller.startSleepCountdown(seconds: 8)
+        await waitForSleep { controller.player.volume < 1 }
+        #expect(controller.isSleepFading)
+
+        #expect(controller.extendSleepTimer())
+
+        #expect(controller.player.volume == 1, "still quiet after asking for more time")
+        #expect(!controller.isSleepFading)
+        #expect(controller.sleepTimer == .minutes(10))
+        let left = try #require(controller.sleepRemaining)
+        #expect(left > 600 && left <= 608, "\(left) seconds left, not what remained plus ten minutes")
+        #expect(controller.isPlaying)
+        controller.cancelSleepTimer()
+    }
+
+    @Test("Nothing is extended before the fade, so a phone in a pocket adds no time")
+    func extendingBeforeTheFadeDoesNothing() async throws {
+        let (controller, _, _) = makeController()
+        await controller.play(try localBook())
+        controller.startSleepTimer(.minutes(30))
+
+        #expect(!controller.extendSleepTimer())
+        #expect(controller.sleepRemaining == 1_800)
+        controller.cancelSleepTimer()
+        #expect(!controller.extendSleepTimer(), "extended a timer that is not running")
+    }
+
+    @Test("Extending an end of chapter timer turns it into a countdown")
+    func extendingEndOfChapter() async throws {
+        let (controller, _, _) = makeController()
+        await controller.play(try localChapteredBook(chapterEnd: 12))
+        controller.startSleepTimer(.endOfEpisode)
+        await waitForSleep { controller.isSleepFading }
+
+        #expect(controller.extendSleepTimer())
+        #expect(controller.sleepTimer == .minutes(10))
+        #expect(controller.player.volume == 1)
+        // Past where the chapter ended: still playing.
+        await waitForSleep { controller.itemTime > 13 }
+        #expect(controller.isPlaying, "stopped at the chapter it was extended past")
+        controller.cancelSleepTimer()
+    }
+
+    // MARK: - Volume levelling (1.3 F8)
+
+    private func levelledTrack(gain: Double) throws -> PlaybackItem {
+        var item = try localTrack()
+        item.replayGain = ReplayGain(trackGain: gain)
+        return item
+    }
+
+    private func levelling(_ controller: PlaybackController, _ mode: VolumeLevelling.Mode) -> ListeningSettings {
+        let settings = ListeningSettings(defaults: TestDefaults.named(UUID().uuidString))
+        settings.volumeLevelling = mode
+        controller.listening = settings
+        return settings
+    }
+
+    @Test("A loud track is turned down, and only when levelling is on")
+    func levelsALoudTrack() async throws {
+        let (controller, _, _) = makeController()
+        let settings = levelling(controller, .automatic)
+        await controller.play(try levelledTrack(gain: -6))
+        #expect(abs(controller.player.volume - 0.501) < 0.01, "played at \(controller.player.volume)")
+
+        settings.volumeLevelling = .off
+        controller.refreshLevelVolume()
+        #expect(controller.player.volume == 1)
+    }
+
+    @Test("With levelling off the server's gain is ignored")
+    func levellingOffByDefault() async throws {
+        let (controller, _, _) = makeController()
+        _ = levelling(controller, .off)
+        await controller.play(try levelledTrack(gain: -6))
+        #expect(controller.player.volume == 1)
+    }
+
+    @Test("The sleep fade ends by putting a levelled track back where levelling had it, not at full")
+    func fadeAndLevellingShareTheVolume() async throws {
+        let (controller, _, _) = makeController()
+        _ = levelling(controller, .automatic)
+        await controller.play(try levelledTrack(gain: -6))
+        controller.startSleepCountdown(seconds: 8)
+        await waitForSleep { controller.player.volume < 0.4 }
+        #expect(controller.player.volume < 0.4, "the fade never went below the levelled volume")
+
+        controller.cancelSleepTimer()
+        #expect(abs(controller.player.volume - 0.501) < 0.01, "left at \(controller.player.volume) after the fade")
+    }
+
+    @Test("The track after a levelled one is not left turned down")
+    func levellingFollowsTheItem() async throws {
+        let (controller, _, _) = makeController()
+        _ = levelling(controller, .automatic)
+        await controller.play(try levelledTrack(gain: -9))
+        #expect(controller.player.volume < 0.4)
+        await controller.play(try localTrack())
+        #expect(controller.player.volume == 1)
+    }
+
+    @Test("A book already paused when the timer runs out is not moved")
+    func pausedBookIsNotMoved() async throws {
+        let (controller, _, _) = makeController()
+        await controller.play(try localBook())
+        controller.seek(to: 20)
+        await waitForSleep { controller.itemTime >= 20 }
+        controller.startSleepCountdown(seconds: 1)
+        controller.pause()
+        let pausedAt = controller.itemTime
+        await waitForSleep { controller.sleepRemaining == nil }
+        #expect(abs(controller.itemTime - pausedAt) < 0.5, "moved from \(pausedAt) to \(controller.itemTime) with nothing missed")
+    }
+
+    @Test("A countdown fades as it ends, by the clock")
+    func countdownFades() async throws {
+        let (controller, _, _) = makeController()
+        await controller.play(try localTrack())
+        controller.startSleepCountdown(seconds: 3)
+        #expect(controller.sleepRemaining == 3)
+
+        await waitForSleep { controller.player.volume < 0.5 }
+        #expect(controller.player.volume < 0.5)
+        await waitForSleep { controller.sleepRemaining == nil }
+        #expect(!controller.isPlaying)
+        #expect(controller.player.volume == 1)
+    }
+
+    @Test("Stopping mid-fade puts the volume back")
+    func stopMidFadeRestoresVolume() async throws {
+        let (controller, _, _) = makeController()
+        await controller.play(try localTrack())
+        controller.startSleepCountdown(seconds: 5)
+        await waitForSleep { controller.player.volume < 1 }
+        #expect(controller.player.volume < 1)
+
+        controller.stop()
+        #expect(controller.player.volume == 1)
+    }
+
     @Test("Now Playing is told the rate is zero while paused")
     func nowPlayingReflectsPause() async {
         let (controller, _, nowPlaying) = makeController()
@@ -1775,6 +2001,7 @@ struct PlaybackControllerTests {
 
         #expect(controller.undoableSeek?.from == 3_600)
         #expect(controller.undoableSeek?.to == 3_400)
+        #expect(controller.offeredSeekUndo?.from == 3_600, "what both players offer back")
 
         controller.undoSeek()
 
@@ -1835,6 +2062,7 @@ struct PlaybackControllerTests {
 
         await controller.play(track())
         #expect(controller.undoableSeek == nil)
+        #expect(controller.offeredSeekUndo == nil)
     }
 
     @Test("Stopping clears the undo")
@@ -1925,8 +2153,10 @@ struct PlaybackControllerTests {
     /// The file backing track `number`, for asserting what the player holds.
     private func albumURL(_ number: Int) -> URL { Self.albumFiles.urls[number - 1] }
 
-    private func url(of playerItem: AVPlayerItem?) -> URL? {
-        (playerItem?.asset as? AVURLAsset)?.url
+    /// The file an engine item plays: on Apple platforms the item is the
+    /// `AVPlayerItem` itself (`AudioEngine+AVFoundation.swift`).
+    private func url(of playerItem: (any AudioEngineItem)?) -> URL? {
+        ((playerItem as? AVPlayerItem)?.asset as? AVURLAsset)?.url
     }
 
     /// The file the controller believes it is playing, after rolling gaplessly

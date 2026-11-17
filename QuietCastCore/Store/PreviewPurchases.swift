@@ -20,8 +20,19 @@ public final class PreviewPurchases: PurchaseProviding, @unchecked Sendable {
     }
 
     public func product() async throws -> ProProduct {
-        ProProduct(id: StoreKitPurchases.proProductID, displayPrice: "£9.99", isFamilyShareable: true)
+        ProProduct(id: ProProduct.proID, displayPrice: "£9.99", isFamilyShareable: Self.isFamilyShareable)
     }
+
+    /// What each platform's real store says, so a photograph promises no
+    /// more than the shop does. The App Store product has Family Sharing; the
+    /// Play product has no family library (play-console.md §5), and Play's
+    /// listing pictures said "One purchase covers your family group" in
+    /// every language until 23 Oct 2026.
+    #if os(Android)
+    static let isFamilyShareable = false
+    #else
+    static let isFamilyShareable = true
+    #endif
 
     public func purchase() async throws -> PurchaseOutcome {
         lock.withLock { owned = true }

@@ -1,5 +1,4 @@
 import Foundation
-import os
 import Observation
 
 /// Browse state for the music library.
@@ -98,12 +97,12 @@ public final class MusicLibraryStore {
     public private(set) var isLoadingMore = false
     @ObservationIgnored private let pageSize: Int
     @ObservationIgnored private let cache: LibraryCache
-    @ObservationIgnored private let defaults: UserDefaults
+    @ObservationIgnored private let defaults: any KeyValueStore
 
     public init(
         pageSize: Int = 60,
         cache: LibraryCache = LibraryCache(),
-        defaults: UserDefaults = .standard
+        defaults: any KeyValueStore = PlatformDefaults.standard
     ) {
         self.pageSize = pageSize
         self.cache = cache
@@ -156,7 +155,7 @@ public final class MusicLibraryStore {
     /// different tab than the one it is filed under is dropped, because
     /// `LibraryFilter` carries its own `tab` and the two disagreeing would show
     /// chips from one tab over another's content.
-    static func restore(from defaults: UserDefaults) -> BrowseMemory {
+    static func restore(from defaults: any KeyValueStore) -> BrowseMemory {
         let tab = defaults.string(forKey: Keys.tab).flatMap(LibraryTab.init(rawValue:)) ?? .music
 
         var filters: [LibraryTab: LibraryFilter] = [:]
@@ -487,7 +486,7 @@ public final class MusicLibraryStore {
             state = .loading
         }
 
-        let request = BrowseRequest(target: target, offset: 0, limit: pageSize, sort: sort)
+        let request = BrowseRequest(target: target, offset: 0, limit: Self.pageLimit(for: target, pageSize: pageSize), sort: sort)
         do {
             let page = try await server.browse(request)
             guard !Task.isCancelled, filter == requested else { return }
@@ -537,7 +536,7 @@ public final class MusicLibraryStore {
         let request = BrowseRequest(
             target: requested.target,
             offset: loadedCount,
-            limit: pageSize,
+            limit: Self.pageLimit(for: requested.target, pageSize: pageSize),
             sort: sort
         )
         do {
@@ -581,6 +580,31 @@ public final class MusicLibraryStore {
     // MARK: - Children
 
     /// Browses into an artist, album or playlist.
+    /// How much of a list one page asks for. The Artists index comes from
+    /// the server whole (`getArtists` has no paging) and the A to Z rail
+    /// needs every letter on the page, so it is taken whole rather than in
+    /// sixties; everything else pages.
+    nonisolated static func pageLimit(for target: BrowseRequest.Target, pageSize: Int) -> Int {
+        switch target {
+        case .artists, .libraryRoot: 10_000
+        default: pageSize
+        }
+    }
+
+    /// An artist's Top songs row (`MediaServer.topSongs`), empty when the
+    /// server has none or cannot be reached: the row is hidden, never shown
+    /// empty or as an error, since the albums beneath it are the page.
+    public func similarArtists(to artist: MediaEntry) async -> [MediaEntry] {
+        guard artist.role == .artist, let server = serversByKind[artist.id.kind] else { return [] }
+        return (try? await server.similarArtists(to: artist.id)) ?? []
+    }
+
+    /// An artist's Top songs row, as below.
+    public func topSongs(of artist: MediaEntry) async -> [MediaEntry] {
+        guard artist.role == .artist, let server = serversByKind[artist.id.kind] else { return [] }
+        return (try? await server.topSongs(byArtistNamed: artist.title)) ?? []
+    }
+
     public func children(of entry: MediaEntry) async throws -> [MediaEntry] {
         guard let server = serversByKind[entry.id.kind] else { throw ServerError.notAuthenticated }
 
@@ -594,6 +618,7 @@ public final class MusicLibraryStore {
         case .podcast: .podcast(id: entry.id.remoteID)
         case .author: .author(id: entry.id.remoteID)
         case .series: .seriesBooks(id: entry.id.remoteID)
+        case .genre: .genre(name: entry.id.remoteID)
         case .book, .track, .episode:
             throw ServerError.notSupported(capability: "\(entry.role.rawValue) is played, not opened")
         }
@@ -608,6 +633,17 @@ public final class MusicLibraryStore {
         let page = try await server.fullBrowse(target: target)
         await cache.store(page, forKey: key)
         return page.entries
+    }
+
+    /// A book's chapters, which its page lists in place of children: a book
+    /// has none to browse, and `children(of:)` refuses one.
+    ///
+    /// Not cached. They come with the play session (Audiobookshelf says which
+    /// files back the book and where each chapter falls only when one is
+    /// opened), the same round trip Play would cost.
+    public func chapters(of book: MediaEntry) async throws -> [Chapter] {
+        guard let server = serversByKind[book.id.kind] else { throw ServerError.notAuthenticated }
+        return try await server.chapters(for: book.id)
     }
 
     // MARK: - Playback

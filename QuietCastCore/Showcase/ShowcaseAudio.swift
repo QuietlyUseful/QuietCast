@@ -15,7 +15,14 @@ enum ShowcaseAudio {
 
     /// Low enough that an hour is a few megabytes, high enough to be an
     /// ordinary WAV as far as AVFoundation is concerned.
+    #if os(Android)
+    /// Android's `AudioTrack` plays nothing below 4 kHz: ExoPlayer stopped on
+    /// an `IllegalStateException` for every showcase track at 2 kHz (found by
+    /// `qa tour`, 2026-10-17). Four times the file, still under 10 MB.
+    private static let sampleRate = 8_000
+    #else
     private static let sampleRate = 2_000
+    #endif
 
     /// No single file is longer than this, whatever the item claims. A
     /// chapter of an hour is photographed in its first minute.
@@ -30,7 +37,7 @@ enum ShowcaseAudio {
     /// A silent file of about `seconds`, capped at `longestFile`.
     static func url(seconds: TimeInterval) -> URL {
         let length = Int(min(max(seconds, 1), longestFile).rounded())
-        let url = directory.appending(path: "silence-\(length).wav")
+        let url = directory.appending(path: "silence-\(length)-\(sampleRate).wav")
         if FileManager.default.fileExists(atPath: url.path) { return url }
         try? wav(seconds: length).write(to: url, options: .atomic)
         return url

@@ -10,13 +10,13 @@ import Testing
 @MainActor
 struct ProStoreTests {
 
-    private func freshDefaults() -> UserDefaults {
-        UserDefaults(suiteName: "quietcast.tests.pro.\(UUID().uuidString)")!
+    private func freshDefaults() -> any KeyValueStore {
+        TestDefaults.named("quietcast.tests.pro.\(UUID().uuidString)")
     }
 
     private func makeStore(
         _ purchases: FakePurchases = FakePurchases(),
-        defaults: UserDefaults? = nil
+        defaults: any KeyValueStore? = nil
     ) -> ProStore {
         ProStore(purchases: purchases, defaults: defaults ?? freshDefaults())
     }
@@ -244,7 +244,7 @@ struct ProStoreTests {
         purchases.setProductAvailable(true)
         await store.loadProduct()
 
-        #expect(store.product?.id == StoreKitPurchases.proProductID)
+        #expect(store.product?.id == ProProduct.proID)
         #expect(store.product?.displayPrice.isEmpty == false)
         #expect(!store.productUnavailable)
     }
@@ -287,7 +287,7 @@ struct ProStoreTests {
 struct PurchaseNeedsAPriceTests {
 
     private func store(_ purchases: FakePurchases) -> ProStore {
-        ProStore(purchases: purchases, defaults: UserDefaults(suiteName: "quietcast.tests.pro.\(UUID().uuidString)")!)
+        ProStore(purchases: purchases, defaults: TestDefaults.named("quietcast.tests.pro.\(UUID().uuidString)"))
     }
 
     @Test("With no price from the App Store the button is off, and pressing it buys nothing")
@@ -310,5 +310,127 @@ struct PurchaseNeedsAPriceTests {
         await pro.loadProduct()
         #expect(pro.product?.displayPrice == "£9.99")
         #expect(pro.canPurchase)
+    }
+}
+
+/// What the paywall says, decided once for both apps. Was in iOS's
+/// `ProContent`.
+@Suite("What the paywall says")
+@MainActor
+struct PaywallWordingTests {
+
+    private func store(_ purchases: FakePurchases = FakePurchases()) -> ProStore {
+        ProStore(purchases: purchases, defaults: TestDefaults.named("quietcast.tests.pro.\(UUID().uuidString)"))
+    }
+
+    @Test("What the listener reached for leads the list, and nothing is lost")
+    func reasonLeads() {
+        #expect(ProStore.features(leading: nil) == ProFeature.allCases)
+        #expect(ProStore.features(leading: .carPlayLibrary) == [.carPlayLibrary, .downloads, .automaticDownloads])
+        #expect(Set(ProStore.features(leading: .automaticDownloads)) == Set(ProFeature.allCases))
+    }
+
+    /// Reached from Settings, the paywall does not open on a reproach.
+    @Test("Spent free downloads are mentioned only when a refused download raised the paywall")
+    func allowanceSpent() async {
+        let pro = store()
+        await pro.start()
+        #expect(!pro.saysAllowanceSpent(reaching: .downloads), "said with downloads still left")
+        for _ in 1...3 { pro.recordFreeDownload() }
+        #expect(pro.saysAllowanceSpent(reaching: .downloads))
+        #expect(!pro.saysAllowanceSpent(reaching: nil))
+        #expect(!pro.saysAllowanceSpent(reaching: .carPlayLibrary))
+    }
+
+    @Test("An owner is never told their free downloads are spent")
+    func ownerNotTold() async {
+        let pro = store(FakePurchases(owned: true))
+        for _ in 1...3 { pro.recordFreeDownload() }
+        await pro.start()
+        #expect(!pro.saysAllowanceSpent(reaching: .downloads))
+    }
+
+    @Test("Each outcome has its notice, and a quiet store has none")
+    func notices() async {
+        let purchases = FakePurchases()
+        let pro = store(purchases)
+        await pro.start()
+        #expect(pro.notice == nil)
+
+        purchases.set(.fails)
+        await pro.purchase()
+        #expect(pro.notice == .failed)
+        pro.dismissError()
+        #expect(pro.notice == nil)
+
+        purchases.set(.pending)
+        await pro.purchase()
+        #expect(pro.notice == .pending)
+
+        let restoring = store()
+        await restoring.start()
+        await restoring.restore()
+        #expect(restoring.notice == .nothingToRestore)
+    }
+
+    @Test("No price and no store: says the store can't be reached")
+    func unreachable() async {
+        let purchases = FakePurchases()
+        purchases.setProductAvailable(false)
+        let pro = store(purchases)
+        await pro.start()
+        #expect(pro.notice == .storeUnreachable)
+
+        purchases.setProductAvailable(true)
+        await pro.loadProduct()
+        #expect(pro.notice == nil, "still unreachable once the price arrived")
+    }
+}
+
+/// When Pro is mentioned unasked (1.1): once after the first server
+/// connects, and the allowance as a download starts.
+@Suite("Pro, said at the right moments")
+@MainActor
+struct ProIntroductionTests {
+
+    private func store(_ purchases: FakePurchases = FakePurchases()) -> ProStore {
+        ProStore(purchases: purchases, defaults: TestDefaults.named("quietcast.tests.pro.\(UUID().uuidString)"))
+    }
+
+    @Test("Offered once after a server connects, and never again, whatever the answer")
+    func offeredOnce() async {
+        let pro = store()
+        #expect(await pro.shouldIntroduce(hasServer: true))
+        pro.markIntroduced()
+        #expect(await !pro.shouldIntroduce(hasServer: true), "offered a second time")
+    }
+
+    @Test("Not before a server is connected: a price before the app has shown it works")
+    func notWithoutAServer() async {
+        #expect(await !store().shouldIntroduce(hasServer: false))
+    }
+
+    /// The cached answer says free on a reinstall; the App Store knows better.
+    @Test("Never to an owner, asking the App Store rather than last launch's answer")
+    func neverToAnOwner() async {
+        let pro = store(FakePurchases(owned: true))
+        #expect(!pro.isPro, "the test needs the stale answer to start from")
+        #expect(await !pro.shouldIntroduce(hasServer: true))
+    }
+
+    @Test("The allowance is mentioned to a free listener, counted after the download, and never to an owner")
+    func allowanceToMention() async {
+        let free = store()
+        await free.start()
+        #expect(free.freeDownloadsToMention == 3)
+        free.recordFreeDownload()
+        #expect(free.freeDownloadsToMention == 2)
+        free.recordFreeDownload()
+        free.recordFreeDownload()
+        #expect(free.freeDownloadsToMention == 0)
+
+        let owner = store(FakePurchases(owned: true))
+        await owner.start()
+        #expect(owner.freeDownloadsToMention == nil)
     }
 }

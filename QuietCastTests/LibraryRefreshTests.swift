@@ -37,7 +37,7 @@ struct LibraryRefreshTests {
 
         let servers = ServerStore(
             credentials: InMemoryCredentialStore(),
-            defaults: UserDefaults(suiteName: "quietcast.tests.\(UUID().uuidString)")!
+            defaults: TestDefaults.named("quietcast.tests.\(UUID().uuidString)")
         )
         let before = servers.contentGeneration
         await servers.refreshContent(cache: cache)

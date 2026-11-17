@@ -14,7 +14,7 @@
             buildForAnalyzing = "NO">
             <BuildableReference
                BuildableIdentifier = "primary"
-               BlueprintIdentifier = "72A1C7BF6B43128AD4E2F731"
+               BlueprintIdentifier = "91D79BCFFD85533DB2CC766C"
                BuildableName = "QuietCast.app"
                BlueprintName = "QuietCast"
                ReferencedContainer = "container:QuietCast.xcodeproj">
@@ -28,7 +28,7 @@
             buildForAnalyzing = "NO">
             <BuildableReference
                BuildableIdentifier = "primary"
-               BlueprintIdentifier = "F3D5058E4F7A28CE4DA09653"
+               BlueprintIdentifier = "902F53ADBBBD125541F1E15B"
                BuildableName = "QuietCastUITests.xctest"
                BlueprintName = "QuietCastUITests"
                ReferencedContainer = "container:QuietCast.xcodeproj">
@@ -47,7 +47,7 @@
             parallelizable = "NO">
             <BuildableReference
                BuildableIdentifier = "primary"
-               BlueprintIdentifier = "F3D5058E4F7A28CE4DA09653"
+               BlueprintIdentifier = "902F53ADBBBD125541F1E15B"
                BuildableName = "QuietCastUITests.xctest"
                BlueprintName = "QuietCastUITests"
                ReferencedContainer = "container:QuietCast.xcodeproj">
@@ -69,7 +69,7 @@
          runnableDebuggingMode = "0">
          <BuildableReference
             BuildableIdentifier = "primary"
-            BlueprintIdentifier = "72A1C7BF6B43128AD4E2F731"
+            BlueprintIdentifier = "91D79BCFFD85533DB2CC766C"
             BuildableName = "QuietCast.app"
             BlueprintName = "QuietCast"
             ReferencedContainer = "container:QuietCast.xcodeproj">

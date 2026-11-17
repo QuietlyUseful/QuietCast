@@ -51,6 +51,12 @@ public struct ServerCapabilities: Hashable, Codable, Sendable {
     /// nothing read: reading playlists is gated by whether the server provides
     /// music at all.
     public let supportsPlaylistEditing: Bool
+    /// This account may add a podcast to the server (1.3 F10): on
+    /// Audiobookshelf, its admin. A fact about the *account*, read at every
+    /// sign-in, since an admin can change it.
+    public let canAddPodcasts: Bool
+    /// This account may remove one: Audiobookshelf's delete permission.
+    public let canRemovePodcasts: Bool
     /// What the server called itself — the Subsonic envelope's `type`, or `nil`
     /// for a server that does not say. Diagnostic only: the behaviour above is
     /// decided by the protocol version, not by the name.
@@ -68,6 +74,8 @@ public struct ServerCapabilities: Hashable, Codable, Sendable {
         supportsBookmarks: Bool,
         supportsFavourites: Bool,
         supportsPlaylistEditing: Bool,
+        canAddPodcasts: Bool = false,
+        canRemovePodcasts: Bool = false,
         serverType: String? = nil,
         serverVersion: String? = nil,
         extensions: Set<String> = []
@@ -78,6 +86,8 @@ public struct ServerCapabilities: Hashable, Codable, Sendable {
         self.supportsBookmarks = supportsBookmarks
         self.supportsFavourites = supportsFavourites
         self.supportsPlaylistEditing = supportsPlaylistEditing
+        self.canAddPodcasts = canAddPodcasts
+        self.canRemovePodcasts = canRemovePodcasts
         self.serverType = serverType
         self.serverVersion = serverVersion
         self.extensions = extensions
@@ -119,14 +129,19 @@ public struct ServerCapabilities: Hashable, Codable, Sendable {
         )
     }
 
-    public static func audiobookshelf() -> ServerCapabilities {
+    public static func audiobookshelf(
+        canAddPodcasts: Bool = false,
+        canRemovePodcasts: Bool = false
+    ) -> ServerCapabilities {
         ServerCapabilities(
             syncsResumePosition: true,
             recordsPlayCounts: true,
             supportsTranscoding: false,
             supportsBookmarks: true,
             supportsFavourites: false,
-            supportsPlaylistEditing: false
+            supportsPlaylistEditing: false,
+            canAddPodcasts: canAddPodcasts,
+            canRemovePodcasts: canRemovePodcasts
         )
     }
 

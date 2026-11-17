@@ -60,6 +60,10 @@ struct HelpSettingsView: View {
                     detail: "Every server you have connected is searched at once, and results are grouped by music, audiobooks and podcasts. Nothing is sent anywhere else."
                 )
                 HelpDisclosureRow(
+                    title: "Adding a podcast",
+                    detail: "Podcasts are kept on your Audiobookshelf server. If you are its admin, choose Add a podcast at the start of Library → Podcasts, or search and choose Find new podcasts. Your server looks the show up in the podcast directory, adds it and fetches its episodes, so it appears on all your devices. Only the cover pictures on that screen come straight from the directory. If you are not the admin, ask whoever runs the server to add it."
+                )
+                HelpDisclosureRow(
                     title: "What is free, and what QuietCast Pro adds",
                     detail: "Connecting your servers and streaming everything on them is free, for good: on your iPhone, the Lock Screen, AirPlay and Apple Watch, with search, the queue, lyrics, bookmarks, the sleep timer and Siri. QuietCast Pro is bought once, with no subscription, and adds three things: downloads without limit, new podcast episodes downloaded automatically, and browsing your whole library from CarPlay. Your first three downloads are free, so you can check it works with your own server before paying. Nothing already downloaded is ever locked. Pro belongs to your Apple Account: on a new iPhone, Settings → QuietCast Pro → Restore purchase brings it back."
                 )

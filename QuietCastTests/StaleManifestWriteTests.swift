@@ -55,6 +55,16 @@ struct StaleManifestWriteTests {
                 timeline: .single(duration: 60, source: .remote(descriptor.baseURL))
             )
         }
+        /// The book's files as the manifests here have them: two, a minute
+        /// each. Retry compares, and starts a changed book again (§3.91).
+        func downloadItem(for entry: MediaEntry) async throws -> PlaybackItem {
+            PlaybackItem(
+                id: entry.id, title: "The real title",
+                timeline: Timeline(sequentialDurations: [
+                    (60, .remote(descriptor.baseURL)), (60, .remote(descriptor.baseURL))
+                ])
+            )
+        }
         func streamRequest(for id: MediaID, part: Int, quality: StreamQuality) async throws -> URLRequest {
             URLRequest(url: descriptor.baseURL)
         }
@@ -213,7 +223,7 @@ struct StaleManifestWriteTests {
     func podcastRepairKeepsWhatFinishedMeanwhile() async {
         let (downloads, store, server, root) = setUp("stale-repair", kind: .podcast)
         defer { try? FileManager.default.removeItem(at: root) }
-        let defaults = UserDefaults(suiteName: "quietcast-tests-\(UUID().uuidString)")!
+        let defaults = TestDefaults.named("quietcast-tests-\(UUID().uuidString)")
         let id = MediaID(serverID: server.descriptor.id, kind: .podcast, remoteID: "show-1", subID: "ep-1")
         var episode = manifest(id, parts: 1, state: .downloading(fractionCompleted: 0.5))
         episode.subtitle = "2 hr ago"

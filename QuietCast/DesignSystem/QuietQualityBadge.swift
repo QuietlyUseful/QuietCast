@@ -52,17 +52,11 @@ struct QuietQualityBadge: View {
     init(tier: AudioQuality.Tier?, accent: QuietAccent) {
         self.accent = accent
         self.tier = tier
-        self.label = switch tier {
-        case .hiRes: "Hi-Res"
-        case .lossless: "Lossless"
-        case .lossy, nil: nil
-        }
+        // Core's words (`AudioQuality.Tier.collectionLabel`), which Android's
+        // album page uses too.
+        self.label = tier?.collectionLabel
         self.surroundLabel = nil
-        self.spokenLabel = switch tier {
-        case .hiRes: String(localized: "High resolution audio")
-        case .lossless: String(localized: "Lossless audio")
-        case .lossy, nil: ""
-        }
+        self.spokenLabel = tier?.collectionAccessibilityLabel ?? ""
         self.hidesAtAccessibilitySizes = false
     }
 

@@ -70,8 +70,15 @@ ui_test_target = project.new_target(:ui_test_bundle, 'QuietCastUITests', :ios, '
 # it needs pulls in the keychain/CarPlay/download machinery Core carries.
 watch_target = project.new_target(:application, 'QuietCastWatch', :watchos, '26.0')
 
+# The widgets (1.3 F6): an app extension. It links nothing from
+# QuietCastCore: a widget has a tight memory limit and needs one small file
+# of it, which is compiled into it directly, as the Watch's payload files are.
+widget_group = main_group.new_group('QuietCastWidgets', 'QuietCastWidgets')
+widget_target = project.new_target(:app_extension, 'QuietCastWidgets', :ios, '26.0')
+
 app_target.add_dependency(core_target)
 app_target.add_dependency(watch_target)
+app_target.add_dependency(widget_target)
 test_target.add_dependency(core_target)
 test_target.add_dependency(app_target)
 ui_test_target.add_dependency(app_target)
@@ -95,6 +102,12 @@ embed_watch_build_file = embed_watch_phase.add_file_reference(watch_target.produ
 embed_watch_build_file.settings = {
   'ATTRIBUTES' => ['RemoveHeadersOnCopy']
 }
+
+# Where Xcode's own "Embed Foundation Extensions" phase puts an extension.
+embed_extensions_phase = app_target.new_copy_files_build_phase('Embed Foundation Extensions')
+embed_extensions_phase.symbol_dst_subfolder_spec = :plug_ins
+embed_widget_build_file = embed_extensions_phase.add_file_reference(widget_target.product_reference)
+embed_widget_build_file.settings = { 'ATTRIBUTES' => ['RemoveHeadersOnCopy'] }
 
 def add_files(group, target, base, pattern, resources: false)
   Dir.glob(File.join(base, pattern)).sort.each do |path|
@@ -128,6 +141,26 @@ add_files(app_group, app_target, root, 'QuietCast/**/*.swift')
 add_files(tests_group, test_target, root, 'QuietCastTests/**/*.swift')
 add_files(ui_tests_group, ui_test_target, root, 'QuietCastUITests/**/*.swift')
 add_files(watch_group, watch_target, root, 'QuietCastWatch/**/*.swift')
+add_files(widget_group, widget_target, root, 'QuietCastWidgets/**/*.swift')
+# The one Core file the widgets read with: see `WidgetSnapshot`.
+widget_shared_group = widget_group.new_group('Shared', 'QuietCastCore/Widgets')
+widget_target.source_build_phase.add_file_reference(
+  widget_shared_group.new_file(File.join(root, 'QuietCastCore/Widgets/WidgetSnapshot.swift'))
+)
+# A bundle of its own, so a catalogue and a privacy manifest of its own.
+%w[Localizable.xcstrings PrivacyInfo.xcprivacy].each do |name|
+  path = File.join(root, 'QuietCastWidgets', name)
+  next unless File.exist?(path)
+  widget_target.resources_build_phase.add_file_reference(widget_group.new_file(path))
+end
+widget_entitlements_path = File.join(root, 'QuietCastWidgets/QuietCastWidgets.entitlements')
+widget_group.new_file(widget_entitlements_path) if File.exist?(widget_entitlements_path)
+widget_target.frameworks_build_phase.add_file_reference(
+  project.frameworks_group.new_file('System/Library/Frameworks/WidgetKit.framework', :sdk_root)
+)
+widget_target.frameworks_build_phase.add_file_reference(
+  project.frameworks_group.new_file('System/Library/Frameworks/SwiftUI.framework', :sdk_root)
+)
 
 # `AppShortcuts.xcstrings` is the Siri phrase table. It is written by
 # `tools/l10n/shortcuts.py`, not by hand and not by the compiler: without it
@@ -218,12 +251,14 @@ watch_shared_group = watch_group.new_group('Shared', 'QuietCastCore/Watch')
   watch_target.source_build_phase.add_file_reference(file_ref)
 end
 # The showcase's cover drawing, for the App Store's Apple Watch picture
-# (pre-submission hardening AR9). Core Graphics and Core Text only, and the
-# whole file is `#if DEBUG`, so a Release Watch app compiles nothing from it.
+# (pre-submission hardening AR9): the design, its canvas, and the Core
+# Graphics renderer. Every file is `#if DEBUG`, so a Release Watch app
+# compiles nothing from them.
 watch_showcase_group = watch_group.new_group('Showcase', 'QuietCastCore/Showcase')
-showcase_artwork = File.join(root, 'QuietCastCore/Showcase/ShowcaseArtwork.swift')
-if File.exist?(showcase_artwork)
-  watch_target.source_build_phase.add_file_reference(watch_showcase_group.new_file(showcase_artwork))
+%w[ShowcaseArtwork.swift ShowcaseCanvas.swift ShowcaseArtwork+Apple.swift].each do |name|
+  path = File.join(root, 'QuietCastCore/Showcase', name)
+  next unless File.exist?(path)
+  watch_target.source_build_phase.add_file_reference(watch_showcase_group.new_file(path))
 end
 
 entitlements_path = File.join(root, 'QuietCast/QuietCast.entitlements')
@@ -274,7 +309,7 @@ project.targets.each do |target|
     config.build_settings['CLANG_ENABLE_OBJC_WEAK'] = 'YES'
     config.build_settings['CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER'] = 'YES'
     config.build_settings['SWIFT_VERSION'] = '6.0'
-    config.build_settings['MARKETING_VERSION'] = '1.0'
+    config.build_settings['MARKETING_VERSION'] = '1.3'
     config.build_settings['CURRENT_PROJECT_VERSION'] = build_number
     config.build_settings['CODE_SIGN_STYLE'] = 'Automatic'
     config.build_settings['GENERATE_INFOPLIST_FILE'] = 'NO'
@@ -306,7 +341,24 @@ watch_target.build_configurations.each do |config|
   config.build_settings['SKIP_INSTALL'] = 'YES'
 end
 
+widget_target.build_configurations.each do |config|
+  # An extension's identifier must begin with its app's.
+  config.build_settings['PRODUCT_BUNDLE_IDENTIFIER'] = 'uk.co.quietlyuseful.quietcast.widgets'
+  config.build_settings['INFOPLIST_FILE'] = 'QuietCastWidgets/Info.plist'
+  config.build_settings['PRODUCT_NAME'] = 'QuietCastWidgets'
+  config.build_settings['DEVELOPMENT_TEAM'] = quietly_useful_team_id
+  config.build_settings['CODE_SIGN_ENTITLEMENTS'] = 'QuietCastWidgets/QuietCastWidgets.entitlements'
+  config.build_settings['SKIP_INSTALL'] = 'YES'
+  config.build_settings['APPLICATION_EXTENSION_API_ONLY'] = 'YES'
+  config.build_settings['LD_RUNPATH_SEARCH_PATHS'] = ['$(inherited)', '@executable_path/Frameworks', '@executable_path/../../Frameworks']
+  # No module verifier: that setting is for frameworks.
+  config.build_settings['ENABLE_MODULE_VERIFIER'] = 'NO'
+end
+
 project.root_object.attributes['TargetAttributes'] ||= {}
+project.root_object.attributes['TargetAttributes'][widget_target.uuid] ||= {}
+project.root_object.attributes['TargetAttributes'][widget_target.uuid]['DevelopmentTeam'] = quietly_useful_team_id
+project.root_object.attributes['TargetAttributes'][widget_target.uuid]['ProvisioningStyle'] = 'Automatic'
 project.root_object.attributes['TargetAttributes'][app_target.uuid] ||= {}
 project.root_object.attributes['TargetAttributes'][app_target.uuid]['DevelopmentTeam'] = quietly_useful_team_id
 project.root_object.attributes['TargetAttributes'][app_target.uuid]['ProvisioningStyle'] = 'Automatic'

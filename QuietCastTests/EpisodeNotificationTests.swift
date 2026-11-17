@@ -73,7 +73,7 @@ struct EpisodeNotificationTests {
     private func notifier(
         status: UNAuthorizationStatus,
         failing: Set<String> = [],
-        defaults: UserDefaults
+        defaults: any KeyValueStore
     ) -> (EpisodeNotifier, () -> [String]) {
         var posted: [String] = []
         let notifier = EpisodeNotifier(
@@ -92,7 +92,7 @@ struct EpisodeNotificationTests {
     @MainActor
     @Test("An episode whose notification failed to post is not marked announced")
     func failedPostIsNotRemembered() async {
-        let defaults = UserDefaults(suiteName: "quietcast.tests.\(UUID().uuidString)")!
+        let defaults = TestDefaults.named("quietcast.tests.\(UUID().uuidString)")
         let good = newEpisode(title: "Posted")
         let bad = newEpisode(title: "Refused")
         let (notifier, _) = notifier(
@@ -112,7 +112,7 @@ struct EpisodeNotificationTests {
     @MainActor
     @Test("A provisional grant is permission to post quietly")
     func provisionalPermissionPosts() async {
-        let defaults = UserDefaults(suiteName: "quietcast.tests.\(UUID().uuidString)")!
+        let defaults = TestDefaults.named("quietcast.tests.\(UUID().uuidString)")
         let (notifier, posted) = notifier(status: .provisional, defaults: defaults)
 
         await notifier.announce([newEpisode()])
@@ -123,7 +123,7 @@ struct EpisodeNotificationTests {
     @MainActor
     @Test("Denied permission posts nothing and remembers nothing")
     func deniedPostsNothing() async {
-        let defaults = UserDefaults(suiteName: "quietcast.tests.\(UUID().uuidString)")!
+        let defaults = TestDefaults.named("quietcast.tests.\(UUID().uuidString)")
         let (notifier, posted) = notifier(status: .denied, defaults: defaults)
 
         await notifier.announce([newEpisode()])

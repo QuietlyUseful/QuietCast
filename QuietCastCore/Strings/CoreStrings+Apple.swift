@@ -1,3 +1,4 @@
+#if canImport(Darwin)
 import Foundation
 
 /// Localised text that originates in `QuietCastCore`.
@@ -11,6 +12,12 @@ import Foundation
 /// while every button around them was translated.
 ///
 /// So Core has a catalogue of its own, and this is the only way into it.
+///
+/// The text-lookup port (docs/android/shared-code.md §3): this is the Apple
+/// adapter, Foundation's own lookup. **The argument stays a
+/// `String.LocalizationValue`**, because that type is how Xcode's extractor
+/// finds Core's strings at all; `CoreStrings+Android.swift` gives Android the
+/// same spelling over a `StringTable`.
 public enum CoreStrings {
     /// Core's bundle, found through a type that lives in it.
     ///
@@ -80,3 +87,4 @@ public enum CoreStrings {
 
     private final class BundleToken {}
 }
+#endif

@@ -23,7 +23,7 @@ struct DownloadObserverTests {
         return AppServices(
             servers: ServerStore(
                 credentials: InMemoryCredentialStore(),
-                defaults: UserDefaults(suiteName: UUID().uuidString)!
+                defaults: TestDefaults.named(UUID().uuidString)
             ),
             player: PlaybackController(),
             progress: ProgressCoordinator(store: ProgressStore(directory: directory)),
@@ -34,7 +34,7 @@ struct DownloadObserverTests {
                 // existing session — see `DownloadManager.makeSession`.
                 sessionIdentifier: "uk.co.quietlyuseful.quietcast.tests.\(UUID().uuidString)"
             ),
-            listening: ListeningSettings(defaults: UserDefaults(suiteName: UUID().uuidString)!),
+            listening: ListeningSettings(defaults: TestDefaults.named(UUID().uuidString)),
             lastPlayed: PlaybackSnapshotStore(directory: directory),
             pro: .ownedForTesting()
         )

@@ -1,5 +1,4 @@
 import Foundation
-import os
 
 /// The HTTP layer both adapters share.
 ///
@@ -8,7 +7,7 @@ import os
 /// nothing; "that host isn't answering" and "the certificate isn't trusted" tell
 /// them what to do next.
 actor ServerHTTPClient {
-    private let session: URLSession
+    private let transport: any HTTPTransport
     private let baseURL: URL
     private let decoder: JSONDecoder
 
@@ -31,42 +30,10 @@ actor ServerHTTPClient {
         self.decoder = decoder
         self.maximumResponseBytes = maximumResponseBytes
 
-        // **Ephemeral, and no URL cache at all.** This was `.default`, which is
-        // the shared `URLCache` and the shared cookie jar, both written to disk:
-        // `Cache.db` kept every response with the request that fetched it,
-        // signed URL and `Authorization` header included, and the jar kept the
-        // 30-day `refresh_token` Audiobookshelf's `/login` sets as a cookie even
-        // when the tokens are asked for in the body (§3.73). Ephemeral keeps its
-        // cookies in memory for this client's life, which is all a server
-        // behind a proxy that sets them could want. `LibraryCache` is this
-        // app's cache, and it holds no request.
-        let configuration = URLSessionConfiguration.ephemeral
-        configuration.urlCache = nil
-        configuration.requestCachePolicy = .reloadIgnoringLocalCacheData
-        // Already the floor on iOS 27, and said here rather than relied on:
-        // `NSAllowsLocalNetworking` lifts App Transport Security's own TLS
-        // requirements for a LAN address, which is most home servers.
-        configuration.tlsMinimumSupportedProtocolVersion = .TLSv12
-        configuration.timeoutIntervalForRequest = 20
-        configuration.timeoutIntervalForResource = 120
-        // Wait for the network rather than failing instantly. A first request to
-        // a home server can hit -1009 while the interface is still settling, even
-        // with a satisfied path — which is what happened on the first real
-        // Navidrome connection, and which succeeded on an immediate retry.
-        configuration.waitsForConnectivity = true
-        configuration.httpAdditionalHeaders = ["User-Agent": Self.userAgent]
-        if let protocolClasses {
-            configuration.protocolClasses = protocolClasses
-        }
-
-        session = URLSession(
-            configuration: configuration,
-            delegate: ServerTrustEvaluator(
-                pinnedFingerprint: descriptor.pinnedCertificateSHA256,
-                expectedScope: PinScope(url: descriptor.baseURL)
-            ),
-            delegateQueue: nil
-        )
+        // Ephemeral, with no URL cache, a pin for this server's own host and
+        // port only, no redirect off it, and waiting for a network that is
+        // still settling: `HTTPTransportPolicy.server`, `URLSessionTransport`.
+        transport = PlatformHTTP.makeTransport(.server(descriptor, protocolClasses: protocolClasses))
     }
 
     /// Who is asking, for the server's own logs (pre-submission hardening
@@ -75,7 +42,7 @@ actor ServerHTTPClient {
     /// of requests knows what made them and where to say so.
     static let userAgent: String = {
         let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String
-        return "QuietCast/\(version ?? "1") (iOS; +https://quietlyuseful.co.uk/quietcast/)"
+        return "QuietCast/\(version ?? "1") (\(PlatformHTTP.systemName); +https://quietlyuseful.co.uk/quietcast/)"
     }()
 
     /// The longest `Retry-After` worth waiting for before trying once more.
@@ -94,7 +61,7 @@ actor ServerHTTPClient {
 
     /// What this client's session keeps, for the tests that say it keeps
     /// nothing on disk.
-    nonisolated var configuration: URLSessionConfiguration { session.configuration }
+    nonisolated var configuration: URLSessionConfiguration? { (transport as? URLSessionTransport)?.configuration }
 
     /// Drops the cookies named, whichever host set them.
     ///
@@ -104,10 +71,7 @@ actor ServerHTTPClient {
     /// every request until the app quits. See
     /// `AudiobookshelfServer.secretCookies`.
     func forgetCookies(named names: Set<String>) {
-        guard let jar = session.configuration.httpCookieStorage else { return }
-        for cookie in jar.cookies ?? [] where names.contains(cookie.name) {
-            jar.deleteCookie(cookie)
-        }
+        transport.forgetCookies(named: names)
     }
 
     /// The most any API response may be.
@@ -123,7 +87,7 @@ actor ServerHTTPClient {
     private let maximumResponseBytes: Int
 
     deinit {
-        session.invalidateAndCancel()
+        transport.invalidate()
     }
 
     /// Builds a URL against the server's base, appending path and query.
@@ -240,8 +204,7 @@ actor ServerHTTPClient {
                 }
                 throw refusal
             }
-            let body = String(data: response.0, encoding: .utf8)
-            let detail = (body?.isEmpty == false) ? String(body!.prefix(200)) : nil
+            let detail = Self.readableDetail(response.0)
             ServerLog.http.error(
                 "\(method, privacy: .public) \(path, privacy: .public) returned \(http.statusCode, privacy: .public)"
             )
@@ -303,6 +266,19 @@ actor ServerHTTPClient {
     }
 
     /// Whether a redirect is the same server sending `http` to `https`.
+    /// The words of an error's body worth showing a listener, if any: a
+    /// server's own plain sentence, trimmed and capped. **Never a web page**,
+    /// whatever it is labelled: an error page's markup read as the reason
+    /// (found 2026-10-17, a 501 page on Android's setup screen). The body's
+    /// shape decides, not `Content-Type`, because Audiobookshelf labels its
+    /// bare "Unauthorized" `text/html`.
+    nonisolated static func readableDetail(_ body: Data) -> String? {
+        guard let text = String(data: body, encoding: .utf8)?.trimmingCharacters(in: .whitespacesAndNewlines),
+              !text.isEmpty, !text.hasPrefix("<")
+        else { return nil }
+        return String(text.prefix(200))
+    }
+
     nonisolated static func isUpgradeToHTTPS(from original: URL?, location: String?) -> Bool {
         guard let original, original.scheme?.lowercased() == "http",
               let location, let next = URL(string: location, relativeTo: original)?.absoluteURL,
@@ -350,27 +326,15 @@ actor ServerHTTPClient {
         return formatter
     }()
 
-    /// The body, read until it ends or passes `maximumResponseBytes`.
-    ///
-    /// Refused early when the server declares a length over the cap, and cut
-    /// off as soon as it passes it when it declares none.
+    /// The body, read until it ends or passes `maximumResponseBytes`: refused
+    /// early when the server declares a length over the cap, and cut off as
+    /// soon as it passes it when it declares none.
     private func boundedData(for request: URLRequest) async throws -> (Data, URLResponse) {
-        let (bytes, response) = try await session.bytes(for: request)
-        let declared = response.expectedContentLength
-        if declared > Int64(maximumResponseBytes) {
-            bytes.task.cancel()
+        do {
+            return try await transport.data(for: request, limit: maximumResponseBytes)
+        } catch let error as URLError where error.code == .dataLengthExceedsMaximum {
             throw Self.tooLarge
         }
-        var data = Data()
-        if declared > 0 { data.reserveCapacity(Int(declared)) }
-        for try await byte in bytes {
-            data.append(byte)
-            if data.count > maximumResponseBytes {
-                bytes.task.cancel()
-                throw Self.tooLarge
-            }
-        }
-        return (data, response)
     }
 
     private static var tooLarge: ServerError {

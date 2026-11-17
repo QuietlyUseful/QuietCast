@@ -235,6 +235,26 @@ public struct Timeline: Hashable, Codable, Sendable {
         })
     }
 
+    /// How far apart two parts' edges may be and still count as touching.
+    /// Servers round each file's length, so offsets drift by fractions of a
+    /// second; a missing file is minutes.
+    static let seamTolerance: TimeInterval = 1
+
+    /// The part after `index` when it begins where that one ends, for
+    /// pre-loading: a timeline built from a download with a file missing has a
+    /// hole there, and rolling gaplessly across it would skip the listener
+    /// past audio they never heard (§3.91).
+    public func contiguousPart(after index: Int) -> Part? {
+        guard let current = part(at: index), let next = part(after: index) else { return nil }
+        return next.startOffset - current.endOffset <= Self.seamTolerance ? next : nil
+    }
+
+    /// Whether `itemTime` falls inside a part this timeline actually has.
+    /// False inside a hole, and past the last part's end.
+    public func covers(_ itemTime: TimeInterval) -> Bool {
+        parts.contains { itemTime >= $0.startOffset - Self.seamTolerance && itemTime < $0.endOffset }
+    }
+
     /// Moves a part onto its fallback source, for when the current one will not
     /// play. Returns `nil` when there is nothing to fall back to.
     public func fallingBack(atIndex index: Int) -> Timeline? {

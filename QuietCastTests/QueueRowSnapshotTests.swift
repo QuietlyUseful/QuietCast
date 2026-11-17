@@ -24,7 +24,7 @@ struct QueueRowSnapshotTests {
         )
         .environment(ServerStore(
             credentials: InMemoryCredentialStore(),
-            defaults: UserDefaults(suiteName: "quietcast.tests.\(UUID().uuidString)")!
+            defaults: TestDefaults.named("quietcast.tests.\(UUID().uuidString)")
         ))
         .frame(width: Self.width)
         .background(Color.white)

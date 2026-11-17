@@ -33,7 +33,12 @@ actor AudiobookshelfServer: MediaServer {
     }
 
     var capabilities: ServerCapabilities {
-        get async { .audiobookshelf() }
+        get async {
+            .audiobookshelf(
+                canAddPodcasts: account?.isAdmin ?? false,
+                canRemovePodcasts: account?.canDelete ?? false
+            )
+        }
     }
 
     // MARK: - Auth
@@ -79,6 +84,10 @@ actor AudiobookshelfServer: MediaServer {
             credential = response.credential
             credentialUpdated(response.credential)
             await http.forgetCookies(named: Self.secretCookies)
+            // Who this account is (an admin may add podcasts). The other
+            // two ways in learn it from the request that checks the token;
+            // a sign-in that worked is not failed for want of it.
+            _ = try? await refreshAccount()
         case .apiKey:
             throw ServerError.unsupportedServer(
                 detail: CoreStrings.text("Audiobookshelf signs in with a username and password.")
@@ -228,8 +237,11 @@ actor AudiobookshelfServer: MediaServer {
         ServerLog.connection.info("Refreshed Audiobookshelf access token")
     }
 
+    /// Checks the token by asking who it belongs to, and keeps the answer:
+    /// the same request says whether this account is the server's admin.
     private func verify(token: String) async throws {
-        _ = try await http.data(for: authorised(URLRequest(url: try http.url(path: "api/me")), token: token))
+        let data = try await http.data(for: authorised(URLRequest(url: try http.url(path: "api/me")), token: token))
+        account = try? JSONDecoder().decode(Account.self, from: data)
     }
 
     private func authorised(_ request: URLRequest, token: String? = nil) throws -> URLRequest {
@@ -268,12 +280,17 @@ actor AudiobookshelfServer: MediaServer {
     /// issuing only short-lived tokens the outbox stopped draining an hour
     /// after sign-in, and positions stayed on the phone.
     private func send(_ build: () throws -> URLRequest) async throws {
+        _ = try await fetch(build)
+    }
+
+    /// `perform` for a request whose answer is read as it came.
+    private func fetch(_ build: () throws -> URLRequest) async throws -> Data {
         let token = currentToken
         do {
-            _ = try await http.data(for: try authorised(build(), token: token))
+            return try await http.data(for: try authorised(build(), token: token))
         } catch let error as ServerError where error.isAuthenticationFailure {
             try await renewAccessToken(refusing: token)
-            _ = try await http.data(for: try authorised(build()))
+            return try await http.data(for: try authorised(build()))
         }
     }
 
@@ -538,6 +555,9 @@ actor AudiobookshelfServer: MediaServer {
 
         case .series:
             return try await browseSeries(request)
+
+        case .genres, .genre:
+            throw ServerError.notSupported(capability: "Audiobookshelf has no music genres")
 
         case let .seriesBooks(id):
             guard let library = try await library(for: .audiobook) else { return .empty }
@@ -899,11 +919,62 @@ actor AudiobookshelfServer: MediaServer {
         return chapters
     }
 
-    private func libraryItem(id: String) async throws -> ABSLibraryItem {
+    /// One item, expanded: asked for once however many callers want it at the
+    /// same moment (1.3 F9).
+    ///
+    /// Home's resume shelf, a detail page, the chapter list and playback each
+    /// read the same item, and on a cold launch they do it inside the same
+    /// few seconds: the log showed `/api/items/{id}` two and three times
+    /// over, 43 to 46 KB each (state-of-the-app §5.1 item 11). Each caller is
+    /// right to ask. None of them needs an answer newer than the one that
+    /// arrived a moment ago, so that answer is kept for `itemWindow`, and a
+    /// request already on its way is joined rather than repeated.
+    ///
+    /// **Short on purpose.** This is not `LibraryCache`: it decides nothing
+    /// about staleness, and anything that asks after the window gets the
+    /// server's answer as before. A failure is never kept.
+    private func libraryItem(id: String, now: Date = Date()) async throws -> ABSLibraryItem {
+        if let recent = recentItems[id], now.timeIntervalSince(recent.fetchedAt) < Self.itemWindow {
+            return recent.item
+        }
+        if let flight = itemFlights[id] {
+            return try await flight.value
+        }
+        let flight = Task { try await self.fetchLibraryItem(id: id) }
+        itemFlights[id] = flight
+        defer { itemFlights[id] = nil }
+        let item = try await flight.value
+
+        // Expired first, then the oldest, so this stays bounded: an expanded
+        // item is tens of kilobytes.
+        recentItems = recentItems.filter { now.timeIntervalSince($0.value.fetchedAt) < Self.itemWindow }
+        if recentItems.count >= Self.maximumRecentItems,
+           let oldest = recentItems.min(by: { $0.value.fetchedAt < $1.value.fetchedAt })?.key {
+            recentItems.removeValue(forKey: oldest)
+        }
+        recentItems[id] = (item, Date())
+        return item
+    }
+
+    private func fetchLibraryItem(id: String) async throws -> ABSLibraryItem {
         let url = try http.url(path: "api/items/\(id)", query: [
             URLQueryItem(name: "expanded", value: "1")
         ])
         return try await perform(ABSLibraryItem.self) { URLRequest(url: url) }
+    }
+
+    /// How long an item's answer stands in for asking again. Long enough to
+    /// cover a launch or a tap that opens a page and plays from it; short
+    /// enough that pulling to refresh a show a moment later is not answered
+    /// from memory for long.
+    static let itemWindow: TimeInterval = 20
+    static let maximumRecentItems = 8
+    private var recentItems: [String: (item: ABSLibraryItem, fetchedAt: Date)] = [:]
+    private var itemFlights: [String: Task<ABSLibraryItem, Error>] = [:]
+
+    /// Forgets every kept item: for anything that changes one on the server.
+    func forgetRecentItems() {
+        recentItems.removeAll()
     }
 
     func entry(for id: MediaID) async throws -> MediaEntry {
@@ -1707,5 +1778,341 @@ actor AudiobookshelfServer: MediaServer {
             request.httpMethod = "DELETE"
             return request
         }
+    }
+
+    // MARK: - Adding and removing podcasts (1.3 F10)
+
+    /// Who this account is to the server: what decides whether it may add a
+    /// podcast (an admin) or remove one (the delete permission).
+    struct Account: Decodable, Sendable {
+        struct Permissions: Decodable, Sendable {
+            let delete: Bool?
+        }
+        /// `root`, `admin`, `user` or `guest`.
+        let type: String?
+        let permissions: Permissions?
+
+        /// Audiobookshelf's own `isAdminOrUp`.
+        var isAdmin: Bool { type == "admin" || type == "root" }
+        var canDelete: Bool { isAdmin || permissions?.delete == true }
+    }
+
+    /// The account as the server last described it: read at every sign-in,
+    /// since an admin can change it.
+    private var account: Account?
+
+    private func refreshAccount() async throws -> Account {
+        let answer = try await perform(Account.self) {
+            URLRequest(url: try http.url(path: "api/me"))
+        }
+        account = answer
+        return answer
+    }
+
+    private struct PodcastLibrariesResponse: Decodable, Sendable {
+        struct Library: Decodable, Sendable {
+            struct Folder: Decodable, Sendable {
+                let id: String
+                let fullPath: String?
+            }
+            struct Settings: Decodable, Sendable {
+                let podcastSearchRegion: String?
+            }
+            let id: String
+            let name: String
+            let mediaType: String
+            let folders: [Folder]?
+            let settings: Settings?
+        }
+        let libraries: [Library]
+    }
+
+    func podcastAccess() async throws -> PodcastAccess {
+        let account = try await refreshAccount()
+        let response = try await perform(PodcastLibrariesResponse.self) {
+            URLRequest(url: try http.url(path: "api/libraries"))
+        }
+        let libraries = response.libraries
+            .filter { Self.kind(forMediaType: $0.mediaType) == .podcast }
+            .map { library in
+                PodcastLibrary(
+                    id: library.id,
+                    name: library.name,
+                    folders: (library.folders ?? []).compactMap { folder in
+                        folder.fullPath.map { PodcastLibrary.Folder(id: folder.id, path: $0) }
+                    },
+                    searchRegion: library.settings?.podcastSearchRegion
+                )
+            }
+        return PodcastAccess(canAdd: account.isAdmin, canRemove: account.canDelete, libraries: libraries)
+    }
+
+    /// A value the server sends as a number on one endpoint and a string on
+    /// another (the directory's ids).
+    private struct Loose: Decodable, Sendable {
+        let text: String?
+
+        init(from decoder: Decoder) throws {
+            let container = try decoder.singleValueContainer()
+            if let string = try? container.decode(String.self) {
+                text = string.isEmpty ? nil : string
+            } else if let number = try? container.decode(Int.self) {
+                text = String(number)
+            } else {
+                text = nil
+            }
+        }
+    }
+
+    private struct DirectoryResult: Decodable, Sendable {
+        let id: Loose?
+        let artistId: Loose?
+        let title: String?
+        let artistName: String?
+        let descriptionPlain: String?
+        let releaseDate: String?
+        let genres: [String]?
+        let cover: String?
+        let trackCount: Int?
+        let feedUrl: String?
+        let pageUrl: String?
+        let explicit: Bool?
+    }
+
+    /// The server asks the directory; the phone asks the server. `region`
+    /// is the library's own setting, and the server's default without one.
+    func searchPodcastDirectory(_ term: String, region: String?) async throws -> [PodcastDirectoryResult] {
+        var query = [URLQueryItem(name: "term", value: term)]
+        if let region, !region.isEmpty { query.append(URLQueryItem(name: "country", value: region)) }
+        let url = try http.url(path: "api/search/podcast", query: query)
+        let found = try await perform([DirectoryResult].self) { URLRequest(url: url) }
+        return found.compactMap { result in
+            // A show with no feed cannot be subscribed to, so it is not offered.
+            guard let title = result.title, !title.isEmpty,
+                  let feed = result.feedUrl.flatMap(PodcastMatching.feedURL(in:)) else { return nil }
+            return PodcastDirectoryResult(
+                title: title,
+                author: result.artistName,
+                feedURL: feed,
+                coverURL: result.cover,
+                directoryID: result.id?.text,
+                directoryArtistID: result.artistId?.text,
+                pageURL: result.pageUrl,
+                releaseDate: result.releaseDate,
+                genres: result.genres ?? [],
+                isExplicit: result.explicit ?? false,
+                episodeCount: result.trackCount,
+                summary: result.descriptionPlain
+            )
+        }
+    }
+
+    private struct PodcastTitlesResponse: Decodable, Sendable {
+        struct Show: Decodable, Sendable {
+            let title: String?
+            let itunesId: Loose?
+            let libraryItemId: String
+        }
+        let podcasts: [Show]
+    }
+
+    func subscribedPodcasts(inLibrary libraryID: String) async throws -> [SubscribedPodcast] {
+        let response = try await perform(PodcastTitlesResponse.self) {
+            URLRequest(url: try http.url(path: "api/libraries/\(libraryID)/podcast-titles"))
+        }
+        return response.podcasts.map {
+            SubscribedPodcast(title: $0.title ?? "", directoryID: $0.itunesId?.text, itemID: $0.libraryItemId)
+        }
+    }
+
+    func podcastFeed(at url: URL) async throws -> PodcastFeed {
+        let body = try Self.jsonBody(["rssFeed": url.absoluteString])
+        let data = try await asAdmin {
+            try await self.fetch {
+                var request = URLRequest(url: try self.http.url(path: "api/podcasts/feed"))
+                request.httpMethod = "POST"
+                request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+                request.httpBody = body
+                return request
+            }
+        }
+        guard let feed = Self.feed(from: data, fallbackURL: url) else {
+            throw ServerError.decoding(detail: CoreStrings.text("The podcast's feed couldn't be read."))
+        }
+        return feed
+    }
+
+    /// A feed out of the server's answer. Read loosely rather than decoded:
+    /// each episode goes back to the server exactly as it came when one is
+    /// fetched, so it is kept whole, and a feed is whatever its publisher
+    /// wrote, so one odd field must not lose the rest.
+    static func feed(from data: Data, fallbackURL: URL) -> PodcastFeed? {
+        guard let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let podcast = root["podcast"] as? [String: Any],
+              let metadata = podcast["metadata"] as? [String: Any],
+              let title = metadata["title"] as? String, !title.isEmpty else { return nil }
+
+        func text(_ key: String) -> String? {
+            (metadata[key] as? String).flatMap { $0.isEmpty ? nil : $0 }
+        }
+        let explicit = (metadata["explicit"] as? String).map { $0 == "yes" || $0 == "true" }
+            ?? (metadata["explicit"] as? Bool) ?? false
+
+        let episodes = (podcast["episodes"] as? [[String: Any]] ?? []).compactMap { episode -> PodcastFeed.Episode? in
+            guard let raw = try? JSONSerialization.data(withJSONObject: episode, options: [.sortedKeys]) else { return nil }
+            let published = (episode["publishedAt"] as? NSNumber).map {
+                Date(timeIntervalSince1970: $0.doubleValue / 1_000)
+            }
+            let seconds = (episode["durationSeconds"] as? NSNumber)?.doubleValue
+            return PodcastFeed.Episode(
+                title: (episode["title"] as? String) ?? "",
+                publishedAt: published,
+                duration: ServerSeconds.sanitised(seconds),
+                raw: raw
+            )
+        }
+
+        return PodcastFeed(
+            title: title,
+            author: text("author"),
+            summary: text("descriptionPlain"),
+            feedURL: text("feedUrl").flatMap(PodcastMatching.feedURL(in:)) ?? fallbackURL,
+            imageURL: text("image"),
+            language: text("language"),
+            type: text("type"),
+            isExplicit: explicit,
+            categories: (metadata["categories"] as? [String]) ?? [],
+            episodes: episodes
+        )
+    }
+
+    /// What `POST /api/podcasts` is sent: the body Audiobookshelf's own page
+    /// sends, field for field (`NewModal.vue`).
+    static func subscriptionBody(for request: PodcastSubscription) -> [String: Any] {
+        var metadata: [String: Any] = [
+            "title": request.title,
+            "author": request.author ?? "",
+            "description": request.summary ?? "",
+            "releaseDate": request.releaseDate ?? "",
+            "genres": request.genres,
+            "feedUrl": request.feedURL.absoluteString,
+            "imageUrl": request.imageURL ?? "",
+            "itunesPageUrl": request.pageURL ?? "",
+            "language": request.language ?? "",
+            "explicit": request.isExplicit,
+            "type": request.type
+        ]
+        // Numbers where the directory gave numbers, as the page sends them.
+        func number(_ text: String?) -> Any {
+            guard let text, !text.isEmpty else { return "" }
+            if let value = Int(text) { return value }
+            return text
+        }
+        metadata["itunesId"] = number(request.directoryID)
+        metadata["itunesArtistId"] = number(request.directoryArtistID)
+        return [
+            "path": request.path,
+            "folderId": request.folderID,
+            "libraryId": request.libraryID,
+            "media": [
+                "metadata": metadata,
+                // Beside `metadata`, not inside it.
+                "autoDownloadEpisodes": request.fetchesNewEpisodes
+            ] as [String: Any]
+        ]
+    }
+
+    func subscribe(to request: PodcastSubscription) async throws -> MediaEntry {
+        let body = try Self.jsonBody(Self.subscriptionBody(for: request))
+        let item: ABSLibraryItem
+        do {
+            item = try await asAdmin {
+                try await self.perform(ABSLibraryItem.self) {
+                    var post = URLRequest(url: try self.http.url(path: "api/podcasts"))
+                    post.httpMethod = "POST"
+                    post.setValue("application/json", forHTTPHeaderField: "Content-Type")
+                    post.httpBody = body
+                    return post
+                }
+            }
+        } catch let ServerError.httpStatus(code, detail) where code == 400 && detail == "Podcast already exists" {
+            throw ServerError.remote(code: code, message: CoreStrings.text("That podcast is already on your server."))
+        }
+        forgetRecentItems()
+        ServerLog.library.info("Subscribed to a podcast")
+        return entry(for: item, kind: .podcast)
+    }
+
+    func fetchEpisodes(_ episodes: [PodcastFeed.Episode], of show: MediaID) async throws {
+        let objects = episodes.compactMap { try? JSONSerialization.jsonObject(with: $0.raw) }
+        guard !objects.isEmpty else { return }
+        let body = try JSONSerialization.data(withJSONObject: objects)
+        _ = try await asAdmin {
+            try await self.fetch {
+                var request = URLRequest(url: try self.http.url(path: "api/podcasts/\(show.remoteID)/download-episodes"))
+                request.httpMethod = "POST"
+                request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+                request.httpBody = body
+                return request
+            }
+        }
+    }
+
+    /// Removes the show from the library. **Never with `hard=1`**: that
+    /// deletes the audio from the server's disk, and nothing in this app
+    /// deletes a listener's files.
+    func unsubscribe(from show: MediaID) async throws {
+        guard show.kind == .podcast, show.subID == nil else {
+            throw ServerError.notSupported(capability: "Only a whole podcast can be removed")
+        }
+        do {
+            try await send {
+                var request = URLRequest(url: try http.url(path: "api/items/\(show.remoteID)"))
+                request.httpMethod = "DELETE"
+                return request
+            }
+        } catch let error as ServerError where error.isAuthenticationFailure {
+            throw await permissionRefusal(
+                else: error,
+                allowed: { $0.canDelete },
+                message: CoreStrings.text("Your account on the Audiobookshelf server isn't allowed to remove things.")
+            )
+        }
+        forgetRecentItems()
+        ServerLog.library.info("Removed a podcast")
+    }
+
+    /// Runs something only the server's admin may do.
+    ///
+    /// **Audiobookshelf answers 403 to someone who is signed in and not
+    /// allowed, and this client reads a 403 as a sign-in that has failed**
+    /// (`ServerHTTPClient.refusal`), which is right everywhere else. So the
+    /// request has already been retried with a renewed token by the time it
+    /// arrives here refused, and the listener would be told their password
+    /// was rejected. Asked again who they are, an account that is not an
+    /// admin is told that instead.
+    private func asAdmin<T: Sendable>(_ work: () async throws -> T) async throws -> T {
+        do {
+            return try await work()
+        } catch let error as ServerError where error.isAuthenticationFailure {
+            throw await permissionRefusal(
+                else: error,
+                allowed: { $0.isAdmin },
+                message: CoreStrings.text("Only an admin of your Audiobookshelf server can add podcasts.")
+            )
+        }
+    }
+
+    /// The error to throw for a refusal: `message` when the server still
+    /// knows this account and it lacks the permission, and the refusal
+    /// itself when it does not (the sign-in really has gone) or when the
+    /// account should have been allowed.
+    private func permissionRefusal(
+        else original: ServerError,
+        allowed: (Account) -> Bool,
+        message: String
+    ) async -> ServerError {
+        guard let account = try? await refreshAccount(), !allowed(account) else { return original }
+        return .remote(code: 403, message: message)
     }
 }

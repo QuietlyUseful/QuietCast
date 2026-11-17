@@ -16,9 +16,22 @@ no directory, and no backend of its own.
 
 ## Where data goes
 
-**Only to the user's own servers.** Navidrome for music, Audiobookshelf for
-audiobooks and podcasts, at addresses the user types in. Quietly Useful operates
-no service this app talks to.
+**Only to the user's own servers, with one exception since 1.3.** Navidrome for
+music, Audiobookshelf for audiobooks and podcasts, at addresses the user types
+in. Quietly Useful operates no service this app talks to.
+
+**The exception: covers in Add a podcast** (the developer's decision,
+2026-11-15). A server's admin searching for a show to add is shown each
+result's real cover. The search itself is made by their server; the pictures
+are fetched by the phone from the podcast directory's image servers (Apple's,
+`*.mzstatic.com`) or, for a feed typed in by its address, from that podcast's
+own host. HTTPS only (`PodcastArtwork.url`), no credential (a request is signed
+only for a URL on one of the listener's servers), no cookie kept (the session
+is ephemeral), and only on that screen. What those hosts learn is what any web
+server learns from a request for a picture: the phone's address and that
+QuietCast asked. **The live privacy page, the in-app Privacy page and Help
+must all say this before 1.3 ships**; the in-app two do (state-of-the-app
+§3.97), the website source does, the live page is the developer's to publish.
 
 | Data | Where it lives |
 |---|---|
@@ -58,6 +71,37 @@ StoreKit 2 (`StoreKitPurchases`, `QuietCastCore/Store/Purchases.swift`).
 **The "Data Not Collected" answer is unchanged.** Apple's "Purchases" data
 type means purchase history *collected by the developer or its partners*;
 this app transmits none, and holds only a yes or no on the device.
+
+## Android (added 2026-10-23)
+
+Checked against `android/` and the 1.2 (7) release build on that date. The
+public page says all of this; the rest of this document still describes iOS.
+
+| Data | Where it lives on Android |
+|---|---|
+| Server addresses, usernames, settings, Pro's last answer | `FileKeyValueStore` (`preferences.plist` in the app's files): Foundation's `UserDefaults` keeps nothing past the process on Android |
+| Passwords and tokens | One file per server in `noBackupFilesDir/credentials`, sealed with AES-256-GCM by a key generated inside the Android Keystore (`KeystoreSealing`). The key cannot be exported; uninstalling deletes it |
+| Downloads, caches, positions, queues | The app's private storage |
+
+- **Backup:** `android:allowBackup="false"` in the release manifest, so nothing
+  goes to the Google account's backup. From Android 12 a device-to-device
+  transfer may still copy app files; the sealed sign-ins cannot open on the
+  new phone, so the listener signs in again.
+- **Code in the APK:** AndroidX, Media3, OkHttp, Skip's runtime; Play Billing
+  when it lands. No analytics, crash reporting, advertising ID or Google Play
+  services (checked in the 23 Oct release APK).
+- **Permissions:** `ACCESS_LOCAL_NETWORK` (asked at Connect, local addresses
+  only), `POST_NOTIFICATIONS` (asked when new-episode alerts are turned on),
+  and install-time: internet, network state, media-playback foreground
+  service, user-initiated jobs, boot completed, wake lock. No `AD_ID`.
+- **Surfaces:** the media session (notification, lock screen, Bluetooth),
+  Android Auto (lists and covers through `CoverProvider`, whose URIs carry no
+  credential), Google Assistant voice requests (`onSearch`).
+- **Pro:** Google Play Billing (not in the 23 Oct build). The page says Google
+  gives developers an order record for refunds and tax, and makes no narrower
+  claim about what that record holds.
+- **User-Agent** reads `QuietCast/1 (Android; …)` until Core can read the
+  version on Android (shared-code.md §14); the page says only "its version".
 
 ## Credentials
 

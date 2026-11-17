@@ -128,4 +128,41 @@ struct ArtworkPaletteTests {
         let palette = try #require(ArtworkPalette.extract(from: pixels))
         #expect(distance(palette.hue, 2.0 / 3) < 0.06)
     }
+
+    /// The safety property, now Core's on both platforms: whatever the cover,
+    /// the ground's lightness is the appearance's, never the cover's.
+    @Test("A wash's brightness is the appearance's, whatever the cover")
+    func washBrightnessIsFixed() {
+        let vivid = ArtworkPalette(hue: 0.15, saturation: 0.55)
+        let muted = ArtworkPalette(hue: 0.6, saturation: 0.2)
+        for dark in [false, true] {
+            #expect(vivid.wash(dark: dark).brightness == muted.wash(dark: dark).brightness)
+            #expect(vivid.wash(dark: dark).hue == 0.15)
+            #expect(vivid.wash(dark: dark).saturation < vivid.saturation)
+        }
+        #expect(vivid.wash(dark: true).brightness < vivid.wash(dark: false).brightness)
+    }
+
+    /// Android asks for a cover's ground before the screen draws, so a page
+    /// opened again starts on its colour; and two screens asking for one cover
+    /// at once read it once.
+    @MainActor
+    @Test("Palettes are read once per cover, and known at once after")
+    func palettesAreRememberedAndCoalesced() async {
+        let palettes = ArtworkPalettes()
+        let reads = Counter()
+        let pixels = samples(red, count: 400)
+        #expect(palettes.cached("cover") == nil)
+        async let first = palettes.palette(for: "cover") { await reads.add(); return pixels }
+        async let second = palettes.palette(for: "cover") { await reads.add(); return pixels }
+        let (one, two) = await (first, second)
+        #expect(one != nil && one == two)
+        #expect(await reads.value == 1)
+        #expect(palettes.cached("cover") == one)
+    }
+
+    private actor Counter {
+        var value = 0
+        func add() { value += 1 }
+    }
 }

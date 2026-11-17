@@ -52,7 +52,7 @@ struct BackgroundWorkTests {
         let directory = URL.temporaryDirectory.appending(path: "qc-headless-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         let credentials = InMemoryCredentialStore()
-        let defaults = UserDefaults(suiteName: "quietcast.tests.\(UUID().uuidString)")!
+        let defaults = TestDefaults.named("quietcast.tests.\(UUID().uuidString)")
 
         let descriptor = ServerDescriptor(
             kind: .audiobookshelf,
@@ -184,7 +184,7 @@ struct PodcastRefreshWakeTests {
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: directory) }
         let credentials = InMemoryCredentialStore()
-        let defaults = UserDefaults(suiteName: "quietcast.tests.\(UUID().uuidString)")!
+        let defaults = TestDefaults.named("quietcast.tests.\(UUID().uuidString)")
         let descriptor = ServerDescriptor(kind: .audiobookshelf, displayName: "Podcasts", baseURL: URL(string: "https://books.example.test")!, username: "jacob")
         try await ServerStore(credentials: credentials, defaults: defaults)
             .commit(.init(descriptor: descriptor, libraries: [], server: CountingServer(descriptor: descriptor)))
@@ -275,7 +275,7 @@ struct TransportReadinessTests {
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: directory) }
         let credentials = InMemoryCredentialStore()
-        let defaults = UserDefaults(suiteName: "quietcast.tests.\(UUID().uuidString)")!
+        let defaults = TestDefaults.named("quietcast.tests.\(UUID().uuidString)")
         let descriptor = ServerDescriptor(kind: .audiobookshelf, displayName: "Books", baseURL: URL(string: "https://books.example.test")!, username: "jacob")
         try await ServerStore(credentials: credentials, defaults: defaults)
             .commit(.init(descriptor: descriptor, libraries: [], server: CountingServer(descriptor: descriptor)))
@@ -378,6 +378,86 @@ struct ResumeAfterConnectingTests {
         func setFavourite(_ id: MediaID, favourite: Bool) async throws {}
     }
 
+    /// §3.92: the developer's car, 2026-11-14. A car says "play" to a process
+    /// iOS has just launched for it: no window, no car scene, nothing loaded.
+    /// Nothing but `AppServices.init` has run, and the command used to reach
+    /// `PlaybackController.resume()`, which does nothing without an item.
+    @Test("A car's play, to a process with nothing loaded, carries on with the last queue")
+    func remotePlayFromCold() async throws {
+        let directory = URL.temporaryDirectory.appending(path: "qc-resume-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let file = try TestAudio.makeFiles(count: 1, seconds: 30).urls[0]
+        let credentials = InMemoryCredentialStore()
+        let defaults = TestDefaults.named("quietcast.tests.\(UUID().uuidString)")
+        let descriptor = ServerDescriptor(kind: .navidrome, displayName: "Music", baseURL: URL(string: "https://music.example.test")!, username: "jacob")
+        let open = Gate()
+        open.open()
+        try await ServerStore(credentials: credentials, defaults: defaults)
+            .commit(.init(descriptor: descriptor, libraries: [], server: SlowMusicServer(descriptor: descriptor, gate: open, file: file)))
+        let servers = ServerStore(credentials: credentials, defaults: defaults)
+        servers.serverFactory = { descriptor, _, _ in SlowMusicServer(descriptor: descriptor, gate: open, file: file) }
+
+        // Played three days ago: older than any car trigger would start by
+        // itself, and "play" is not a car trigger.
+        let lastPlayed = PlaybackSnapshotStore(directory: directory)
+        let entry = MediaEntry(id: MediaID(serverID: descriptor.id, kind: .music, remoteID: "tr-1"), role: .track, title: "Halflight")
+        lastPlayed.save(PlaybackSnapshot(queue: PlaybackQueue(entries: [entry], startingAt: 0), itemTime: 5, updatedAt: Date().addingTimeInterval(-3 * 24 * 60 * 60)))
+
+        let listening = ListeningSettings(defaults: defaults)
+        // Off, to show a press is not governed by "Carry on in the car".
+        listening.resumesInCar = false
+        let services = AppServices(
+            servers: servers,
+            player: PlaybackController(session: OtherAudioSession()),
+            progress: ProgressCoordinator(store: ProgressStore(directory: directory)),
+            downloads: DownloadManager(
+                store: DownloadStore(rootDirectory: directory),
+                sessionIdentifier: "quietcast.tests.resume.\(UUID().uuidString)"
+            ),
+            listening: listening,
+            lastPlayed: lastPlayed,
+            pro: .ownedForTesting()
+        )
+        var heldAwake: [String] = []
+        services.runInBackground = { name, work in
+            heldAwake.append(name)
+            Task { await work() }
+        }
+
+        // Nothing else: no `prepare()`, no `bootstrap()`, no view.
+        #expect(services.player.remotePlay(), "the car was told there was nothing to play")
+        for _ in 0..<500 where !services.player.isPlaying {
+            try? await Task.sleep(for: .milliseconds(10))
+        }
+        #expect(services.player.isPlaying, "play was answered and nothing started")
+        #expect(services.player.item?.id == entry.id)
+        #expect(heldAwake.count == 1, "the load was not given background time")
+        services.player.stop()
+    }
+
+    @Test("A play with nothing loaded and nothing saved says so")
+    func remotePlayWithNothingSaved() async throws {
+        let directory = URL.temporaryDirectory.appending(path: "qc-resume-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let defaults = TestDefaults.named("quietcast.tests.\(UUID().uuidString)")
+        let services = AppServices(
+            servers: ServerStore(credentials: InMemoryCredentialStore(), defaults: defaults),
+            player: PlaybackController(session: OtherAudioSession()),
+            progress: ProgressCoordinator(store: ProgressStore(directory: directory)),
+            downloads: DownloadManager(
+                store: DownloadStore(rootDirectory: directory),
+                sessionIdentifier: "quietcast.tests.resume.\(UUID().uuidString)"
+            ),
+            listening: ListeningSettings(defaults: defaults),
+            lastPlayed: PlaybackSnapshotStore(directory: directory),
+            pro: .ownedForTesting()
+        )
+        #expect(!services.player.remotePlay())
+        #expect(services.player.status == .idle)
+    }
+
     @Test("Another app that starts playing while the servers connect is not played over")
     func otherAudioDuringBootstrap() async throws {
         let directory = URL.temporaryDirectory.appending(path: "qc-resume-\(UUID().uuidString)")
@@ -385,7 +465,7 @@ struct ResumeAfterConnectingTests {
         defer { try? FileManager.default.removeItem(at: directory) }
         let file = try TestAudio.makeFiles(count: 1, seconds: 30).urls[0]
         let credentials = InMemoryCredentialStore()
-        let defaults = UserDefaults(suiteName: "quietcast.tests.\(UUID().uuidString)")!
+        let defaults = TestDefaults.named("quietcast.tests.\(UUID().uuidString)")
         let descriptor = ServerDescriptor(kind: .navidrome, displayName: "Music", baseURL: URL(string: "https://music.example.test")!, username: "jacob")
         let gate = Gate()
         try await ServerStore(credentials: credentials, defaults: defaults)
@@ -414,7 +494,7 @@ struct ResumeAfterConnectingTests {
             pro: .ownedForTesting()
         )
 
-        let resuming = Task { await services.resume(for: .carPlay) }
+        let resuming = Task { await services.resume(for: .carConnected) }
         while !gate.isWaiting { await Task.yield() }
         // The car connected with nothing else playing; a podcast app starts
         // while the server takes its time.

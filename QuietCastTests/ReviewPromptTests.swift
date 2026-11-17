@@ -99,7 +99,7 @@ struct ReviewPromptRuleTests {
 struct ReviewPromptStorageTests {
 
     private func prompt(
-        _ defaults: UserDefaults,
+        _ defaults: any KeyValueStore,
         version: String = "1.0"
     ) -> ReviewPrompt {
         // A fixed calendar, so a run at 23:59 UTC does not decide a test.
@@ -108,10 +108,9 @@ struct ReviewPromptStorageTests {
         return ReviewPrompt(defaults: defaults, version: version, calendar: calendar)
     }
 
-    private func scratch() -> UserDefaults {
+    private func scratch() -> any KeyValueStore {
         let name = "quietcast.tests.\(UUID().uuidString)"
-        UserDefaults().removePersistentDomain(forName: name)
-        return UserDefaults(suiteName: name)!
+        return TestDefaults.named(name)
     }
 
     private let midday = Date(timeIntervalSince1970: 1_780_000_000)

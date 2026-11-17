@@ -20,7 +20,7 @@ import Testing
 /// because the fault was never in decoding: `SubsonicPlaylistsResponse` parsed
 /// the playlists perfectly well, and `search` simply never asked for them. A
 /// test below the HTTP layer would have passed against the broken code.
-@Suite("Navidrome playlist search")
+@Suite("Navidrome playlist search", .serialized)
 struct NavidromePlaylistSearchTests {
 
     // MARK: - Stub

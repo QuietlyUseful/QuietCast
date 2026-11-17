@@ -158,35 +158,18 @@ struct StorageSettingsView: View {
         cachedLibraryPages = await cache.pageCount()
     }
 
-    private var activeCount: Int {
-        downloads.manifests.filter {
-            switch $0.state {
-            case .queued, .downloading: true
-            default: false
-            }
-        }.count
-    }
+    // What counts, and what a problem says, are Core's (`StorageSummary`).
+    private var activeCount: Int { StorageSummary.activeCount(downloads) }
 
-    private var incompleteManifests: [DownloadManifest] {
-        downloads.manifests.filter {
-            switch $0.state {
-            case .partial, .failed: true
-            default: false
-            }
-        }
-    }
+    private var incompleteManifests: [DownloadManifest] { StorageSummary.needingAttention(downloads) }
 
     private var incompleteCount: Int { incompleteManifests.count }
 
     private func reason(for manifest: DownloadManifest) -> String {
-        switch manifest.state {
-        case let .failed(reason): reason
-        case let .partial(completed, total): String(localized: "\(completed) of \(total) files downloaded")
-        default: ""
-        }
+        StorageSummary.problem(with: manifest)
     }
 
     private static func bytes(_ count: Int64) -> String {
-        ByteCountFormatter.string(fromByteCount: count, countStyle: .file)
+        SettingsSummary.bytes(count)
     }
 }

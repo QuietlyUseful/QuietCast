@@ -141,6 +141,28 @@ struct DownloadPolicyTests {
         #expect(DownloadEviction.candidates(manifests: [newer, older], limit: 600) == [id("older")])
     }
 
+    /// §3.91: by download date alone, the book fetched first and half heard
+    /// went before the album fetched yesterday.
+    @Test("What has been played goes before what is part heard, whatever was downloaded first")
+    func playedGoesBeforePartHeard() {
+        let halfHeard = manifest("half-heard", bytes: 500, completedAt: Date(timeIntervalSince1970: 100))
+        let untouched = manifest("untouched", bytes: 500, completedAt: Date(timeIntervalSince1970: 500))
+        let played = manifest("played", bytes: 500, completedAt: Date(timeIntervalSince1970: 900))
+        let listening: (MediaID) -> DownloadListening = { item in
+            switch item.remoteID {
+            case "half-heard": .inProgress
+            case "played": .played
+            default: .untouched
+            }
+        }
+
+        let all = [halfHeard, untouched, played]
+        #expect(DownloadEviction.candidates(manifests: all, limit: 1_100, listening: listening) == [id("played")])
+        #expect(DownloadEviction.candidates(manifests: all, limit: 600, listening: listening) == [id("played"), id("untouched")])
+        // The limit is the listener's: with nothing else left, it is still met.
+        #expect(DownloadEviction.candidates(manifests: all, limit: 100, listening: listening).last == id("half-heard"))
+    }
+
     // MARK: - Keeping
 
     @Test("A manifest written before Keep existed still decodes")

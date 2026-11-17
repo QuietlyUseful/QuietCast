@@ -1,0 +1,42 @@
+{
+  "Genres": {
+    "ar": "الأنواع",
+    "de": "Genres",
+    "es": "Géneros",
+    "fr": "Genres",
+    "it": "Generi",
+    "nl": "Genres",
+    "pt-BR": "Gêneros",
+    "tr": "Türler"
+  },
+  "Genre": {
+    "ar": "نوع",
+    "de": "Genre",
+    "es": "Género",
+    "fr": "Genre",
+    "it": "Genere",
+    "nl": "Genre",
+    "pt-BR": "Gênero",
+    "tr": "Tür"
+  },
+  "None of your music is tagged with a genre.": {
+    "ar": "لا توجد في موسيقاك ملفات موسومة بنوع.",
+    "de": "Keine deiner Musikdateien ist mit einem Genre getaggt.",
+    "es": "Ninguna de tus canciones tiene un género en sus etiquetas.",
+    "fr": "Aucun de vos morceaux n’a de genre dans ses étiquettes.",
+    "it": "Nessun brano della tua musica ha un genere nei tag.",
+    "nl": "Geen van je muziek is getagd met een genre.",
+    "pt-BR": "Nenhuma das suas músicas tem um gênero nas etiquetas.",
+    "tr": "Müziklerinizin hiçbiri bir türle etiketlenmemiş."
+  },
+  "Similar artists": {
+    "ar": "فنانون مشابهون",
+    "de": "Ähnliche Interpreten",
+    "es": "Artistas similares",
+    "fr": "Artistes similaires",
+    "it": "Artisti simili",
+    "nl": "Vergelijkbare artiesten",
+    "pt-BR": "Artistas semelhantes",
+    "tr": "Benzer sanatçılar"
+  }
+}

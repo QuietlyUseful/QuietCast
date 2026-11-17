@@ -1,5 +1,4 @@
 import Foundation
-import os
 
 /// Durable local playback positions, plus the outbox of positions still owed to
 /// a server.
@@ -41,6 +40,34 @@ public actor ProgressStore {
 
     private var snapshot: Snapshot
     private let fileURL: URL
+    /// The file was there at launch and could not be read yet
+    /// (`StoreFile.Contents.locked`). Nothing is written until it has been.
+    private var isLocked = false
+
+    /// Reads the file a locked launch could not, keeping what was recorded
+    /// since. Returns whether the store may now be written.
+    private func unlockIfPossible() -> Bool {
+        guard isLocked else { return true }
+        switch StoreFile.read(fileURL) {
+        case .locked:
+            return false
+        case .missing:
+            isLocked = false
+        case let .data(data):
+            isLocked = false
+            guard var loaded = try? JSONDecoder().decode(Snapshot.self, from: data),
+                  loaded.version == Self.formatVersion
+            else {
+                StoreFile.setAside(fileURL, because: "is not a position list this version can read")
+                return true
+            }
+            for (key, entry) in snapshot.positions { loaded.positions[key] = entry }
+            loaded.pending.formUnion(snapshot.pending)
+            if let rules = snapshot.finishRules { loaded.finishRules = rules }
+            snapshot = loaded
+        }
+        return true
+    }
 
     public init(directory: URL? = nil) {
         let base = directory
@@ -52,7 +79,9 @@ public actor ProgressStore {
         // Moved aside rather than written over when it cannot be used (CC9):
         // it holds positions not yet sent to the server.
         var decoded: Snapshot?
-        if case let .data(data) = StoreFile.read(fileURL) {
+        let contents = StoreFile.read(fileURL)
+        if case .locked = contents { isLocked = true }
+        if case let .data(data) = contents {
             decoded = (try? JSONDecoder().decode(Snapshot.self, from: data)).flatMap {
                 $0.version == Self.formatVersion ? $0 : nil
             }
@@ -78,7 +107,8 @@ public actor ProgressStore {
     /// with no signal", and it could not, because the only thing that ever
     /// filled `knownProgress` was a server pull.
     public func all() -> [LocalProgress] {
-        snapshot.positions.compactMap { key, entry in
+        _ = unlockIfPossible()
+        return snapshot.positions.compactMap { key, entry in
             guard let id = MediaID(key) else { return nil }
             return LocalProgress(
                 id: id,
@@ -91,6 +121,7 @@ public actor ProgressStore {
     }
 
     public func progress(for id: MediaID) -> LocalProgress? {
+        _ = unlockIfPossible()
         guard let entry = snapshot.positions[id.description] else { return nil }
         return LocalProgress(
             id: id,
@@ -280,6 +311,7 @@ public actor ProgressStore {
     }
 
     private func persist() {
+        guard unlockIfPossible() else { return }
         do {
             try JSONEncoder().encode(snapshot).write(to: fileURL, options: .atomic)
         } catch {

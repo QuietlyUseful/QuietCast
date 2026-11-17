@@ -1,5 +1,4 @@
 import Foundation
-import os
 
 /// What a credential looks like inside a URL, and the one place it is taken out.
 ///
@@ -163,7 +162,7 @@ public enum LegacyHTTPState {
     ///   - urlCache: the cache to empty, `URLCache.shared` but for a test,
     ///     which must not race the rest of the suite over the shared one.
     public static func purge(
-        defaults: UserDefaults = .standard,
+        defaults: any KeyValueStore = PlatformDefaults.standard,
         cachesDirectory: URL? = nil,
         urlCache: URLCache = .shared
     ) {
@@ -172,7 +171,7 @@ public enum LegacyHTTPState {
         HTTPCookieStorage.shared.removeCookies(since: .distantPast)
     }
 
-    private static func deleteFilesOnce(defaults: UserDefaults, directory: URL?) {
+    private static func deleteFilesOnce(defaults: any KeyValueStore, directory: URL?) {
         guard !defaults.bool(forKey: filesDeletedKey), let directory else { return }
         let database = ["Cache.db", "Cache.db-wal", "Cache.db-shm"].map { directory.appending(path: $0) }
         if isOpenInThisProcess(database) {
@@ -189,21 +188,9 @@ public enum LegacyHTTPState {
         )
     }
 
-    /// Whether any of `files` is open in this process, by asking each file
-    /// descriptor for its path (`F_GETPATH`). Compared with symbolic links
-    /// resolved, because `/var` is `/private/var` and the kernel says the
-    /// latter.
+    /// Whether any of `files` is open in this process: `PlatformFiles`.
     static func isOpenInThisProcess(_ files: [URL]) -> Bool {
-        let wanted = Set(files.map { $0.resolvingSymlinksInPath().path(percentEncoded: false) })
-        var buffer = [CChar](repeating: 0, count: Int(MAXPATHLEN))
-        for descriptor in 0..<getdtablesize() {
-            guard fcntl(descriptor, F_GETPATH, &buffer) != -1 else { continue }
-            let path = buffer.withUnsafeBufferPointer { String(cString: $0.baseAddress!) }
-            if wanted.contains(URL(fileURLWithPath: path).resolvingSymlinksInPath().path(percentEncoded: false)) {
-                return true
-            }
-        }
-        return false
+        PlatformFiles.isOpenInThisProcess(files)
     }
 
     private static var sharedCacheDirectory: URL? {

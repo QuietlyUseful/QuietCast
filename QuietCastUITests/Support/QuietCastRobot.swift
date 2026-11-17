@@ -38,7 +38,9 @@ struct QuietCastRobot {
         let language = Self.language
         app.launchArguments += [
             "-AppleLanguages", "(\(language))",
-            "-AppleLocale", language.replacingOccurrences(of: "-", with: "_")
+            "-AppleLocale", language.replacingOccurrences(of: "-", with: "_"),
+            // The simulator plays through the Mac's speakers (AVQueuePlayerEngine).
+            "-quietcastMuted"
         ]
         app.launchArguments += extraArguments
         self.app = app
@@ -56,7 +58,7 @@ struct QuietCastRobot {
         file: StaticString = #filePath,
         line: UInt = #line
     ) -> Bool {
-        if element.waitForExistence(timeout: timeout) { return true }
+        if element.appears(within: timeout) { return true }
         shot("FAILED-\(what.replacingOccurrences(of: " ", with: "-"))")
         dumpHierarchy("FAILED-\(what.replacingOccurrences(of: " ", with: "-"))")
         XCTFail("Never appeared: \(what). On screen: \(visibleText())", file: file, line: line)
@@ -112,6 +114,67 @@ struct QuietCastRobot {
         RunLoop.current.run(until: Date().addingTimeInterval(seconds))
     }
 
+    /// Waits until the screen has stopped changing and nothing on it is
+    /// loading, but never longer than `limit`: a page photographed as soon as
+    /// it is ready, rather than after a guess at how long that takes. The
+    /// tour waited by the clock, 201 seconds of it, most of it on pages that
+    /// had long since loaded (2026-10-18).
+    ///
+    /// "Stopped changing" ignores positions and times (`0:29`, `-2:19`, "40%
+    /// through"), which move every second while something plays, and the
+    /// frames a scrolling title moves through. A spinner, or a loading
+    /// placeholder's words in any of the app's languages, keeps it waiting.
+    func settle(upTo limit: TimeInterval, quiet: TimeInterval = 0.7) {
+        let deadline = Date().addingTimeInterval(limit)
+        var last = ""
+        var unchangedSince = Date()
+        pause(0.3)
+        while Date() < deadline {
+            let now = screenSignature()
+            if now == nil || now != last {
+                last = now ?? ""
+                unchangedSince = Date()
+            } else if Date().timeIntervalSince(unchangedSince) >= quiet {
+                return
+            }
+            pause(0.2)
+        }
+    }
+
+    /// What is written on screen, or nil while anything on it is loading.
+    private func screenSignature() -> String? {
+        guard let snapshot = try? app.snapshot() else { return nil }
+        var labels: [String] = []
+        var loading = false
+        func walk(_ element: any XCUIElementSnapshot) {
+            if element.elementType == .activityIndicator { loading = true }
+            let label = element.label
+            if !label.isEmpty {
+                if Self.loadingWords.contains(where: label.contains) { loading = true }
+                if label.range(of: #"\d:\d\d|\d+ ?%"#, options: .regularExpression) == nil {
+                    labels.append(label)
+                }
+            }
+            element.children.forEach(walk)
+        }
+        walk(snapshot)
+        return loading ? nil : labels.joined(separator: "\u{1F}")
+    }
+
+    /// A loading placeholder's words (`quietSkeleton`: "Loading %@", "Loading
+    /// playlists", "Loading your library", "Searching") in every language,
+    /// from the catalogue on 2026-10-18. Dutch "Zoeken" is left out: it is
+    /// also the Search tab's name, which would keep every Dutch wait waiting
+    /// to its limit. A word missing here costs only speed: the wait falls
+    /// back to the screen having stopped changing.
+    private static let loadingWords = [
+        "Loading", "Searching",
+        "تحميل", "البحث", "wird geladen", "werden geladen", "Suche läuft",
+        "Cargando", "Buscando", "Chargement", "Recherche en cours",
+        "Caricamento", "Ricerca in corso", " laden", "Carregando",
+        "yükleniyor", "Aranıyor",
+    ]
+
     // MARK: - Finding
 
     func button(_ label: String) -> XCUIElement {
@@ -148,7 +211,7 @@ struct QuietCastRobot {
     /// and it swallows taps meant for whatever is underneath.
     func dismissKeyboardTutorialIfShown() {
         let tutorial = text(containing: "Speed up your typing")
-        guard tutorial.waitForExistence(timeout: 2) else { return }
+        guard tutorial.appears(within: 2) else { return }
         // Its own Continue, which at this moment is the only one on screen.
         button("Continue").tap()
         pause(0.5)
@@ -186,7 +249,7 @@ struct QuietCastRobot {
     /// Music, Audiobooks or Podcasts, by position.
     func selectLibrary(tab index: Int) {
         let segment = app.segmentedControls.firstMatch.buttons.element(boundBy: index)
-        guard segment.waitForExistence(timeout: 8) else { return }
+        guard segment.appears(within: 8) else { return }
         segment.tap()
         pause(1.2)
     }
@@ -202,7 +265,7 @@ struct QuietCastRobot {
     func selectLibrary(filter index: Int) {
         guard let chips = filterChips else { return }
         let chip = chips.buttons.element(boundBy: index)
-        guard chip.waitForExistence(timeout: 5) else { return }
+        guard chip.appears(within: 5) else { return }
         // The chips scroll sideways, and at a large text size the later ones
         // start off the screen, where a tap has no point to land on. Judged by
         // the frame: asking an off-screen element whether it is hittable is
@@ -257,7 +320,7 @@ struct QuietCastRobot {
 
     func goBack() {
         let back = app.navigationBars.buttons["BackButton"].firstMatch
-        guard back.waitForExistence(timeout: 4) else { return }
+        guard back.appears(within: 4) else { return }
         back.tap()
         pause(1.2)
     }
@@ -274,7 +337,7 @@ struct QuietCastRobot {
 
     @discardableResult
     func tapIfPresent(_ element: XCUIElement, timeout: TimeInterval = 4) -> Bool {
-        guard element.waitForExistence(timeout: timeout), element.isHittable else { return false }
+        guard element.appears(within: timeout), element.isHittable else { return false }
         element.tap()
         return true
     }
@@ -301,7 +364,7 @@ struct QuietCastRobot {
         app.coordinate(withNormalizedOffset: .zero)
             .withOffset(CGVector(dx: x, dy: transport.frame.midY))
             .tap()
-        let opened = app.buttons.matching(identifier: "chevron.down").firstMatch.waitForExistence(timeout: 8)
+        let opened = app.buttons.matching(identifier: "chevron.down").firstMatch.appears(within: 8)
         if !opened {
             shot("FAILED-player-did-not-open")
             XCTFail("Tapping the mini player did not open the player")
@@ -343,7 +406,7 @@ struct QuietCastRobot {
     /// an ordinary phone at an ordinary text size.
     func assertPlayerFits(_ which: String, file: StaticString = #filePath, line: UInt = #line) {
         let lastRow = app.buttons.matching(identifier: "moon").firstMatch
-        guard lastRow.waitForExistence(timeout: 5) else {
+        guard lastRow.appears(within: 5) else {
             XCTFail("The \(which) player has no sleep timer control to measure", file: file, line: line)
             return
         }
@@ -427,8 +490,20 @@ struct QuietCastRobot {
     // MARK: - The journeys
 
     /// Whether the app opened on its introduction rather than its tabs.
+    ///
+    /// Answered by whichever appears first. It waited six seconds for a
+    /// Continue that a signed-in app never shows, at the start of every
+    /// stop: 72 seconds of each tour spent proving a negative.
     var isShowingOnboarding: Bool {
-        button("Continue").waitForExistence(timeout: 6)
+        let introduction = button("Continue")
+        let tabs = tab("Home")
+        let deadline = Date().addingTimeInterval(15)
+        repeat {
+            if introduction.exists { return true }
+            if tabs.exists { return false }
+            pause(0.25)
+        } while Date() < deadline
+        return introduction.exists
     }
 
     /// A tab, by its symbol rather than its title, so the tour runs in any
@@ -454,7 +529,7 @@ struct QuietCastRobot {
         // the tab's button, on iOS 26.0 only on the image inside the button
         // (where every unselected tab's image is the filled variant as well).
         // Choosing between those needs the bar to be there to ask.
-        _ = app.tabBars.firstMatch.waitForExistence(timeout: 15)
+        _ = app.tabBars.firstMatch.appears(within: 15)
         let either = NSPredicate(format: "identifier IN %@", [symbol, symbol + ".fill"])
         let candidates = [
             app.tabBars.buttons.matching(either).firstMatch,
@@ -466,11 +541,37 @@ struct QuietCastRobot {
         return app.images.matching(either).firstMatch
     }
 
+    /// Waits for the launch splash to finish dissolving.
+    ///
+    /// **The splash is modal, and it is what XCUITest calls an alert named
+    /// "QuietCast".** A tap that lands while it fades finds it "interrupting",
+    /// goes to deal with it, finds it gone, and fails the test with "No
+    /// matches found for Descendants matching type Alert". It depends on how
+    /// busy the Mac is: two stops of the German tour on 2026-11-15, one the
+    /// time before, none the time before that. (First taken for the App Store
+    /// review prompt, which it was not.)
+    func waitForSplash(upTo limit: TimeInterval = 8) {
+        let splash = app.alerts.firstMatch
+        let deadline = Date().addingTimeInterval(limit)
+        while splash.exists, Date() < deadline { pause(0.2) }
+        // The dissolve's last frames, after it has left the hierarchy.
+        pause(0.3)
+    }
+
     func openTab(_ name: String) {
         let target = tab(name)
         guard wait(for: target, "the \(name) tab", timeout: 15) else { return }
+        waitForSplash()
         target.tap()
         pause(1.5)
+        // **A tap just after launch can be lost** while Home is still
+        // drawing: twice in three runs on 2026-10-18 the stop photographed
+        // Home as the book page and as Search. Once more if the tab did not
+        // take it; a tab bar button says whether it is selected.
+        if target.elementType == .button, !target.isSelected {
+            target.tap()
+            pause(1.5)
+        }
     }
 
     /// Step 1 and 2 of the review notes: three Continues, then Connect a server.
@@ -532,5 +633,15 @@ struct QuietCastRobot {
         let connected = button(containing: address)
         wait(for: connected, "\(name) showing \(address) as connected", timeout: 20)
         if photograph { shot("connect-\(name.lowercased())-done") }
+    }
+}
+
+extension XCUIElement {
+    /// `waitForExistence`, without its floor: it looks once, then again a
+    /// second later, so it cost a second even for an element already on
+    /// screen. The tour did that before nearly every tap (measured from its
+    /// step log, 2026-10-18). Looks now, and waits only when it is not there.
+    func appears(within timeout: TimeInterval) -> Bool {
+        exists || waitForExistence(timeout: timeout)
     }
 }

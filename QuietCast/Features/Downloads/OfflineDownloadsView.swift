@@ -278,20 +278,13 @@ struct OfflineDownloadsView: View {
         .accessibilityHint("Shows what QuietCast Pro adds.")
     }
 
+    // The words and the 90% line are Core's (`DownloadsDisplay`), Android's too.
     private var storageSummaryText: String {
-        let count = downloads.manifests.count
-        let size = Self.bytes(downloads.bytesOnDisk)
-        // Two whole sentences from the catalogue, each with its plural forms,
-        // not an English noun, an `s` and " of " joined by hand.
-        if let limitBytes = downloads.storageLimit.bytes {
-            return String(localized: "\(count) items · \(size) of \(Self.bytes(limitBytes))")
-        }
-        return String(localized: "\(count) items · \(size)")
+        DownloadsDisplay.summary(count: downloads.manifests.count, bytes: downloads.bytesOnDisk, limit: downloads.storageLimit)
     }
 
     private func nearingStorageLimit(_ limitBytes: Int64) -> Bool {
-        guard limitBytes > 0 else { return false }
-        return Double(downloads.bytesOnDisk) / Double(limitBytes) > 0.9
+        DownloadsDisplay.isNearingLimit(bytes: downloads.bytesOnDisk, limit: downloads.storageLimit)
     }
 
     // MARK: - Multi-select
@@ -547,34 +540,12 @@ struct OfflineDownloadsView: View {
         .accessibilityLabel("\(group.title). \(groupSubtitle(group))")
     }
 
-    /// Whole sentences, one per shape, so a translation can inflect them.
-    /// These were built from an English noun and a hand-made "s", which no
-    /// catalogue can translate and which was English in every language.
     private func groupSubtitle(_ group: DownloadGroup) -> String {
-        let count = group.manifests.count
-        if group.isTransferring || group.needsAttention {
-            // How far through the collection, which is the question while it
-            // is still arriving, rather than a size that is still growing.
-            let done = group.completedCount
-            return group.kind == .music
-                ? String(localized: "\(done) of \(count) tracks downloaded")
-                : String(localized: "\(done) of \(count) episodes downloaded")
-        }
-        let size = Self.bytes(group.downloadedBytes)
-        return group.kind == .music
-            ? String(localized: "\(count) tracks · \(size)")
-            : String(localized: "\(count) episodes · \(size)")
+        DownloadsDisplay.subtitle(for: group)
     }
 
-    /// Only while a kind filter narrows the list. Unfiltered it repeated the
-    /// summary at the top word for word, "78 items · 2.94 GB" twice on one
-    /// screen (forensic audit V6); filtered it says something the summary
-    /// does not, which is how much of that is this kind.
     private var footerText: String? {
-        guard let kind = kindFilter else { return nil }
-        let count = filteredManifests.count
-        let size = Self.bytes(filteredManifests.reduce(Int64(0)) { $0 + $1.downloadedBytes })
-        return String(localized: "\(count) items in \(kind.collectionTitle) · \(size) · kept on this device only")
+        DownloadsDisplay.footer(kind: kindFilter, manifests: filteredManifests)
     }
 
     /// Filters the whole screen to one kind, or back to everything.
@@ -595,19 +566,10 @@ struct OfflineDownloadsView: View {
         .quietHaptic(.selection, on: kindFilter)
     }
 
-    /// Every kind actually represented on this device, in the same reading
-    /// order the Library uses — so the filter menu never lists a kind with
-    /// nothing behind it, and doesn't reorder itself as downloads finish.
-    private var availableKinds: [MediaKind] {
-        let present = Set(downloads.manifests.map(\.id.kind))
-        return MediaKind.allCases.filter(present.contains)
-    }
+    private var availableKinds: [MediaKind] { DownloadsDisplay.availableKinds(downloads.manifests) }
 
-    /// What every section below draws from. Unfiltered is every download;
-    /// otherwise only the kind selected in the toolbar.
     private var filteredManifests: [DownloadManifest] {
-        guard let kindFilter else { return downloads.manifests }
-        return downloads.manifests.filter { $0.id.kind == kindFilter }
+        DownloadsDisplay.filtered(downloads.manifests, kind: kindFilter)
     }
 
     private var active: [DownloadManifest] {
@@ -639,22 +601,14 @@ struct OfflineDownloadsView: View {
         kind.collectionTitle
     }
 
-    /// Plays straight from disk, so this works with no connection at all.
+    /// Plays straight from disk, so this works with no connection at all
+    /// (`AppServices.playDownloaded`).
     private func play(_ manifest: DownloadManifest) {
-        Task {
-            guard let item = await downloads.offlineItem(for: manifest.id) else { return }
-            player.resolveItem = { [downloads] entry in
-                guard let offline = await downloads.offlineItem(for: entry.id) else {
-                    throw ServerError.notFound(entry.id)
-                }
-                return offline
-            }
-            await player.play(item, as: manifest.asMediaEntry)
-        }
+        Task { await AppServices.shared.playDownloaded(manifest) }
     }
 
     private static func bytes(_ count: Int64) -> String {
-        ByteCountFormatter.string(fromByteCount: count, countStyle: .file)
+        SettingsSummary.bytes(count)
     }
 
 }

@@ -93,7 +93,7 @@ final class PlayerLinksUITests: XCTestCase {
         assertPlayerClosed(robot)
         robot.shot("links-1-artist")
         // The artist's page lists albums, not the album's tracks.
-        XCTAssertTrue(robot.app.staticTexts["Low Tide Radio"].waitForExistence(timeout: 8))
+        XCTAssertTrue(robot.app.staticTexts["Low Tide Radio"].appears(within: 8))
         XCTAssertFalse(robot.app.staticTexts["Salt on the Windows"].exists, "Still on the album's track list")
     }
 
@@ -112,7 +112,7 @@ final class PlayerLinksUITests: XCTestCase {
         choose("Go to album", from: titles, robot)
         assertPlayerClosed(robot)
         robot.shot("links-2-album")
-        XCTAssertTrue(robot.app.staticTexts["Salt on the Windows"].waitForExistence(timeout: 8), "Not the album's track list")
+        XCTAssertTrue(robot.app.staticTexts["Salt on the Windows"].appears(within: 8), "Not the album's track list")
     }
 
     @MainActor
@@ -124,7 +124,7 @@ final class PlayerLinksUITests: XCTestCase {
         choose("Go to author", from: titles, robot)
         assertPlayerClosed(robot)
         robot.shot("links-3-author")
-        XCTAssertTrue(robot.app.staticTexts["Robert Louis Stevenson"].waitForExistence(timeout: 8))
+        XCTAssertTrue(robot.app.staticTexts["Robert Louis Stevenson"].appears(within: 8))
         // The author's page lists books; the book's own page lists chapters.
         XCTAssertFalse(robot.app.staticTexts["The Old Sea-dog at the Admiral Benbow"].exists, "Still on the book's chapters")
     }
@@ -148,7 +148,7 @@ final class PlayerLinksUITests: XCTestCase {
         titles.tap()
         assertPlayerClosed(robot)
         robot.shot("links-4-show")
-        XCTAssertTrue(robot.app.staticTexts["The Sleeper to Inverness"].waitForExistence(timeout: 8), "Not the show's episodes")
+        XCTAssertTrue(robot.app.staticTexts["The Sleeper to Inverness"].appears(within: 8), "Not the show's episodes")
     }
 }
 
@@ -181,11 +181,11 @@ final class SeriesNavigationUITests: XCTestCase {
         robot.shot("series-1-series")
         // The series page is the one that lists the other books by name.
         let sibling = robot.app.staticTexts["The Sign of the Four"]
-        XCTAssertTrue(sibling.waitForExistence(timeout: 8), "Not on the series page")
+        XCTAssertTrue(sibling.appears(within: 8), "Not on the series page")
 
         // The first book in the series.
         let book = robot.app.buttons.matching(NSPredicate(format: "label CONTAINS 'A Study in Scarlet'")).firstMatch
-        XCTAssertTrue(book.waitForExistence(timeout: 8), "The series' first book is not on its page")
+        XCTAssertTrue(book.appears(within: 8), "The series' first book is not on its page")
         book.tap()
         robot.pause(2.5)
         robot.shot("series-2-book")
@@ -197,7 +197,7 @@ final class SeriesNavigationUITests: XCTestCase {
         // All three by name: a book's own page shows its own title, so one
         // name alone would be satisfied by landing on another book.
         for title in ["A Study in Scarlet", "The Sign of the Four"] {
-            XCTAssertTrue(robot.app.staticTexts[title].waitForExistence(timeout: 4), "Back from the book did not return to the series: no \(title)")
+            XCTAssertTrue(robot.app.staticTexts[title].appears(within: 4), "Back from the book did not return to the series: no \(title)")
         }
         XCTAssertTrue(robot.app.staticTexts["3 books · 19h 29m"].exists || robot.app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH '3 books'")).firstMatch.exists, "Back from the book did not return to the series page")
 

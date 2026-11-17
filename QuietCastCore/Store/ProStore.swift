@@ -64,13 +64,14 @@ public final class ProStore {
     public private(set) var freeDownloadsUsed: Int
 
     @ObservationIgnored private let purchases: any PurchaseProviding
-    @ObservationIgnored private let defaults: UserDefaults
+    @ObservationIgnored private let defaults: any KeyValueStore
     @ObservationIgnored private var listener: Task<Void, Never>?
 
     private static let usedKey = "quietcast.pro.freeDownloadsUsed"
+    private static let introducedKey = "quietcast.pro.introductionOffered"
     private static let ownedKey = "quietcast.pro.lastKnownOwned"
 
-    public init(purchases: any PurchaseProviding, defaults: UserDefaults = .standard) {
+    public init(purchases: any PurchaseProviding, defaults: any KeyValueStore = PlatformDefaults.standard) {
         self.purchases = purchases
         self.defaults = defaults
         freeDownloadsUsed = max(0, defaults.integer(forKey: Self.usedKey))
@@ -113,7 +114,7 @@ public final class ProStore {
     /// left on by a listener whose Pro was later refunded. A copy that read
     /// only the switch would have Settings saying "Download new episodes"
     /// over a phone that downloads nothing.
-    public func downloadsNewEpisodes(defaults: UserDefaults = .standard) -> Bool {
+    public func downloadsNewEpisodes(defaults: any KeyValueStore = PlatformDefaults.standard) -> Bool {
         isUnlocked(.automaticDownloads) && defaults.bool(forKey: PreferenceKey.autoDownloadsNewEpisodes)
     }
 
@@ -122,6 +123,30 @@ public final class ProStore {
         guard !isPro, freeDownloadsUsed < Self.freeDownloads else { return }
         freeDownloadsUsed += 1
         defaults.set(freeDownloadsUsed, forKey: Self.usedKey)
+    }
+
+    // MARK: - Saying so (1.1)
+
+    /// How many free downloads to mention when one starts, or nil for an
+    /// owner, who has no allowance to count.
+    public var freeDownloadsToMention: Int? {
+        isPro ? nil : freeDownloadsLeft
+    }
+
+    /// Whether to show Pro once, after a new listener's first server has
+    /// connected: the moment their own library has just appeared, rather
+    /// than a price before they know the app works with their server.
+    ///
+    /// Asks the App Store first, so an owner reinstalling is not offered what
+    /// they own. Once only, whatever the answer: "Not now" is an answer.
+    public func shouldIntroduce(hasServer: Bool) async -> Bool {
+        guard hasServer, !defaults.bool(forKey: Self.introducedKey) else { return false }
+        await refresh()
+        return !isPro
+    }
+
+    public func markIntroduced() {
+        defaults.set(true, forKey: Self.introducedKey)
     }
 
     /// Asks the App Store who owns what, and keeps asking when it changes.
@@ -155,6 +180,42 @@ public final class ProStore {
         let owned = await purchases.ownsPro()
         if owned != isPro { isPro = owned }
         defaults.set(owned, forKey: Self.ownedKey)
+    }
+
+    // MARK: - What the paywall says
+    //
+    // Decided in iOS's `ProContent` until Android needed the same answers.
+
+    /// The benefits in the order a paywall lists them: the one the listener
+    /// was reaching for first.
+    public nonisolated static func features(leading reason: ProFeature?) -> [ProFeature] {
+        guard let reason else { return ProFeature.allCases }
+        return [reason] + ProFeature.allCases.filter { $0 != reason }
+    }
+
+    /// Whether the paywall says the free downloads are spent: only when a
+    /// refused download raised it, so the paywall reached from Settings does
+    /// not open on a reproach.
+    public func saysAllowanceSpent(reaching reason: ProFeature?) -> Bool {
+        !isPro && reason == .downloads && freeDownloadsLeft == 0
+    }
+
+    /// What there is to say about the last attempt, if anything.
+    public enum Notice: Sendable, Equatable {
+        case failed
+        case pending
+        case nothingToRestore
+        /// No price, because the store could not be asked.
+        case storeUnreachable
+    }
+
+    public var notice: Notice? {
+        switch state {
+        case .failed: .failed
+        case .pending: .pending
+        case .nothingToRestore: .nothingToRestore
+        case .idle, .working: productUnavailable && product == nil ? .storeUnreachable : nil
+        }
     }
 
     /// Whether "Unlock Pro" can be pressed (pre-submission hardening AR10).
