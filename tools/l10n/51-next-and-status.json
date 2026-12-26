@@ -1,0 +1,132 @@
+{
+  "Connection": {
+    "ar": "الاتصال",
+    "de": "Verbindung",
+    "es": "Conexión",
+    "fr": "Connexion",
+    "it": "Connessione",
+    "nl": "Verbinding",
+    "pt-BR": "Conexão",
+    "tr": "Bağlantı"
+  },
+  "Keep what's next downloaded": {
+    "ar": "أبقِ التالي منزّلًا",
+    "de": "Nächstes immer laden",
+    "es": "Mantener descargado lo siguiente",
+    "fr": "Garder la suite téléchargée",
+    "it": "Tieni scaricato ciò che segue",
+    "nl": "Wat volgt gedownload houden",
+    "pt-BR": "Manter o próximo baixado",
+    "tr": "Sıradakini indirilmiş tut"
+  },
+  "Last synced": {
+    "ar": "آخر مزامنة",
+    "de": "Zuletzt synchronisiert",
+    "es": "Última sincronización",
+    "fr": "Dernière synchronisation",
+    "it": "Ultima sincronizzazione",
+    "nl": "Laatst gesynchroniseerd",
+    "pt-BR": "Última sincronização",
+    "tr": "Son eşzamanlama"
+  },
+  "New podcast episodes as they come out, and the book or show you are part way through with what follows it, downloaded before you leave the house.": {
+    "ar": "حلقات البودكاست الجديدة فور صدورها، والكتاب أو البرنامج الذي تستمع إليه مع ما يليه، منزّلة قبل أن تغادر المنزل.",
+    "de": "Neue Podcast-Folgen, sobald sie erscheinen, und das Buch oder die Sendung, die du gerade hörst, samt dem, was folgt: geladen, bevor du aus dem Haus gehst.",
+    "es": "Los episodios nuevos en cuanto salen, y el libro o programa que tienes a medias con lo que le sigue, descargados antes de que salgas de casa.",
+    "fr": "Les nouveaux épisodes dès leur sortie, et le livre ou l’émission en cours avec ce qui suit, téléchargés avant que vous ne partiez de chez vous.",
+    "it": "I nuovi episodi appena escono, e il libro o il podcast che stai ascoltando con ciò che segue, scaricati prima che tu esca di casa.",
+    "nl": "Nieuwe afleveringen zodra ze uitkomen, en het boek of de podcast waarin je bezig bent met wat erop volgt, gedownload voordat je de deur uit gaat.",
+    "pt-BR": "Novos episódios assim que saem, e o livro ou programa que você está ouvindo com o que vem depois, baixados antes de você sair de casa.",
+    "tr": "Yeni podcast bölümleri çıktıkça, yarıda kaldığınız kitap ya da program ve devamı, siz evden çıkmadan indirilir."
+  },
+  "Not answering": {
+    "ar": "لا يستجيب",
+    "de": "Antwortet nicht",
+    "es": "No responde",
+    "fr": "Ne répond pas",
+    "it": "Non risponde",
+    "nl": "Reageert niet",
+    "pt-BR": "Não responde",
+    "tr": "Yanıt vermiyor"
+  },
+  "Not checked yet": {
+    "ar": "لم يُفحص بعد",
+    "de": "Noch nicht geprüft",
+    "es": "Sin comprobar",
+    "fr": "Pas encore vérifié",
+    "it": "Non ancora verificato",
+    "nl": "Nog niet gecontroleerd",
+    "pt-BR": "Ainda não verificado",
+    "tr": "Henüz denetlenmedi"
+  },
+  "Not yet": {
+    "ar": "ليس بعد",
+    "de": "Noch nicht",
+    "es": "Todavía no",
+    "fr": "Pas encore",
+    "it": "Non ancora",
+    "nl": "Nog niet",
+    "pt-BR": "Ainda não",
+    "tr": "Henüz değil"
+  },
+  "Places waiting to be sent": {
+    "ar": "مواضع بانتظار الإرسال",
+    "de": "Noch zu sendende Positionen",
+    "es": "Posiciones por enviar",
+    "fr": "Positions à envoyer",
+    "it": "Posizioni da inviare",
+    "nl": "Nog te versturen posities",
+    "pt-BR": "Posições a enviar",
+    "tr": "Gönderilmeyi bekleyen konumlar"
+  },
+  "Status": {
+    "ar": "الحالة",
+    "de": "Status",
+    "es": "Estado",
+    "fr": "État",
+    "it": "Stato",
+    "nl": "Status",
+    "pt-BR": "Status",
+    "tr": "Durum"
+  },
+  "Version": {
+    "ar": "الإصدار",
+    "de": "Version",
+    "es": "Versión",
+    "fr": "Version",
+    "it": "Versione",
+    "nl": "Versie",
+    "pt-BR": "Versão",
+    "tr": "Sürüm"
+  },
+  "What's next, already there": {
+    "ar": "التالي جاهز لديك",
+    "de": "Was als Nächstes kommt, ist schon da",
+    "es": "Lo siguiente, ya listo",
+    "fr": "La suite, déjà là",
+    "it": "Ciò che segue, già pronto",
+    "nl": "Wat volgt, staat al klaar",
+    "pt-BR": "O próximo já está lá",
+    "tr": "Sıradaki şimdiden hazır"
+  },
+  "The book and the episode you are part way through, the next two episodes of that show, and the next book in the series as you near the end. Anything you remove is not downloaded again.": {
+    "ar": "الكتاب والحلقة اللذان تستمع إليهما، والحلقتان التاليتان من ذلك البرنامج، والكتاب التالي في السلسلة عندما تقترب من النهاية. ما تزيله لا يُنزَّل مرة أخرى.",
+    "de": "Das Buch und die Folge, die du gerade hörst, die nächsten zwei Folgen dieser Sendung und das nächste Buch der Reihe, wenn du dich dem Ende näherst. Was du entfernst, wird nicht erneut geladen.",
+    "es": "El libro y el episodio que tienes a medias, los dos episodios siguientes de ese programa y el próximo libro de la serie cuando te acercas al final. Lo que elimines no se vuelve a descargar.",
+    "fr": "Le livre et l’épisode en cours, les deux épisodes suivants de l’émission et le prochain livre de la série quand vous approchez de la fin. Ce que vous supprimez n’est pas téléchargé à nouveau.",
+    "it": "Il libro e l’episodio che stai ascoltando, i due episodi successivi di quel podcast e il libro seguente della serie quando ti avvicini alla fine. Ciò che rimuovi non viene scaricato di nuovo.",
+    "nl": "Het boek en de aflevering waarin je bezig bent, de volgende twee afleveringen van die podcast en het volgende boek in de serie als je het einde nadert. Wat je verwijdert, wordt niet opnieuw gedownload.",
+    "pt-BR": "O livro e o episódio que você está ouvindo, os dois próximos episódios desse programa e o próximo livro da série quando você se aproxima do fim. O que você remover não é baixado de novo.",
+    "tr": "Yarıda kaldığınız kitap ve bölüm, o programın sonraki iki bölümü ve sona yaklaştığınızda serinin sonraki kitabı. Kaldırdığınız hiçbir şey yeniden indirilmez."
+  },
+  "Just now": {
+    "ar": "الآن",
+    "de": "Gerade eben",
+    "es": "Ahora mismo",
+    "fr": "À l’instant",
+    "it": "Proprio ora",
+    "nl": "Zojuist",
+    "pt-BR": "Agora mesmo",
+    "tr": "Az önce"
+  }
+}

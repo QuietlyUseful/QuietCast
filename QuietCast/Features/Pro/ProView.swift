@@ -22,7 +22,7 @@ extension ProFeature {
     var title: LocalizedStringKey {
         switch self {
         case .downloads: "Download as much as you like"
-        case .automaticDownloads: "New episodes, already there"
+        case .automaticDownloads: "What's next, already there"
         case .carPlayLibrary: "Your whole library in the car"
         }
     }
@@ -32,7 +32,7 @@ extension ProFeature {
         case .downloads:
             "Albums, playlists, books and episodes kept on this iPhone, for the train, the plane and anywhere with no signal."
         case .automaticDownloads:
-            "Each new episode of your podcasts is fetched as it comes out, ready before you leave the house."
+            "New podcast episodes as they come out, and the book or show you are part way through with what follows it, downloaded before you leave the house."
         case .carPlayLibrary:
             "Browse your music, books and podcasts from CarPlay. Carrying on with what you were playing is free."
         }

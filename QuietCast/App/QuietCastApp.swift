@@ -26,6 +26,8 @@ struct QuietCastApp: App {
     private let sleepShake: SleepShakeMonitor
     /// Writes what the widgets draw, and answers a tap on one (1.3 F6).
     private let widgets: WidgetBridge
+    /// Says a server wants its password again, with the app off the screen.
+    private let signIns = SignInNotifier()
 
     init() {
         // Both of these must happen before launch finishes. `BGTaskScheduler`
@@ -38,6 +40,7 @@ struct QuietCastApp: App {
         sleepShake.start()
         widgets = WidgetBridge(services: services)
         services.watchConnectivity.start()
+        signIns.start(services: services)
         // Off the screen the download queue is handed to the system rather
         // than kept for a process iOS is about to suspend. Read at the moment
         // a slot is taken, so a launch in the background answers truly.
@@ -96,6 +99,7 @@ struct QuietCastApp: App {
                 .environment(downloads)
                 .environment(listening)
                 .environment(services.pro)
+                .environment(services.speakers)
                 // All of the wiring lives in `AppServices`, because CarPlay
                 // needs the same of it and cannot wait for a SwiftUI view to
                 // have run. Whichever scene arrives first does the work.
@@ -105,6 +109,7 @@ struct QuietCastApp: App {
                 .task {
                     await services.prepare()
                     widgets.start()
+                    services.speakers.discardOrphanedToken()
                 }
                 .onOpenURL { widgets.open($0) }
                 .onReceive(NotificationCenter.default.publisher(for: UIApplication.didEnterBackgroundNotification)) { _ in
@@ -112,7 +117,10 @@ struct QuietCastApp: App {
                 }
                 // Re-attached whenever a server comes online or drops out, so
                 // reconnecting one restores its progress sync without a relaunch.
-                .task(id: servers.connectedKinds) {
+                // And whenever one is signed in to again, which changes the
+                // server object and not which kinds are connected
+                // (`ServerStore.attachment`; audit of 1.3, F2).
+                .task(id: servers.attachment) {
                     await services.serversDidChange()
                 }
         }
@@ -131,6 +139,7 @@ struct RootView: View {
     @Environment(PlaybackController.self) private var player
     @Environment(ProgressCoordinator.self) private var progress
     @Environment(DownloadManager.self) private var downloads
+    @Environment(SpeakerStore.self) private var speakers
     @Environment(ProStore.self) private var pro
     @AppStorage("quietcast.onboardingComplete") private var onboardingComplete = false
     /// Set when onboarding hands over to server setup, so Pro is introduced
@@ -155,6 +164,21 @@ struct RootView: View {
     /// Shared by the mini player and the full player so the system can zoom one
     /// into the other.
     @Namespace private var playerTransition
+
+    /// The mini player, or, while a speaker has what it was playing, the way
+    /// to bring that back.
+    @ViewBuilder
+    private var accessory: some View {
+        if player.item != nil {
+            MiniPlayerBar(controller: player) { sheet = .player }
+        } else {
+            SpeakerBar(
+                open: { sheet = .speaker },
+                refresh: { await AppServices.shared.refreshHandover() },
+                carryOnHere: { await AppServices.shared.carryOnHere() }
+            )
+        }
+    }
 
     var body: some View {
         Group {
@@ -219,8 +243,14 @@ struct RootView: View {
         // the initial `load()` once someone actually looks at the screen;
         // `attach`'s own `guard changed else { return }` makes calling it
         // from both places harmless.
-        .task(id: servers.connectedKinds) {
+        .task(id: servers.attachment) {
             libraryStore.attach(servers: servers.serversByKind)
+        }
+        // Something the listener asked for would not play (§3.99). Said here
+        // because with nothing loaded there is no player on screen to say it.
+        .onChange(of: player.failureCount) {
+            guard let reason = player.status.failureReason else { return }
+            router.showToast(translated: reason, isFailure: true)
         }
         // Put the last album back in the mini player, paused.
         //
@@ -359,8 +389,8 @@ struct RootView: View {
         .tabBarMinimizeBehavior(.onScrollDown)
         // See `miniPlayerAccessory` below for why this is a modifier of its own
         // rather than the call it looks like it should be.
-        .miniPlayerAccessory(isShowing: player.item != nil) {
-            MiniPlayerBar(controller: player) { sheet = .player }
+        .miniPlayerAccessory(isShowing: player.item != nil || speakers.handover != nil) {
+            accessory
                 // The source half of the zoom. Paired with
                 // `.navigationTransition(.zoom:)` on the player below, this is
                 // what makes the mini player *become* the full player instead of
@@ -410,6 +440,14 @@ struct RootView: View {
                 ProSheet(reason: nil, isIntroduction: true)
             case let .addPodcast(term):
                 AddPodcastSheet(term: term)
+            case let .signIn(kind):
+                ServerSetupView(initialKind: kind)
+            case .speaker:
+                SpeakerRemoteSheet(
+                    entry: { AppServices.shared.handoverEntry },
+                    refresh: { await AppServices.shared.refreshHandover() },
+                    carryOnHere: { await AppServices.shared.carryOnHere() }
+                )
             case .library:
                 // Not a sheet; `handle` selects the tab instead.
                 EmptyView()

@@ -30,7 +30,14 @@ enum PinnedStream {
     ///   a test.
     static func playerItem(for url: URL, pins: PinnedHosts = .shared) -> AVPlayerItem {
         guard needsLoader(url, pins: pins) else {
-            guard !url.isFileURL else { return AVPlayerItem(url: url) }
+            // **Precise, for a file on the device** (§3.100). An MP3 of
+            // varying bit rate with no index is seeked by estimate: on a real
+            // 41-minute part the audio landed up to 7 seconds from where the
+            // clock said, and stayed that far out to the end. Not for a
+            // stream, where being precise can mean reading the whole file.
+            guard !url.isFileURL else {
+                return AVPlayerItem(asset: AVURLAsset(url: url, options: [AVURLAssetPreferPreciseDurationAndTimingKey: true]))
+            }
             // Named in the server's logs as QuietCast rather than as
             // "AppleCoreMedia", like every other request the app makes (C5).
             return AVPlayerItem(asset: AVURLAsset(url: url, options: [AVURLAssetHTTPUserAgentKey: ServerHTTPClient.userAgent]))

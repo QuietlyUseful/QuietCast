@@ -153,9 +153,13 @@ enum CarPlayTemplates {
             return
         }
 
-        // Resume's first few are cards across the top; the rest are rows
-        // (`CarPlayContent.resumeLayout`). Every other list is all rows.
-        let layout = tab == .resume ? CarPlayContent.resumeLayout(rows) : (cards: [], rows: rows)
+        // Resume's first few are cards across the top, with at most one row
+        // under them, or it is all rows: cards over a list that scrolls hang
+        // the car's screen (`CarPlayContent.resumeLayout`, §3.108). Every
+        // other list is all rows.
+        let layout = tab == .resume
+            ? CarPlayContent.resumeLayout(rows, hasFootnote: footnote != nil)
+            : (cards: [], rows: rows)
         let cardSection: [CPListSection] = layout.cards.isEmpty ? [] : [
             CPListSection(items: [imageRow(title: nil, rows: layout.cards, style: .cards, in: tab, knownArtwork: knownArtwork, delegate: delegate)])
         ]

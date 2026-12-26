@@ -375,6 +375,10 @@ public enum ResumePolicy {
         now: Date = Date()
     ) -> TimeInterval {
         guard kind.resumesPosition, let progress, !progress.isFinished else { return 0 }
+        // At the very end without the mark: a server whose rule is a
+        // percentage never gives it at 100, and another app can take it off.
+        // It opened at its last second, paused, with nothing to play (§3.100).
+        if let duration = progress.duration, duration > 0, progress.position >= duration - 1 { return 0 }
 
         let rewind = backStep(sinceLastPlayed: now.timeIntervalSince(progress.updatedAt))
         return max(0, progress.position - rewind)

@@ -31,7 +31,20 @@ public struct PlaybackQueue: Equatable, Sendable {
     public private(set) var position: Int
     public private(set) var order: [Int]
     public private(set) var isShuffled: Bool
+    /// What the listener chose, for music. See `repeatInEffect`.
     public var repeatMode: RepeatMode
+
+    /// The repeat that applies to what is playing: none, for a book or an
+    /// episode.
+    ///
+    /// **Repeat is a music control, and it is carried from one queue to the
+    /// next.** Neither the book player nor the car offers it for spoken word,
+    /// so one left on from an album was invisible there, and a book is a queue
+    /// of one: it was its own next item, and its end rolled back to the last
+    /// place saved (§3.102). The choice is kept, for the next album.
+    public var repeatInEffect: RepeatMode {
+        current?.id.kind.isSpokenWord == true ? .off : repeatMode
+    }
 
     public init(
         entries: [MediaEntry] = [],
@@ -113,7 +126,7 @@ public struct PlaybackQueue: Equatable, Sendable {
     /// The next entry without consuming it — what the controller pre-loads to
     /// make the transition gapless.
     public var peekNext: MediaEntry? {
-        switch repeatMode {
+        switch repeatInEffect {
         case .one:
             return current
         case .all where position + 1 >= order.count:
@@ -130,7 +143,7 @@ public struct PlaybackQueue: Equatable, Sendable {
     public mutating func advance() -> MediaEntry? {
         guard !entries.isEmpty else { return nil }
 
-        switch repeatMode {
+        switch repeatInEffect {
         case .one:
             return current
         case .all where position + 1 >= order.count:
@@ -154,7 +167,7 @@ public struct PlaybackQueue: Equatable, Sendable {
             position -= 1
             return current
         }
-        if repeatMode == .all {
+        if repeatInEffect == .all {
             position = order.count - 1
             return current
         }

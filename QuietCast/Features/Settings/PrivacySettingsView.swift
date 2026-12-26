@@ -25,6 +25,10 @@ struct PrivacySettingsView: View {
                     detail: "If you are your Audiobookshelf server's admin and search for a podcast to add, your server does the searching. The cover pictures in those results are fetched by this iPhone from the podcast directory's image servers, which are Apple's, or from the podcast's own host. Nothing about you, your servers or your library is sent with them, and it happens only on that screen."
                 )
                 SettingsTextRow(
+                    title: "Music Assistant",
+                    detail: "If you connect Music Assistant and choose a speaker, QuietCast tells your Music Assistant server which item to play and from where, and it fetches the audio from your own servers. Your password is exchanged for a token, which is kept in the device Keychain and sent only to that server. QuietCast looks for Music Assistant on your network only while its settings page is open."
+                )
+                SettingsTextRow(
                     title: "Search",
                     detail: "Searches are sent to your own Navidrome and Audiobookshelf servers and nowhere else. Recent searches are kept on this device, and you can clear them from the Search tab."
                 )

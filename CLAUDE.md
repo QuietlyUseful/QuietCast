@@ -8,13 +8,16 @@
 
 iOS 26 client for **self-hosted** media: music from Navidrome (Subsonic API),
 audiobooks and podcasts from Audiobookshelf. No accounts, no ads, no third-party
-services, no dependencies beyond Apple frameworks.
+services, no dependencies beyond Apple frameworks. Since 1.3.2 it can hand what is
+playing to a speaker through the listener's own Music Assistant (§3.101).
 
 **Free to stream; QuietCast Pro is bought once.** Pro adds unlimited
 downloads, automatic episode downloads and library browsing in CarPlay; the
 first three downloads are free; nothing already on the device is ever locked.
 `ProStore.isUnlocked` is the only place that decides (state-of-the-app.md
-§3.67). Nine languages. The website pages are live (§3.69).
+§3.67). Eight languages: English (en-GB source, plus en-US), Dutch, French,
+German, Italian, Portuguese (Brazil), Spanish and Turkish. **Arabic is not
+wanted** (see the rule below). The website pages are live (§3.69).
 
 It was once an RSS podcast player. **That app is entirely gone**: no feeds, no
 OPML, no subscriptions, no Discover. Anything in `docs/archive/` describes it and
@@ -59,7 +62,7 @@ $QC uitest tour 27 en large   # (or dark) at accessibility-extra-large text
 tools/l10n/sync.sh <dir> # keys from the build, translations, Siri phrases, checks
 ```
 
-1528 tests in 206 suites on 2026-11-15 (the real count is whatever the last run prints). The
+1661 tests in 215 suites on 2026-12-26 (the real count is whatever the last run prints). The
 Xcode project is **generated**, not hand-edited: a new file that is not in it
 fails with `cannot find 'X' in scope`. **Without `-collect-test-diagnostics
 never`, `xcodebuild test` sits in `simctl diagnose` for ten minutes after the
@@ -76,6 +79,18 @@ run is a string that never reached a catalogue. That found about forty, and
 an Arabic crash on the way (§3.68).
 
 ## Rules that are not obvious
+
+- **No Arabic.** The developer decided on 2026-12-26 that QuietCast is not
+  made in Arabic, and repeated it the same day: it was never launched on the
+  App Store in that language. Do not add or translate Arabic strings, listing
+  copy, captions or screenshots, do not run an Arabic tour, and do not count
+  it as a language anywhere new. The listings and the website source no
+  longer name it. What is still in the tree (the `ar` entries in the string
+  catalogues, `tools/l10n`, `tools/appstore/captions.json`,
+  `docs/listing/ar.md`) is waiting for the L10n-AR item in the Issue tracker
+  to take it out in one build-and-sync pass; until then the notes below about
+  Arabic plurals and digits are history that still guards that code, not a
+  reason to keep the language.
 
 - **Commit `project.pbxproj` and every `.xcscheme` file together, always**
   (there are three: `QuietCast`, `QuietCastWatch`, `QuietCastUITests`).
@@ -510,7 +525,32 @@ an Arabic crash on the way (§3.68).
   `PlaybackController.remotePlay()`; anything it needs is wired in
   `AppServices.init`, never in a view or a scene. And an interruption takes
   the audio session: clear `hasActiveSession` so the next play takes it back.
-  Not yet seen in a car. state-of-the-app.md §3.92.
+  Seen in the developer's car on 2026-12-26: Play half a second after CarPlay
+  connected, sound under three seconds later. state-of-the-app.md §3.92.
+- **An app sent Play that is not playing five seconds later loses the car.**
+  iOS keeps a stack of now-playing apps; the one on top gets Play, and one
+  that answers without sound is popped, so the next Play starts whatever was
+  underneath (Apple Music, on the developer's drive). `.success` does not
+  count, a cue does not put the app on the stack, and only playing puts it
+  back. Declining a finished book and waiting for a server both end there,
+  so a button on a finished book plays the newest book or podcast part way
+  through (`ResumeRule.partHeardOnDevice`, §3.107).
+  The system's log says where a Play went (`mediaremoted`, `audiomxd`) long
+  after the app's own info lines are gone. state-of-the-app.md §3.106.
+- **Nothing is "playing" without the audio session.** iOS refuses it to a
+  process with no window once its remote command's moment has passed; a rate
+  set anyway left `status` saying `.playing` over silence, and the next
+  resume was declined as "already playing". `activateSession` answers, and a
+  refusal leaves the item loaded and paused. state-of-the-app.md §3.107.
+- **A car's scene connects every time the driver comes back to the app**, and
+  each is `carConnected`: it restarted what they had paused. A car carries on
+  once (`carHasHadItsResume`), and playing or pausing in a car spends the
+  turn too. state-of-the-app.md §3.107.
+- **A cue is not listening, so it reports no position.** The player's
+  periodic observer fires as any item loads, and `ProgressStore.record`
+  writes `isFinished` afresh each time: opening the app moved a book back by
+  the resume rewind, on the server too, and wrote a finished episode back as
+  unplayed. `PlaybackController.isOnlyCued`. state-of-the-app.md §3.106.
 - **A rendered relative date is true only at the instant it is drawn, so it
   must never be stored.** `browsePodcastEpisodes` put `"2 hr ago"`, formatted
   against `Date()` at fetch time, into a `MediaEntry.subtitle`, which
@@ -801,6 +841,89 @@ an Arabic crash on the way (§3.68).
   (`AudioEngine.rebuild()`); never delete a download without looking at the
   file (`DownloadManager.FileVerdict`). The earlier fix's test passed against
   a fake engine, which cannot die. state-of-the-app.md §3.98.
+
+- **A stream refused part way through is a stall, not a failure.** `AVPlayer`
+  answers a mid-file 401 by buffering for ever and posts nothing, so code that
+  recovers from a failed item never runs (measured 2026-12-25). Audiobookshelf
+  3.0 signs streams with a one-hour token, so this is every long book. Ask the
+  server about the URL (`watchForRefusal`), and act only on a refusal. And
+  **a failure nobody draws has not been reported**: `Status.failed` carried a
+  reason for months that no screen read. state-of-the-app.md §3.99.
+- **A task group is not a time limit.** It waits for every child before it
+  returns, and `await task.value` does not hear cancellation, so racing a sleep
+  against joined work waits for the work. Use `AppServices.answer(within:)`.
+  And **after the last item ends the player holds nothing**: a rate or a seek
+  does nothing until the file is loaded again (`reachedEnd`), and pausing
+  there still sends one last tick. state-of-the-app.md §3.100.
+
+- **A mode that carries from one queue to the next must not act where nothing
+  shows it.** Repeat all, chosen for an album, stayed on for every book after
+  it; the book player has no repeat button, a book is a queue of one, and so a
+  finished book was its own next item and started again a minute back
+  (2026-12-21). Ask `PlaybackQueue.repeatInEffect`, never `repeatMode`, before
+  moving through a queue. It took the phone's own saved queue to see it: read
+  the device's records before auditing the code for a third time.
+  state-of-the-app.md §3.102.
+- **The player's clock is not the listener's place while a seek is in flight.**
+  A book loads at zero and seeks; a pause in between read the zero and reported
+  it to the server. Ask `isSeeking` before reading `engine.currentTime`. A test
+  over real files passes against the fault; hold the seek with `FakeEngine`.
+  state-of-the-app.md §3.103.
+- **A server's id is the library's; its object is the session.** Signing in
+  again keeps the id and makes a new object, so anything that keeps a server
+  compares by object (`holdsTheSameServers`) and re-attaches on
+  `ServerStore.attachment`, never on `connectedKinds` alone. And there is
+  **one live object for each saved server**: two share one rotating
+  Audiobookshelf refresh token and one of them is refused later.
+  `connect(at:)` checks a live server; it does not build another.
+  state-of-the-app.md §3.105.
+- **A button is not words.** A steering wheel's Play is
+  `ResumeTrigger.remoteCommand`, which never starts a finished book over;
+  `listenerAsked` (Siri's "play") does. And something asked for with no
+  window has a time limit: it is cancelled with its caller, and it does not
+  start later by itself except through `serverCameBack`. §3.105.
+- **A cue is the phone's guess, made before any server is attached.**
+  `bootstrap()` hands the servers to nothing, so a launch cue comes from the
+  phone's own record, and a pull that leaves out "the active item" left out
+  the cue for ever: another device's place never arrived and Play wrote the
+  old one over it. A pull may replace anything not playing
+  (`ProgressCoordinator.takesRemote`), and the cue or the paused item
+  follows (`moveCue`), **and is a cue from then on**: left "listened to",
+  an episode finished elsewhere was put at its start and reported zero,
+  not finished, as the player moved on (seen on the phone, past a green
+  suite). What is playing is never moved. Two things keep a
+  paused listener where they are: **the server's echo of the phone's own
+  pause is not another place** (same position, later date; moving to it
+  costs the resume rewind at every pull), and a place the server has not
+  been sent is the phone's, whatever the dates say.
+  state-of-the-app.md §3.108, §3.109.
+- **A pause with no window is the last thing the process does.** iOS
+  suspends it seconds later; anything owed to a server goes now, under
+  `runInBackground`, not on a timer (`onPaused`, as for a finish). §3.108.
+- **Two samples that differ in one way you noticed differ in others you
+  did not.** A car screen dead to touches (the system's
+  `CarPlayTemplateUIHost` spinning, 500 log lines a second) was put down
+  first to Now Playing pushed 107 ms after the root, then to a list
+  arriving while the screen was still opening, and a fix was written for
+  each. The phone disproved both: every late run that was fine had Now
+  Playing over the list by then. Vary one thing on the device, in turn on
+  one build, before writing the fix. §3.108.
+- **Cards over a list that scrolls hang a car's screen.** Four cards and
+  two rows handed over while Resume was showing: three times of three, and
+  the same build with rows alone never in six. So
+  `CarPlayContent.resumeLayout` draws cards with at most one row under
+  them and anything longer as a plain list. **The line under Resume is a
+  row to the car** ("Can't reach your server", or the one about QuietCast
+  Pro): it takes that one place, which is why `hasFootnote` has no
+  default. Do not put a
+  `CPListImageRowItem` of cards over rows that may not fit. No simulator
+  has a car's screen: launch the phone's debug build with
+  `devicectl … launch … -- -quietcastMuted` and drive CarPlay Simulator.
+  §3.108.
+- **Music Assistant's 401 looks like a gateway's.** It answers with
+  `WWW-Authenticate: Bearer realm=…`, which `ServerHTTPClient.refusal` reads as
+  a sign-in page in front of the server, so `SpeakerStore` has a transport of
+  its own. state-of-the-app.md §3.101.
 
 ## The standing warning
 

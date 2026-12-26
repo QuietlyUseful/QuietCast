@@ -90,7 +90,7 @@ public enum PodcastRefresh {
     /// Whether anything the refresh does is switched on. Neither is by
     /// default, and a wake with nothing to do signed in to every server.
     public static func isWanted(by services: AppServices) -> Bool {
-        services.pro.downloadsNewEpisodes() || services.listening.announcesNewEpisodes
+        services.pro.downloadsNewEpisodes() || services.listening.announcesNewEpisodes || services.pro.keepsNextListen()
     }
 
     /// Whether a sweep on coming to the foreground is due.
@@ -121,12 +121,15 @@ public enum PodcastRefresh {
         // server's bandwidth discovering something nobody asked to know. Asked
         // **before** signing in: this came after it, so every wake, for every
         // listener, signed in to every server for nothing (AR6).
-        guard wantsDownloads || wantsAnnouncements else { return 0 }
+        guard isWanted(by: services) else { return 0 }
 
         // Not `bootstrap()` alone: that connects the servers and hands them to
         // nothing, so an auto-download from a background wake was dropped by
         // `DownloadManager.download` for want of a server.
         await services.prepareForBackgroundWork()
+
+        await services.keepNextListen()
+        guard wantsDownloads || wantsAnnouncements else { return 0 }
 
         let episodes = await PodcastAutoDownloader(downloads: services.downloads).sweep(
             server: services.servers.server(providing: .podcast),

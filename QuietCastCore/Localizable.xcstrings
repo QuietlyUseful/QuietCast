@@ -8937,6 +8937,58 @@
         }
       }
     },
+    "Enter Music Assistant's address, such as http://192.168.1.10:8095.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أدخل عنوان Music Assistant، مثل http://192.168.1.10:8095."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gib die Adresse von Music Assistant ein, zum Beispiel http://192.168.1.10:8095."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Introduce la dirección de Music Assistant, como http://192.168.1.10:8095."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saisissez l’adresse de Music Assistant, par exemple http://192.168.1.10:8095."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inserisci l’indirizzo di Music Assistant, ad esempio http://192.168.1.10:8095."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voer het adres van Music Assistant in, bijvoorbeeld http://192.168.1.10:8095."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Digite o endereço do Music Assistant, como http://192.168.1.10:8095."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Music Assistant adresini girin, örneğin http://192.168.1.10:8095."
+          }
+        }
+      }
+    },
     "Episode": {
       "localizations": {
         "ar": {
@@ -11531,6 +11583,266 @@
         }
       }
     },
+    "Music Assistant can't be reached. Check that it is running and that you are on the same network.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تعذّر الوصول إلى Music Assistant. تأكد من أنه يعمل ومن أنك على الشبكة نفسها."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Music Assistant ist nicht erreichbar. Prüfe, ob es läuft und ob du im selben Netzwerk bist."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se puede acceder a Music Assistant. Comprueba que esté en marcha y que estés en la misma red."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Music Assistant est injoignable. Vérifiez qu’il est en marche et que vous êtes sur le même réseau."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossibile raggiungere Music Assistant. Verifica che sia in esecuzione e di essere sulla stessa rete."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Music Assistant is niet bereikbaar. Controleer of het actief is en of je op hetzelfde netwerk zit."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Não foi possível acessar o Music Assistant. Verifique se ele está em execução e se você está na mesma rede."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Music Assistant’a ulaşılamıyor. Çalıştığından ve aynı ağda olduğunuzdan emin olun."
+          }
+        }
+      }
+    },
+    "Music Assistant can't find %@. Check that it is connected to the same server as QuietCast.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لا يستطيع Music Assistant العثور على %@. تأكد من أنه متصل بالخادم نفسه الذي يستخدمه QuietCast."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Music Assistant kann %@ nicht finden. Prüfe, ob es mit demselben Server verbunden ist wie QuietCast."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Music Assistant no encuentra %@. Comprueba que esté conectado al mismo servidor que QuietCast."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Music Assistant ne trouve pas %@. Vérifiez qu’il est connecté au même serveur que QuietCast."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Music Assistant non trova %@. Verifica che sia collegato allo stesso server di QuietCast."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Music Assistant kan %@ niet vinden. Controleer of het met dezelfde server is verbonden als QuietCast."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O Music Assistant não encontrou %@. Verifique se ele está conectado ao mesmo servidor que o QuietCast."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Music Assistant şunu bulamıyor: %@. QuietCast ile aynı sunucuya bağlı olduğundan emin olun."
+          }
+        }
+      }
+    },
+    "Music Assistant couldn't play this on that speaker.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تعذّر على Music Assistant تشغيل هذا على مكبر الصوت ذاك."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Music Assistant konnte das auf diesem Lautsprecher nicht abspielen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Music Assistant no ha podido reproducir esto en ese altavoz."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Music Assistant n’a pas pu lire ceci sur cette enceinte."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Music Assistant non è riuscito a riprodurlo su quell’altoparlante."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Music Assistant kon dit niet afspelen op die speaker."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O Music Assistant não conseguiu tocar isto nessa caixa de som."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Music Assistant bunu o hoparlörde çalamadı."
+          }
+        }
+      }
+    },
+    "Music Assistant didn't accept the sign-in. Connect it again in Settings → Servers.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لم يقبل Music Assistant تسجيل الدخول. اربطه مجددًا من الإعدادات ← الخوادم."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Music Assistant hat die Anmeldung nicht akzeptiert. Verbinde es unter Einstellungen → Server erneut."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Music Assistant no ha aceptado el inicio de sesión. Vuelve a conectarlo en Ajustes → Servidores."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Music Assistant n’a pas accepté la connexion. Reconnectez-le dans Réglages → Serveurs."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Music Assistant non ha accettato l’accesso. Ricollegalo in Impostazioni → Server."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Music Assistant accepteerde de aanmelding niet. Verbind hem opnieuw in Instellingen → Servers."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O Music Assistant não aceitou o acesso. Conecte-o de novo em Ajustes → Servidores."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Music Assistant girişi kabul etmedi. Ayarlar → Sunucular’da yeniden bağlayın."
+          }
+        }
+      }
+    },
+    "Music Assistant isn't connected to %@. Add it there as a music source first.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "‏Music Assistant غير متصل بـ %@. أضفه هناك كمصدر موسيقى أولًا."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Music Assistant ist nicht mit %@ verbunden. Füge es dort zuerst als Musikquelle hinzu."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Music Assistant no está conectado a %@. Añádelo allí primero como fuente de música."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Music Assistant n’est pas connecté à %@. Ajoutez-le d’abord là-bas comme source de musique."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Music Assistant non è collegato a %@. Aggiungilo prima lì come sorgente musicale."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Music Assistant is niet verbonden met %@. Voeg het daar eerst toe als muziekbron."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O Music Assistant não está conectado ao %@. Adicione-o lá primeiro como fonte de música."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Music Assistant şuna bağlı değil: %@. Önce orada müzik kaynağı olarak ekleyin."
+          }
+        }
+      }
+    },
     "Music, audiobooks and podcasts from hardware you own — in one calm, unified player.": {
       "localizations": {
         "ar": {
@@ -12779,6 +13091,58 @@
         }
       }
     },
+    "Not answering": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لا يستجيب"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Antwortet nicht"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No responde"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ne répond pas"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Non risponde"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reageert niet"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Não responde"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yanıt vermiyor"
+          }
+        }
+      }
+    },
     "Not available yet: %@.": {
       "localizations": {
         "ar": {
@@ -12827,6 +13191,58 @@
           "stringUnit": {
             "state": "translated",
             "value": "Henüz kullanılamıyor: %@."
+          }
+        }
+      }
+    },
+    "Not checked yet": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لم يُفحص بعد"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch nicht geprüft"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sin comprobar"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pas encore vérifié"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Non ancora verificato"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nog niet gecontroleerd"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ainda não verificado"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Henüz denetlenmedi"
           }
         }
       }
@@ -15749,6 +16165,116 @@
         }
       }
     },
+    "Sign in again": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "سجّل الدخول مجددًا"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erneut anmelden"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inicia sesión de nuevo"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reconnectez-vous"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Accedi di nuovo"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Log opnieuw in"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entre novamente"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yeniden giriş yapın"
+          }
+        }
+      }
+    },
+    "Sign in to %@ again to play %@.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "سجّل الدخول إلى %1$@ مجددًا لتشغيل %2$@."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Melde dich erneut bei %1$@ an, um %2$@ abzuspielen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "new",
+            "value": "Sign in to %1$@ again to play %2$@."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vuelve a iniciar sesión en %1$@ para reproducir %2$@."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reconnectez-vous à %1$@ pour écouter %2$@."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Accedi di nuovo a %1$@ per riprodurre %2$@."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Log opnieuw in bij %1$@ om %2$@ af te spelen."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entre novamente no %1$@ para reproduzir %2$@."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%2$@ öğesini çalmak için %1$@ hesabında yeniden oturum açın."
+          }
+        }
+      }
+    },
     "Sign-in expired.": {
       "localizations": {
         "ar": {
@@ -17065,6 +17591,58 @@
         }
       }
     },
+    "That address answered, but not as Music Assistant. Check the address and the port, which is usually 8095.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "استجاب ذلك العنوان، لكن ليس بصفته Music Assistant. تحقق من العنوان والمنفذ، وهو عادةً 8095."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unter dieser Adresse antwortet etwas anderes als Music Assistant. Prüfe die Adresse und den Port, meist 8095."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esa dirección ha respondido, pero no es Music Assistant. Comprueba la dirección y el puerto, que suele ser 8095."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cette adresse a répondu, mais ce n’est pas Music Assistant. Vérifiez l’adresse et le port, généralement 8095."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quell’indirizzo ha risposto, ma non è Music Assistant. Controlla l’indirizzo e la porta, di solito 8095."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dat adres antwoordde, maar niet als Music Assistant. Controleer het adres en de poort, meestal 8095."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esse endereço respondeu, mas não é o Music Assistant. Verifique o endereço e a porta, que costuma ser 8095."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu adres yanıt verdi ama Music Assistant değil. Adresi ve genellikle 8095 olan bağlantı noktasını kontrol edin."
+          }
+        }
+      }
+    },
     "That doesn't look like a valid address.": {
       "localizations": {
         "ar": {
@@ -17425,6 +18003,58 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bu kullanıcı adı ya da parola reddedildi."
+          }
+        }
+      }
+    },
+    "That username or password wasn't accepted. If you sign in to Music Assistant with Home Assistant, use an access token instead.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لم يُقبل اسم المستخدم أو كلمة المرور. إذا كنت تسجّل الدخول إلى Music Assistant باستخدام Home Assistant، فاستخدم رمز وصول بدلًا من ذلك."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Benutzername oder Passwort wurden nicht akzeptiert. Wenn du dich bei Music Assistant mit Home Assistant anmeldest, verwende stattdessen ein Zugriffstoken."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se ha aceptado el usuario o la contraseña. Si inicias sesión en Music Assistant con Home Assistant, usa un token de acceso."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce nom d’utilisateur ou ce mot de passe n’a pas été accepté. Si vous vous connectez à Music Assistant avec Home Assistant, utilisez plutôt un jeton d’accès."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nome utente o password non accettati. Se accedi a Music Assistant con Home Assistant, usa invece un token di accesso."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die gebruikersnaam of dat wachtwoord werd niet geaccepteerd. Log je bij Music Assistant in met Home Assistant, gebruik dan een toegangstoken."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esse usuário ou essa senha não foi aceito. Se você entra no Music Assistant com o Home Assistant, use um token de acesso."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kullanıcı adı veya parola kabul edilmedi. Music Assistant’a Home Assistant ile giriş yapıyorsanız bunun yerine erişim belirteci kullanın."
           }
         }
       }
@@ -17955,6 +18585,58 @@
         }
       }
     },
+    "The speaker didn't answer in time. It may still start.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لم يستجب مكبر الصوت في الوقت المناسب. قد يبدأ التشغيل مع ذلك."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Lautsprecher hat nicht rechtzeitig geantwortet. Er startet vielleicht noch."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El altavoz no ha respondido a tiempo. Puede que aún empiece."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L’enceinte n’a pas répondu à temps. Elle peut encore démarrer."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L’altoparlante non ha risposto in tempo. Potrebbe ancora partire."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De speaker reageerde niet op tijd. Misschien begint hij nog."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A caixa de som não respondeu a tempo. Ela ainda pode começar."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hoparlör zamanında yanıt vermedi. Yine de başlayabilir."
+          }
+        }
+      }
+    },
     "The stored credential could not be read.": {
       "localizations": {
         "ar": {
@@ -18003,6 +18685,58 @@
           "stringUnit": {
             "state": "translated",
             "value": "Kayıtlı kimlik bilgisi okunamadı."
+          }
+        }
+      }
+    },
+    "There is nothing playing to send.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لا يوجد شيء قيد التشغيل لإرساله."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Es läuft nichts, das gesendet werden könnte."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No hay nada en reproducción que enviar."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucune lecture en cours à envoyer."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Non c’è nulla in riproduzione da inviare."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Er speelt niets af om te versturen."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Não há nada tocando para enviar."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gönderilecek, çalan bir şey yok."
           }
         }
       }

@@ -26,6 +26,43 @@ struct MiniPlayerBarSnapshotTests {
         func clear() {}
     }
 
+    /// §3.99: why it will not play, on both players, with the way out. The
+    /// pictures are the point; the assertion is only that there is room for
+    /// the words and a button under them.
+    @Test("Both players say why something will not play")
+    func rendersFailure() async throws {
+        let controller = PlaybackController(session: FakeSession(), nowPlaying: FakeNowPlaying())
+        let id = MediaID(serverID: UUID(), kind: .audiobook, remoteID: "bk")
+        let item = PlaybackItem(
+            id: id, title: "The Long Corridor", subtitle: "A. Writer", duration: 3_600,
+            timeline: .single(duration: 3_600, source: .remote(URL(string: "https://example.test/a.mp3")!))
+        )
+        let store = ServerStore(
+            credentials: InMemoryCredentialStore(),
+            defaults: TestDefaults.named("quietcast.tests.\(UUID().uuidString)")
+        )
+        await controller.play(item)
+        controller.pause()
+        func height(_ name: String, _ view: some View) throws -> CGFloat {
+            let renderer = ImageRenderer(content: view
+                .environment(DownloadManager())
+                .environment(store)
+                .environment(controller)
+                .frame(width: 375)
+                .background(Color.white))
+            renderer.scale = 2
+            let image = try #require(renderer.uiImage)
+            let path = FileManager.default.temporaryDirectory.appendingPathComponent("\(name).png")
+            try? image.pngData()?.write(to: path)
+            return image.size.height
+        }
+        controller.resolveItem = { _ in throw ServerError.credentialsRejected }
+        await controller.play(entry: MediaEntry(id: id, role: .book, title: item.title))
+        #expect(controller.signInNeeded == .audiobookshelf)
+        _ = try height("mini-failed", MiniPlayerBar(controller: controller, openPlayer: {}).frame(height: 60))
+        #expect(try height("line-failed", PlayerInfoLine(item: item)) > 44)
+    }
+
     @Test("Mini player still lays out its cover and buttons for a title long enough to scroll")
     func rendersLongTitleWithoutLosingSiblings() async throws {
         let serverID = UUID()

@@ -261,10 +261,32 @@ public enum CarPlayContent {
     /// How many covers a browse tab's shelf holds.
     public static let maximumShelfItems = 8
 
+    /// How many rows may sit under Resume's cards: one, so that the list
+    /// cannot scroll.
+    ///
+    /// **Cards over a list long enough to scroll hang a car's screen**
+    /// (developer's iPhone, iOS 27.0.1, 2026-12-26, §3.108). Four cards and
+    /// two rows handed to the car while Resume was the screen showing left
+    /// the system's template host laying out for ever: no touches, and
+    /// twelve seconds later the car back on its own home screen. Four cards
+    /// and one row, which fit the car simulator's Standard screen, never
+    /// did; nor did rows alone, which is every other list in the car.
+    public static let maximumRowsUnderCards = 1
+
     /// Resume, split into the cards at the top and the rows under them.
-    /// One item is a row, not a lonely card.
-    public static func resumeLayout(_ rows: [CarPlayRow]) -> (cards: [CarPlayRow], rows: [CarPlayRow]) {
-        guard rows.count > 1 else { return ([], rows) }
+    /// One item is a row, not a lonely card; and more than the cards and
+    /// `maximumRowsUnderCards` is a plain list, nothing lost.
+    ///
+    /// - Parameter hasFootnote: whether a line is drawn under the list (what
+    ///   a free listener is told, `libraryLockedMessage`). It is a row to
+    ///   the car, so it takes the one place under the cards. Not defaulted:
+    ///   a caller that forgot it would draw cards over two rows.
+    public static func resumeLayout(
+        _ rows: [CarPlayRow],
+        hasFootnote: Bool
+    ) -> (cards: [CarPlayRow], rows: [CarPlayRow]) {
+        let rowsUnderCards = maximumRowsUnderCards - (hasFootnote ? 1 : 0)
+        guard rows.count > 1, rows.count <= maximumResumeCards + max(0, rowsUnderCards) else { return ([], rows) }
         let cards = Array(rows.prefix(maximumResumeCards))
         return (cards, Array(rows.dropFirst(cards.count)))
     }

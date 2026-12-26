@@ -830,17 +830,54 @@ struct CarPlayDepthTests {
         )
     }
 
-    @Test("Resume draws its first few items as cards and lists the rest; one item alone is a row")
+    @Test("Resume draws its first few items as cards with one row under them; one item alone is a row")
     func resumeCards() {
         let six = (0..<6).map { resumeRow("b\($0)") }
-        let layout = CarPlayContent.resumeLayout(six)
-        #expect(layout.cards == Array(six.prefix(CarPlayContent.maximumResumeCards)))
-        #expect(layout.rows == Array(six.dropFirst(CarPlayContent.maximumResumeCards)))
-        #expect(layout.cards.count + layout.rows.count == six.count, "an item was dropped between the cards and the rows")
+        let five = Array(six.prefix(5))
+        let layout = CarPlayContent.resumeLayout(five, hasFootnote: false)
+        #expect(layout.cards == Array(five.prefix(CarPlayContent.maximumResumeCards)))
+        #expect(layout.rows == Array(five.dropFirst(CarPlayContent.maximumResumeCards)))
+        #expect(layout.cards.count + layout.rows.count == five.count, "an item was dropped between the cards and the rows")
 
-        let one = CarPlayContent.resumeLayout([six[0]])
+        let three = CarPlayContent.resumeLayout(Array(six.prefix(3)), hasFootnote: false)
+        #expect(three.cards.count == 3 && three.rows.isEmpty)
+        let one = CarPlayContent.resumeLayout([six[0]], hasFootnote: false)
         #expect(one.cards.isEmpty && one.rows == [six[0]])
-        #expect(CarPlayContent.resumeLayout([]).rows.isEmpty)
+        #expect(CarPlayContent.resumeLayout([], hasFootnote: false).rows.isEmpty)
+    }
+
+    /// §3.108. Four cards over two rows, a list that scrolls, handed to a
+    /// car while Resume was showing left the system's template host laying
+    /// out for ever (iPhone, iOS 27.0.1). So cards are never over a list
+    /// that can scroll.
+    @Test("Resume with more than its cards and one row is a plain list, with every item in it")
+    func resumeNeverScrollsUnderCards() {
+        for count in 6...12 {
+            let items = (0..<count).map { resumeRow("b\($0)") }
+            let layout = CarPlayContent.resumeLayout(items, hasFootnote: false)
+            #expect(layout.cards.isEmpty, "\(count) items drew cards over \(layout.rows.count) rows")
+            #expect(layout.rows == items)
+        }
+        for count in 0...5 {
+            let layout = CarPlayContent.resumeLayout((0..<count).map { resumeRow("b\($0)") }, hasFootnote: false)
+            #expect(layout.cards.isEmpty || layout.rows.count <= CarPlayContent.maximumRowsUnderCards)
+            #expect(layout.cards.count + layout.rows.count == count)
+        }
+    }
+
+    /// A free listener's Resume has a line under it saying where the library
+    /// is, and to the car that line is a row: five items were four cards
+    /// over two rows again.
+    @Test("The line under a free listener's Resume takes the one place under the cards")
+    func resumeCountsItsFootnote() {
+        for count in 0...12 {
+            let items = (0..<count).map { resumeRow("b\($0)") }
+            let layout = CarPlayContent.resumeLayout(items, hasFootnote: true)
+            #expect(layout.cards.isEmpty || layout.rows.isEmpty, "\(count) items: cards over \(layout.rows.count) row(s) and the line")
+            #expect(layout.cards.count + layout.rows.count == count)
+        }
+        let four = (0..<4).map { resumeRow("b\($0)") }
+        #expect(CarPlayContent.resumeLayout(four, hasFootnote: true).cards == four, "four still fit as cards over the line")
     }
 
     @Test("Every category is a button or a row, never both and never lost, whatever the car has room for")

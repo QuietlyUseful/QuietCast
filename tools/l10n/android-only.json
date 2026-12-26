@@ -141,15 +141,15 @@
     "pt-BR": "Fechar o player",
     "tr": "Oynatıcıyı kapat"
   },
-  "Connecting to Android Auto picks up whatever you were last listening to — a book or episode at the position you left, an album or playlist at the track. It never interrupts audio that is already playing, and if you have not listened for a while it loads what you were on without starting it.": {
-    "ar": "عند الاتصال بـ Android Auto يُستأنف آخر ما كنت تستمع إليه: الكتاب أو الحلقة من الموضع الذي تركته، والألبوم أو قائمة التشغيل من المقطع. لا يقاطع أبداً صوتاً يُشغَّل بالفعل، وإذا لم تستمع منذ فترة يُحمِّل ما كنت عليه دون تشغيله.",
-    "de": "Beim Verbinden mit Android Auto geht weiter, was du zuletzt gehört hast: ein Buch oder eine Folge an der Stelle, an der du warst, ein Album oder eine Playlist beim Titel. Es unterbricht nie Audio, das bereits läuft, und wenn du eine Weile nichts gehört hast, wird es geladen, ohne zu starten.",
-    "es": "Al conectar con Android Auto se retoma lo último que escuchabas: un libro o episodio en la posición donde lo dejaste, un álbum o lista en la pista. Nunca interrumpe un audio que ya se esté reproduciendo y, si llevas un tiempo sin escuchar, carga lo que tenías sin empezar a reproducirlo.",
-    "fr": "En vous connectant à Android Auto, vous reprenez ce que vous écoutiez en dernier : un livre ou un épisode là où vous l'aviez laissé, un album ou une playlist au morceau. Cela n'interrompt jamais un son déjà en cours, et si vous n'avez pas écouté depuis un moment, ce que vous écoutiez est chargé sans démarrer.",
-    "it": "Collegandoti ad Android Auto riprende ciò che stavi ascoltando per ultimo: un libro o un episodio dal punto in cui l'avevi lasciato, un album o una playlist dal brano. Non interrompe mai un audio già in riproduzione e, se non ascolti da un po', carica ciò che stavi ascoltando senza avviarlo.",
-    "nl": "Als je verbinding maakt met Android Auto gaat verder wat je het laatst beluisterde: een boek of aflevering op de plek waar je was, een album of afspeellijst bij het nummer. Het onderbreekt nooit audio die al speelt, en als je een tijd niet hebt geluisterd, wordt het geladen zonder te starten.",
-    "pt-BR": "Ao conectar ao Android Auto, o que você ouviu por último continua: um livro ou episódio na posição em que parou, um álbum ou playlist na faixa. Nunca interrompe um áudio que já esteja tocando e, se você não ouve há um tempo, carrega o que estava ouvindo sem começar a tocar.",
-    "tr": "Android Auto'ya bağlanınca en son dinlediğiniz şey devam eder: bir kitap veya bölüm bıraktığınız yerden, bir albüm veya çalma listesi parçadan. Zaten çalan bir sesi asla kesmez ve bir süredir dinlemediyseniz kaldığınız şeyi başlatmadan yükler."
+  "Connecting to Android Auto picks up whatever you were last listening to — a book or episode at the position you left, an album or playlist at the track. It never interrupts audio that is already playing, and it carries on however long it has been.": {
+    "ar": "عند الاتصال بـ Android Auto يُستأنف آخر ما كنت تستمع إليه: الكتاب أو الحلقة من الموضع الذي تركته، والألبوم أو قائمة التشغيل من المقطع. لا يقاطع أبداً صوتاً يُشغَّل بالفعل، ويستأنف مهما طالت المدة.",
+    "de": "Beim Verbinden mit Android Auto geht weiter, was du zuletzt gehört hast: ein Buch oder eine Folge an der Stelle, an der du warst, ein Album oder eine Playlist beim Titel. Es unterbricht nie Audio, das bereits läuft, und es macht weiter, egal wie lange es her ist.",
+    "es": "Al conectar con Android Auto se retoma lo último que escuchabas: un libro o episodio en la posición donde lo dejaste, un álbum o lista en la pista. Nunca interrumpe un audio que ya se esté reproduciendo y continúa sin importar el tiempo que haya pasado.",
+    "fr": "En vous connectant à Android Auto, vous reprenez ce que vous écoutiez en dernier : un livre ou un épisode là où vous l'aviez laissé, un album ou une playlist au morceau. Cela n'interrompt jamais un son déjà en cours, et la reprise se fait quel que soit le temps écoulé.",
+    "it": "Collegandoti ad Android Auto riprende ciò che stavi ascoltando per ultimo: un libro o un episodio dal punto in cui l'avevi lasciato, un album o una playlist dal brano. Non interrompe mai un audio già in riproduzione e riprende qualunque sia il tempo trascorso.",
+    "nl": "Als je verbinding maakt met Android Auto gaat verder wat je het laatst beluisterde: een boek of aflevering op de plek waar je was, een album of afspeellijst bij het nummer. Het onderbreekt nooit audio die al speelt, en gaat verder hoe lang het ook geleden is.",
+    "pt-BR": "Ao conectar ao Android Auto, o que você ouviu por último continua: um livro ou episódio na posição em que parou, um álbum ou playlist na faixa. Nunca interrompe um áudio que já esteja tocando e continua não importa quanto tempo tenha passado.",
+    "tr": "Android Auto'ya bağlanınca en son dinlediğiniz şey devam eder: bir kitap veya bölüm bıraktığınız yerden, bir albüm veya çalma listesi parçadan. Zaten çalan bir sesi asla kesmez ve aradan ne kadar zaman geçerse geçsin devam eder."
   },
   "Connecting to Android Auto picks up whatever you were last listening to, at the position you left it, but never interrupts audio that is already playing. Turn that off in Settings → Listening.": {
     "ar": "عند الاتصال بـ Android Auto يُستأنف آخر ما كنت تستمع إليه من الموضع الذي تركته، لكنه لا يقاطع أبداً صوتاً يُشغَّل بالفعل. يمكنك إيقاف ذلك من الإعدادات ← الاستماع.",
@@ -810,5 +810,25 @@
     "nl": "Sleep om te herordenen",
     "pt-BR": "Arraste para reordenar",
     "tr": "Yeniden sıralamak için sürükleyin"
+  },
+  "Each new episode of your podcasts is fetched as it comes out, ready before you leave the house.": {
+    "de": "Jede neue Folge deiner Podcasts wird geladen, sobald sie erscheint, und ist bereit, bevor du aus dem Haus gehst.",
+    "fr": "Chaque nouvel épisode de vos podcasts est récupéré dès sa sortie, prêt avant que vous ne quittiez la maison.",
+    "es": "Cada episodio nuevo de tus pódcast se descarga en cuanto sale, listo antes de que salgas de casa.",
+    "it": "Ogni nuovo episodio dei tuoi podcast viene scaricato appena esce, pronto prima che tu esca di casa.",
+    "nl": "Elke nieuwe aflevering van je podcasts wordt opgehaald zodra hij verschijnt, klaar voordat je de deur uit gaat.",
+    "pt-BR": "Cada episódio novo dos seus podcasts é baixado assim que sai, pronto antes de você sair de casa.",
+    "tr": "Podcast’lerinizin her yeni bölümü yayımlanır yayımlanmaz indirilir; siz evden çıkmadan hazır olur.",
+    "ar": "تُنزَّل كل حلقة جديدة من برامج البودكاست لديك فور صدورها، فتكون جاهزة قبل أن تغادر المنزل."
+  },
+  "New episodes, already there": {
+    "de": "Neue Folgen, schon da",
+    "fr": "Les nouveaux épisodes, déjà là",
+    "es": "Episodios nuevos, ya descargados",
+    "it": "I nuovi episodi, già pronti",
+    "nl": "Nieuwe afleveringen, al klaar",
+    "pt-BR": "Episódios novos, já baixados",
+    "tr": "Yeni bölümler, hazır bekliyor",
+    "ar": "الحلقات الجديدة جاهزة مسبقًا"
   }
 }

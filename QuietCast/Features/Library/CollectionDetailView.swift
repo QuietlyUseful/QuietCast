@@ -59,6 +59,8 @@ struct CollectionDetailView: View {
     @State private var consumed = 0
     /// Stops a fast scroll firing overlapping requests for the same window.
     @State private var isLoadingMore = false
+    /// The last page did not arrive; the footer offers it again.
+    @State private var hasPagingFailed = false
     /// What the server says the collection holds, which is not the same as what
     /// has been loaded — and is what the meta line should quote.
     @State private var totalCount: Int?
@@ -991,6 +993,17 @@ struct CollectionDetailView: View {
             .frame(maxWidth: .infinity)
             .padding(.vertical, 16)
             .accessibilityElement(children: .combine)
+        } else if hasPagingFailed {
+            HStack(spacing: 12) {
+                Text("Couldn't load more")
+                    .font(QuietTypography.caption)
+                    .foregroundStyle(QuietColours.textSecondary)
+                Button("Try again") { Task { await loadMore() } }
+                    .buttonStyle(.glass)
+                    .font(QuietTypography.itemSubtitle.weight(.semibold))
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 12)
         }
     }
 
@@ -1131,6 +1144,7 @@ struct CollectionDetailView: View {
         guard let server = server(), let target = target() else { return }
 
         isLoadingMore = true
+        hasPagingFailed = false
         defer { isLoadingMore = false }
 
         do {
@@ -1146,9 +1160,10 @@ struct CollectionDetailView: View {
             hasMore = page.hasMore
             totalCount = page.totalCount ?? totalCount
         } catch {
-            // A failed page must not discard what is already on screen. Paging
-            // stops, and pull-to-refresh is the way back.
-            hasMore = false
+            // A failed page must not discard what is already on screen, nor
+            // pass for the end of the list.
+            guard !Task.isCancelled else { return }
+            hasPagingFailed = true
         }
     }
 

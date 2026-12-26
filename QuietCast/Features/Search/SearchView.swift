@@ -73,7 +73,7 @@ struct SearchView: View {
                 expandedGroups = []
                 store.search(value)
             }
-            .task(id: servers.connectedKinds) {
+            .task(id: servers.attachment) {
                 store.attach(servers: servers.serversByKind)
             }
         }
@@ -100,6 +100,15 @@ struct SearchView: View {
                 ScrollView { QuietSkeletonList() }
                     .scrollDisabled(true)
                     .quietSkeleton("Searching")
+            case .failed:
+                ContentUnavailableView {
+                    Label("Can't reach your server", systemImage: "wifi.slash")
+                } description: {
+                    Text(unansweredMessage)
+                } actions: {
+                    Button("Try again") { store.search(query) }
+                        .buttonStyle(.glassProminent)
+                }
             case .nothingFound:
                 if offersFindNewPodcasts {
                     // Nothing in the library, and somewhere else to look.
@@ -365,6 +374,10 @@ struct SearchView: View {
     /// songs in the server's order with nothing to say which row was which:
     /// "messy as hell" (developer, 2026-09-27). The arrangement is decided in
     /// Core, `SearchLayout`, where it is tested.
+    private var unansweredMessage: String {
+        String(localized: "\(store.unansweredServers.formatted(.list(type: .and))) didn't answer, so some results may be missing.")
+    }
+
     private var results: some View {
         List {
             if let top = store.layout.topResult {
@@ -400,6 +413,15 @@ struct SearchView: View {
                         .listRowBackground(QuietColours.surface)
                     }
                 }
+            }
+            if !store.failedKinds.isEmpty {
+                Section {
+                    Text(unansweredMessage)
+                        .font(QuietTypography.itemSubtitle)
+                        .foregroundStyle(QuietColours.textSecondary)
+                    Button("Try again") { store.search(query) }
+                }
+                .listRowBackground(QuietColours.surface)
             }
             // The library's results stay first.
             if offersFindNewPodcasts { findNewPodcastsSection }

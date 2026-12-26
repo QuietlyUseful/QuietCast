@@ -36,7 +36,50 @@ public final class ServerStore {
 
     public private(set) var connections: [Connection] = []
 
+    /// Set only through `install` and `uninstall`, which move
+    /// `serversRevision` with it.
     @ObservationIgnored private var servers: [UUID: any MediaServer] = [:]
+
+    /// Moves whenever a live server **object** is put in place or taken away.
+    ///
+    /// `connectedKinds` says which kinds can be fetched, and stays the same
+    /// when a server is signed in to again without having dropped out first:
+    /// the kind was connected before and is connected after, and what changed
+    /// is the object, which holds the sign-in. Everything that keeps a server
+    /// keyed its re-attach on `connectedKinds` alone, so it kept the old one
+    /// (audit of 1.3, F2).
+    public private(set) var serversRevision = 0
+
+    /// What to key a re-attach on: `.task(id: servers.attachment)`.
+    public struct Attachment: Hashable, Sendable {
+        public let kinds: Set<MediaKind>
+        public let revision: Int
+    }
+
+    public var attachment: Attachment {
+        Attachment(kinds: connectedKinds, revision: serversRevision)
+    }
+
+    private func install(_ server: any MediaServer, for id: UUID) {
+        if let live = servers[id], ObjectIdentifier(live) == ObjectIdentifier(server) { return }
+        servers[id] = server
+        serversRevision += 1
+    }
+
+    private func uninstall(_ id: UUID) {
+        guard servers.removeValue(forKey: id) != nil else { return }
+        serversRevision += 1
+    }
+
+    /// Puts `gate` in charge of saving this server's renewals, and shuts the
+    /// one it replaces: a server object that is no longer the one in use must
+    /// not write its sign-in over the one that is.
+    private func adopt(_ gate: CommitGate, for id: UUID) {
+        if let old = renewalGates.updateValue(gate, forKey: id), old !== gate { old.close() }
+    }
+
+    /// One connection attempt at a time for each server: see `connect(at:)`.
+    @ObservationIgnored private var connecting: [UUID: Task<Void, Never>] = [:]
     @ObservationIgnored private let credentials: CredentialStoring
 
     /// How a live server instance is built.
@@ -268,6 +311,76 @@ public final class ServerStore {
         return servers[descriptor.id]
     }
 
+    /// The server for something about to play, connected first if it is not.
+    ///
+    /// `server(providing:)` is `nil` for a server that has not answered since
+    /// launch, and `bootstrap()` tries only once: a car that asked for a book
+    /// after a first attempt had failed in the garage was refused at once,
+    /// with a good signal (§3.99). Throws why, so the player can say it, and
+    /// does not ask again a server that has refused the sign-in.
+    public func serverForPlayback(of kind: MediaKind, within limit: Duration? = nil) async throws -> any MediaServer {
+        let limit = limit ?? playbackPatience
+        guard let connection = connection(providing: kind) else { throw ServerError.notAuthenticated }
+        let id = connection.id
+        if case let .failed(error) = connection.status, error.needsServerPage { throw error }
+        if let server = servers[id] { return server }
+        if connection.status != .connecting {
+            // Not awaited: it can wait two minutes for a network, and a
+            // connection that arrives after the limit is still wanted.
+            Task { await self.reconnect(id: id) }
+        }
+        let deadline = ContinuousClock.now + limit
+        repeat {
+            try await Task.sleep(for: .milliseconds(50))
+            if let server = servers[id] { return server }
+            if case let .failed(error) = self.connections.first(where: { $0.id == id })?.status { throw error }
+        } while ContinuousClock.now < deadline
+        throw ServerError.network(detail: "timed out")
+    }
+
+    /// How long a play waits for its server. Replaced by tests, which cannot
+    /// wait fifteen seconds.
+    @ObservationIgnored var playbackPatience: Duration = .seconds(15)
+
+    /// Called when a saved server that was not answering starts to.
+    ///
+    /// For a play that failed for want of it (`AppServices.wireServerReturn`).
+    /// Not called for a sign-in made in the setup screen, which is the
+    /// listener doing something else.
+    @ObservationIgnored public var onServerConnected: (@MainActor (ServerKind) -> Void)?
+
+    // MARK: - A sign-in that stops working
+
+    /// Called when a server refuses the saved sign-in, at launch or later.
+    @ObservationIgnored public var onSignInNeeded: (@MainActor (Connection) -> Void)?
+
+    /// Listens for `server` saying its sign-in is refused.
+    ///
+    /// **Status was only ever set by connecting** (§3.99), so a sign-in that
+    /// ran out while the app was open left every screen saying connected, and
+    /// the "Sign in" strip, which is drawn from it, never appeared.
+    private func watchSignIn(of server: any MediaServer) async {
+        let id = server.descriptor.id
+        let instance = ObjectIdentifier(server)
+        await server.onSignInRefused { [weak self] error in
+            Task { @MainActor in self?.signInRefused(error, id: id, instance: instance) }
+        }
+    }
+
+    /// Only from the instance in use: one being replaced, or still connecting
+    /// and about to report for itself, does not speak for the connection.
+    private func signInRefused(_ error: ServerError, id: UUID, instance: ObjectIdentifier) {
+        guard let live = servers[id], ObjectIdentifier(live) == instance,
+              let index = connections.firstIndex(where: { $0.id == id }),
+              connections[index].status.isConnected
+        else { return }
+        connections[index].status = .failed(error)
+        ServerLog.connection.error(
+            "\(self.connections[index].descriptor.kind.rawValue, privacy: .public) no longer accepts the saved sign-in"
+        )
+        onSignInNeeded?(connections[index])
+    }
+
     // MARK: - Connecting
 
     /// Validates a server the user is adding, without saving anything.
@@ -486,6 +599,7 @@ public final class ServerStore {
         // Audiobookshelf hands back a bearer token here and the password is
         // dropped, which is what the setup screen tells the user happens.
         let credential = try await pending.server.persistableCredential
+        await watchSignIn(of: pending.server)
         try credentials.save(credential, for: descriptor.id)
         // From here a renewal is saved. After the save above, not before, so
         // the order on the Keychain is the order the credentials were issued.
@@ -505,7 +619,7 @@ public final class ServerStore {
             .filter { $0.descriptor.kind == descriptor.kind && $0.id != descriptor.id }
             .map(\.id)
         for id in replaced {
-            servers.removeValue(forKey: id)
+            uninstall(id)
             try? credentials.delete(for: id)
             renewalGates.removeValue(forKey: id)?.close()
             // Its transfers and resume data hold its sign-in too, and the
@@ -513,8 +627,12 @@ public final class ServerStore {
             // to be resumed against the old address (CR1).
             onServerRemoved?(id)
         }
-        servers[descriptor.id] = pending.server
-        renewalGates[descriptor.id] = pending.committed
+        // The same server signed in to again is a new object under the same
+        // id. The one it replaces is still alive wherever a request of its is
+        // in flight, and its gate was left open: it could renew the old
+        // session and save that over this sign-in (audit of 1.3, F3).
+        install(pending.server, for: descriptor.id)
+        adopt(pending.committed, for: descriptor.id)
         publishSigners()
 
         connections.removeAll { $0.descriptor.kind == descriptor.kind }
@@ -685,12 +803,83 @@ public final class ServerStore {
         retryUnreachableServers()
     }
 
+    /// Connects one saved server, or checks the one that is already here.
+    ///
+    /// **Never two at once for one server, and never a second object beside a
+    /// live one** (audit of 1.3, F3). Every call used to build a server from
+    /// the Keychain, including for a server that was connected: "Check now"
+    /// on the status page, a retry button, a refresh. The two objects then
+    /// held one Audiobookshelf refresh token between them. That token is
+    /// replaced at every renewal and the old one is honoured for ten minutes,
+    /// so whichever object renewed second, later than that, was refused, and
+    /// if it was the one in use the listener was told to sign in again with
+    /// nothing wrong on the server.
     private func connect(at index: Int) async {
+        let id = connections[index].descriptor.id
+        // Joined, not raced: the attempt in flight is asking the same server
+        // with the same sign-in.
+        if let running = connecting[id] {
+            await running.value
+            return
+        }
+        // A task of its own, so a caller that is cancelled (a view going
+        // away) does not leave the connection half made.
+        let task = Task { await self.performConnect(id: id) }
+        connecting[id] = task
+        await task.value
+        connecting[id] = nil
+    }
+
+    /// Asks a server that is already live whether it still answers, with the
+    /// object that is already there: it holds the newest sign-in there is.
+    private func check(_ live: any MediaServer, id: UUID, descriptor: ServerDescriptor) async {
+        let instance = ObjectIdentifier(live)
+        // Still the one in use, for the same saved server, after the wait.
+        func current() -> Int? {
+            guard let index = connections.firstIndex(where: { $0.id == id }),
+                  connections[index].descriptor == descriptor,
+                  let now = servers[id], ObjectIdentifier(now) == instance
+            else { return nil }
+            return index
+        }
+        // "Connecting" only when it was not connected: a check of a server
+        // that is working must not blank every screen that draws from it.
+        let wasConnected = current().map { connections[$0].status.isConnected } ?? false
+        if let index = current(), !wasConnected {
+            connections[index].status = .connecting
+        }
+        do {
+            try await live.authenticate()
+            let libraries = try await live.libraries()
+            let capabilities = await live.capabilities
+            guard let index = current() else { return }
+            connections[index].status = .connected(at: Date())
+            connections[index].capabilities = capabilities
+            connections[index].libraries = libraries
+            if !wasConnected { onServerConnected?(descriptor.kind) }
+        } catch {
+            guard let index = current() else { return }
+            connections[index].status = .failed(
+                (error as? ServerError) ?? .network(detail: error.localizedDescription)
+            )
+            if (error as? ServerError)?.isAuthenticationFailure == true {
+                onSignInNeeded?(connections[index])
+            }
+        }
+    }
+
+    private func performConnect(id: UUID) async {
+        guard let index = connections.firstIndex(where: { $0.id == id }) else { return }
         let descriptor = connections[index].descriptor
-        let id = descriptor.id
+
+        if let live = servers[id] {
+            await check(live, id: id, descriptor: descriptor)
+            return
+        }
 
         guard let credential = try? credentials.credential(for: id) else {
             connections[index].status = .failed(.notAuthenticated)
+            onSignInNeeded?(connections[index])
             return
         }
 
@@ -698,7 +887,7 @@ public final class ServerStore {
 
         let gate = CommitGate()
         gate.openGate()
-        renewalGates[id] = gate
+        adopt(gate, for: id)
         let server = serverFactory(
             descriptor,
             credential,
@@ -714,6 +903,7 @@ public final class ServerStore {
         // trap) or onto the other server's row, and a success put a removed
         // server back among the live ones.
         do {
+            await watchSignIn(of: server)
             try await server.authenticate()
             let libraries = try await server.libraries()
             let capabilities = await server.capabilities
@@ -721,11 +911,12 @@ public final class ServerStore {
                   connections[current].descriptor == descriptor,
                   renewalGates[id] === gate
             else { return }
-            servers[id] = server
+            install(server, for: id)
             publishSigners()
             connections[current].status = .connected(at: Date())
             connections[current].capabilities = capabilities
             connections[current].libraries = libraries
+            onServerConnected?(descriptor.kind)
         } catch {
             guard let current = connections.firstIndex(where: { $0.id == id }),
                   renewalGates[id] === gate
@@ -733,6 +924,9 @@ public final class ServerStore {
             connections[current].status = .failed(
                 (error as? ServerError) ?? .network(detail: error.localizedDescription)
             )
+            if (error as? ServerError)?.isAuthenticationFailure == true {
+                onSignInNeeded?(connections[current])
+            }
         }
     }
 
@@ -749,7 +943,7 @@ public final class ServerStore {
     public func remove(id: UUID) {
         renewalGates.removeValue(forKey: id)?.close()
         try? credentials.delete(for: id)
-        servers.removeValue(forKey: id)
+        uninstall(id)
         publishSigners()
         connections.removeAll { $0.id == id }
         saveDescriptors(connections.map(\.descriptor))

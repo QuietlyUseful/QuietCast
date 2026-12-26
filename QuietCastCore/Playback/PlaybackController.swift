@@ -47,6 +47,14 @@ public final class PlaybackController {
 
     // MARK: - Observable state
 
+    /// How many times something the listener asked for would not play. Moves
+    /// on every failure, the same one twice included, which `status` cannot
+    /// show: this is what a screen or the car watches to say so (§3.99).
+    public private(set) var failureCount = 0
+    /// The server that has to be signed in to again before what failed can
+    /// play; `nil` when signing in would not help.
+    public private(set) var signInNeeded: ServerKind?
+
     public private(set) var item: PlaybackItem? {
         // Every way an item becomes the one playing passes through here, a
         // gapless boundary included, so levelling cannot miss one.
@@ -56,6 +64,21 @@ public final class PlaybackController {
         didSet {
             if oldValue != status {
                 NowPlayingTrace.note("status \(String(describing: oldValue)) -> \(String(describing: status))")
+            }
+            // Whatever set it playing, the item is no longer only cued.
+            if status == .playing {
+                isOnlyCued = false
+                if oldValue != .playing { noteTransportUse() }
+            }
+            if status.isFailed {
+                // A cue at launch makes no sound and was asked for by nobody,
+                // so its failure is shown in the player and not announced.
+                if !isCueing { failureCount += 1 }
+            } else {
+                signInNeeded = nil
+                // Anything that takes the player out of the failure is the
+                // listener, or a retry, having moved on from it.
+                unreachablePlay = nil
             }
         }
     }
@@ -143,6 +166,17 @@ public final class PlaybackController {
     /// Called roughly every 10 seconds of playback, and on every pause, seek and
     /// stop. Phase 6 hangs the sync outbox off this.
     @ObservationIgnored public var onDurablePosition: (@MainActor (MediaID, TimeInterval, TimeInterval) -> Void)?
+
+    /// Fired when the listener, or anything else, pauses what was playing,
+    /// after the position has been reported.
+    ///
+    /// **A pause with no window is the last thing the process does**
+    /// (developer's iPhone, 2026-12-26, §3.108). A car's Pause to a process
+    /// its own Play had launched: iOS suspended it eight seconds later, the
+    /// push was due in fifteen, and the server kept a place fourteen seconds
+    /// short until the app was next opened. Whoever sends positions sends
+    /// this one now.
+    @ObservationIgnored public var onPaused: (@MainActor (MediaID) -> Void)?
 
     /// Fired once when an item plays through to its end.
     ///
@@ -263,8 +297,16 @@ public final class PlaybackController {
     /// out an hour after it was signed, part way through a long book. A
     /// closure because only the app as a whole knows which server an item
     /// belongs to; `AppServices` wires it, with a time limit, since a failure
-    /// must not wait on a server for long before it is reported.
-    @ObservationIgnored public var refreshStreams: (@MainActor (PlaybackItem) async -> Timeline?)?
+    /// must not wait on a server for long before it is reported. It throws
+    /// what the server said when it was asked and would not, or did not answer.
+    @ObservationIgnored public var refreshStreams: (@MainActor (PlaybackItem) async throws -> Timeline?)?
+
+    /// Whether a server now refuses this stream URL, asked when a stream has
+    /// stopped arriving. See `watchForRefusal`.
+    @ObservationIgnored public var isStreamRefused: (@MainActor (URL) async -> Bool)?
+    /// When to ask, counted from the last time. Replaced by tests.
+    @ObservationIgnored var refusalChecks: [Duration] = [.seconds(1), .seconds(10), .seconds(30), .seconds(60)]
+    @ObservationIgnored private var refusalWatch: Task<Void, Never>?
 
     /// The background chapter fetch, so a second item started before the first
     /// one's answer arrives cancels it rather than racing it.
@@ -365,10 +407,48 @@ public final class PlaybackController {
     /// `handleFailure`. Cleared whenever a different item starts, so it can
     /// never speak for one it does not describe.
     @ObservationIgnored private var recoveredPart: (id: MediaID, index: Int)?
-    /// The part whose stream URLs this controller has already had signed
-    /// afresh, so a part that still fails afterwards is handled as a failure
-    /// rather than renewed again. See `refreshStreams`.
-    @ObservationIgnored private var refreshedPart: (id: MediaID, index: Int)?
+    /// The part whose stream URLs were last signed afresh, and when. A part
+    /// that fails again at once is handled as a failure; one that fails long
+    /// afterwards has outlived its next token, and is renewed again.
+    ///
+    /// **It was once per part, and a one-file book has one part** (§3.99).
+    /// Audiobookshelf 3.0 signs streams with a token that lasts an hour, so
+    /// such a book was renewed at its first expiry and gave up at its second.
+    /// The last thing in the queue has played out, and the player holds
+    /// nothing (§3.100). Everything that would set a rate or move within the
+    /// file has to load it again first, or it is a button that does nothing.
+    @ObservationIgnored private var reachedEnd = false
+    @ObservationIgnored private var renewedPart: (id: MediaID, index: Int, at: Date)?
+    /// How soon after a renewal a failure is the file's and not the token's.
+    /// Replaced by tests, which cannot wait a minute.
+    @ObservationIgnored var renewalInterval: TimeInterval = 60
+    /// Where the entry that failed to load was asked to start: the only
+    /// record of an album's place until it loads. See `retryAfterFailure`.
+    @ObservationIgnored private var failedStart: TimeInterval?
+    /// A play the listener asked for that could not reach its server: which
+    /// request, and when it gave up. See `serverCameBack(providing:)`.
+    @ObservationIgnored private var unreachablePlay: (request: Int, kind: MediaKind, at: Date)?
+    /// How long after giving up a server coming into reach still starts it.
+    /// Two minutes is how long one connection attempt can itself wait for a
+    /// network; past that, audio starting by itself is nobody's request.
+    /// Replaced by tests.
+    @ObservationIgnored var serverReturnWindow: TimeInterval = 120
+    /// Whether what is loading was cued rather than played.
+    @ObservationIgnored private(set) var isCueing = false
+    /// Whether the loaded item has only been cued: put in the player without
+    /// being played, and not moved by the listener since.
+    ///
+    /// **A cue is not listening.** Its place is where the item was left less
+    /// the resume rewind, and the player's periodic observer fires as any item
+    /// loads, so that place was reported as one the listener had reached:
+    /// every launch moved a book five seconds back, on the server too, and a
+    /// finished episode cued at 0:00 was written back as unplayed, which undid
+    /// "finished" on the server from a phone nobody had touched (iPhone,
+    /// 2026-12-26, §3.106). See `reportDurablePosition`.
+    @ObservationIgnored public private(set) var isOnlyCued = false
+    /// The `playRequest` a retry was made under. While it is the latest one
+    /// and still loading, a second press waits for it.
+    @ObservationIgnored private var retryRequest: Int?
     @ObservationIgnored private var sleepTask: Task<Void, Never>?
     /// The pending "did sound actually start?" check. See `checkAudibility`.
     ///
@@ -520,7 +600,7 @@ public final class PlaybackController {
         // behind it to take back.
         undoableSeek = nil
         recoveredPart = nil
-        refreshedPart = nil
+        renewedPart = nil
         self.item = item
         duration = item.resolvedDuration
         // The item's own override wins; otherwise the listener's default, which
@@ -532,6 +612,7 @@ public final class PlaybackController {
         cursor.seek(toItemTime: start)
         self.cursor = cursor
         self.itemTime = cursor.itemTime
+        isOnlyCued = beginPaused
 
         // **After the cursor, not before it.** This is what tells
         // `AppServices` to save the queue, and it used to fire immediately
@@ -573,14 +654,23 @@ public final class PlaybackController {
             isSeeking = true
             seekToken &+= 1
             let requested = generation
-            await activateSession(forSpokenWord: item.kind.isSpokenWord)
+            let isHeld = await activateSession(forSpokenWord: item.kind.isSpokenWord)
             guard generation == requested else { return }
             if status == .paused { startsPaused = true }
+            // Refused: loaded at its place and left paused, never "playing"
+            // without sound. See `standDownWithoutSession`.
+            if !isHeld {
+                startsPaused = true
+                PlaybackLog.session.error("Not started: the system refused the audio session; left paused")
+            }
         }
 
         loadCurrentPart(seekingTo: cursor.offsetInPart)
         if startsPaused {
             status = .paused
+            // Not played, whoever stopped it: its place is where it was left
+            // less the rewind, and nobody has listened from there (§3.106).
+            isOnlyCued = true
         } else {
             engine.rate = Float(speed.rawValue)
             status = .playing
@@ -599,12 +689,12 @@ public final class PlaybackController {
             ? "downloaded"
             : (item.timeline.parts.contains(where: \.source.isLocal) ? "part-downloaded" : "streamed")
         PlaybackLog.engine.info(
-            "\(beginPaused ? "Cued" : "Playing", privacy: .public) \(sources, privacy: .public) \(item.kind.rawValue, privacy: .public), \(item.timeline.parts.count, privacy: .public) part(s), from \(Int(saturating: start), privacy: .public)s"
+            "\(startsPaused ? "Cued" : "Playing", privacy: .public) \(sources, privacy: .public) \(item.kind.rawValue, privacy: .public), \(item.timeline.parts.count, privacy: .public) part(s), from \(Int(saturating: start), privacy: .public)s"
         )
 
         // A cued item is *meant* to be silent; only a play is a claim that
         // sound should follow.
-        if !beginPaused { checkAudibility("play") }
+        if !startsPaused { checkAudibility("play") }
     }
 
     /// Whether this controller has an active audio session for the current item.
@@ -622,16 +712,76 @@ public final class PlaybackController {
     /// heard back from, so a second tap does not start a second one.
     @ObservationIgnored private var isActivatingSession = false
 
-    private func activateSession(forSpokenWord: Bool) async {
+    /// Answers whether the session was given. **Nothing may be said to be
+    /// playing without it** (§3.107): see `standDownWithoutSession`.
+    @discardableResult
+    private func activateSession(forSpokenWord: Bool) async -> Bool {
         let epoch = sessionEpoch
         do {
             try await session.activate(forSpokenWord: forSpokenWord)
             if sessionEpoch == epoch { hasActiveSession = true }
+            return true
         } catch {
             PlaybackLog.engine.error(
                 "Audio session failed: \(LogSafe.describe(error), privacy: .public)"
             )
+            return false
         }
+    }
+
+    /// Goes back to paused when the system will not give the audio session.
+    ///
+    /// **A rate was set anyway, and the player said it was playing** (iPhone,
+    /// 2026-12-26). A server came back thirty seconds after a car's play had
+    /// given up on it, in a process with no window, where iOS refuses the
+    /// session (`560557684`, cannot interrupt others: the leave to start
+    /// sound went with the command). Nothing sounded, `status` said
+    /// `.playing`, and five minutes later the app opening on the car's screen
+    /// was answered "already playing" over silence. Paused is true, shows the
+    /// item where it would start, and leaves the next press, which carries
+    /// its own leave, to start it.
+    private func standDownWithoutSession() {
+        engine.pause()
+        status = .paused
+        updateNowPlaying()
+        PlaybackLog.session.error("Not started: the system refused the audio session; left paused")
+    }
+
+    // MARK: - What a car has already been answered
+
+    /// When the car that is connected last had something decided for it: its
+    /// own connection answered (`carWasAnswered`), or the listener playing or
+    /// pausing with the car as the output.
+    ///
+    /// Here, beside the session, because "is a car the output" is the
+    /// session's to say, and a car leaving is a route change this controller
+    /// already hears.
+    @ObservationIgnored private var lastCarUse: Date?
+
+    /// How long that is remembered when the car was never seen to leave.
+    ///
+    /// A car that goes while the process is suspended sends it nothing, so
+    /// without a limit a pause on the way home would be held against the car
+    /// the next morning. From the *last* play or pause, so within a journey it
+    /// is an hour after the driver last touched anything. A number chosen
+    /// here, not measured.
+    static let carMemory: TimeInterval = 60 * 60
+
+    /// Whether the car has had its automatic resume: see `ResumeRule`.
+    public func carHasHadItsResume(now: Date = Date()) -> Bool {
+        guard let lastCarUse else { return false }
+        return now.timeIntervalSince(lastCarUse) < Self.carMemory
+    }
+
+    /// A car's connection has been answered, whatever the answer was.
+    public func carWasAnswered(now: Date = Date()) {
+        lastCarUse = now
+    }
+
+    /// The listener played or paused. In a car, that is them having taken
+    /// over there.
+    private func noteTransportUse() {
+        if !session.phoneSetsVolume { lastCarUse = Date() }
     }
 
     /// Whether **another app** is playing audio.
@@ -662,9 +812,16 @@ public final class PlaybackController {
         let requested = generation
         Task { [weak self] in
             guard let self else { return }
-            await self.activateSession(forSpokenWord: item.kind.isSpokenWord)
+            let isHeld = await self.activateSession(forSpokenWord: item.kind.isSpokenWord)
             self.isActivatingSession = false
             guard self.generation == requested else { return }
+            // Play was pressed while this was being taken: `resume()` said
+            // `.playing` and left the rate to whoever was taking the session,
+            // which was this, and this set none.
+            if self.status == .playing {
+                if isHeld { self.startRate("resume") } else { self.standDownWithoutSession() }
+                return
+            }
             // Republished so the state the system now associates with this
             // session is the paused item, at its real position, rather than
             // whatever the last app to hold it left behind.
@@ -675,6 +832,7 @@ public final class PlaybackController {
     /// Replaces the player's queue with the part the cursor points at, plus the
     /// one after it so the boundary is gapless.
     private func loadCurrentPart(seekingTo offset: TimeInterval) {
+        reachedEnd = false
         isSeeking = offset > 0
         // A load is a seek too: it supersedes whatever seek was in flight, and
         // only its own completion may end the seeking state.
@@ -757,6 +915,17 @@ public final class PlaybackController {
         )
     }
 
+    /// The same, from a place known better than the saved one: where a speaker
+    /// has got to (§3.101).
+    public func play(_ snapshot: PlaybackSnapshot, at itemTime: TimeInterval) async {
+        await start(
+            queue: snapshot.restoredQueue(repeating: queue.repeatMode),
+            startAt: itemTime,
+            beginPaused: false,
+            origin: snapshot.origin
+        )
+    }
+
     /// A new queue: in its own order, unshuffled, repeating as the last one
     /// did.
     private func start(
@@ -796,6 +965,8 @@ public final class PlaybackController {
         beginPaused: Bool = false
     ) async {
         guard let entry = queue.current else { return }
+        isCueing = beginPaused
+        failedStart = itemTime
         playRequest &+= 1
         let request = playRequest
         // Every `await` below can return after the listener asked for
@@ -951,10 +1122,97 @@ public final class PlaybackController {
                 return
             }
             guard isCurrent else { return }
-            status = .failed(CoreStrings.text("Couldn't load \(entry.title)."))
+            // What was playing before is no longer what the screen names, so
+            // it does not go on sounding under a failure.
+            engine.pause()
+            fail(error, title: entry.title, kind: entry.id.kind)
+            // Worth starting by itself if the server answers soon: a play, not
+            // a cue, and a server that could not be reached. Not one whose
+            // waiting was cut off (`cancelled`): that is the time for it
+            // running out, and it must not start after that.
+            if !beginPaused, case .network? = error as? ServerError {
+                unreachablePlay = (request, entry.id.kind, Date())
+            }
             PlaybackLog.engine.error(
                 "Resolve failed: \(LogSafe.describe(error), privacy: .public)"
             )
+        }
+    }
+
+    /// Says why something will not play. The error used to be logged and
+    /// "Couldn't load" said whatever it was, so an expired sign-in looked the
+    /// same as a missing file (§3.99).
+    private func fail(_ error: any Error, title: String, kind: MediaKind) {
+        let serverError = error as? ServerError
+        let server = ServerKind.allCases.first { $0.providedKinds.contains(kind) }
+        if serverError?.isAuthenticationFailure == true, let server {
+            status = .failed(CoreStrings.text("Sign in to \(server.displayName) again to play \(title)."))
+            signInNeeded = server
+        } else if serverError.map(ServerStore.isWorthRetrying) ?? (error is CancellationError) {
+            // A wait for the server that was cut off is the same thing said
+            // sooner: it was not reached.
+            status = .failed(CoreStrings.text("Couldn't reach your server to play this."))
+        } else {
+            status = .failed(CoreStrings.text("Couldn't load \(title)."))
+        }
+        updateNowPlaying()
+    }
+
+    /// Whether a play gave up for want of its server recently enough that the
+    /// server answering would still start it.
+    public func isWaitingForServer(now: Date = Date()) -> Bool {
+        guard let waiting = unreachablePlay, status.isFailed, waiting.request == playRequest else { return false }
+        return now.timeIntervalSince(waiting.at) <= serverReturnWindow
+    }
+
+    /// A server has come into reach: starts what was asked for and could not
+    /// reach it.
+    ///
+    /// **Nothing played when the server came back** (audit of 1.3, F8). A
+    /// car said "play" in a car park, the book was not on the phone, the
+    /// failure was said, and from then on only another press would do,
+    /// though the signal returned a few seconds up the road.
+    ///
+    /// Once, and only while it is still what the listener is waiting for:
+    /// the same request (anything chosen since has replaced it), still failed
+    /// (a pause or a dismissal has not), no other app playing, and soon
+    /// enough (`serverReturnWindow`). A cue is never started this way: nobody
+    /// asked for its sound.
+    @discardableResult
+    public func serverCameBack(providing kinds: [MediaKind], now: Date = Date()) -> Bool {
+        guard let waiting = unreachablePlay, kinds.contains(waiting.kind) else { return false }
+        let isStillWanted = isWaitingForServer(now: now)
+        unreachablePlay = nil
+        guard isStillWanted, !isOtherAudioPlaying else { return false }
+        PlaybackLog.engine.info("The server answers again; starting what could not reach it")
+        retryAfterFailure()
+        return true
+    }
+
+    /// Tries again what failed, from where it was.
+    ///
+    /// **Play did nothing after a failure** (§3.99): it set a rate on a file
+    /// the player had already given up on and said it was playing, so a book
+    /// whose token had expired stayed silent however often a car or a thumb
+    /// pressed play. Loaded again from the queue, so a download, a new
+    /// sign-in or a signal that has come back is used.
+    private func retryAfterFailure() {
+        let isLoaded = item != nil && (queue.current == nil || queue.current?.id == item?.id)
+        let start = isLoaded ? itemTime : failedStart
+        PlaybackLog.engine.info("Play was pressed after a failure; loading it again")
+        status = .loading
+        let requested = playRequest
+        retryRequest = requested + 1
+        Task { [weak self] in
+            // Something else was chosen before this began.
+            guard let self, self.playRequest == requested else { return }
+            if self.queue.current != nil, self.resolveItem != nil {
+                await self.playCurrentQueueEntry(startAt: start)
+            } else if let item = self.item {
+                self.isCueing = false
+                self.playRequest &+= 1
+                await self.load(item, startAt: start, request: self.playRequest)
+            }
         }
     }
 
@@ -1273,7 +1531,7 @@ public final class PlaybackController {
 
         guard let next = queue.peekNext else { return }
         // Repeat-one replays the same file; no need to resolve it again.
-        if queue.repeatMode == .one { return }
+        if queue.repeatInEffect == .one { return }
 
         let requested = generation
         let resolved = await resolveNext(next)
@@ -1413,6 +1671,31 @@ public final class PlaybackController {
     /// the servers and the downloads are not this controller's to know about.
     @ObservationIgnored public var onPlayWithNothingLoaded: (@MainActor () -> Bool)?
 
+    /// Whether the listener has finished this item, as far as this device
+    /// knows. Injected, like `resolveStartPosition`: the answer lives with the
+    /// recorded positions, which the controller does not hold. Wired in
+    /// `AppServices.init`, beside `onPlayWithNothingLoaded`, for the same
+    /// reason: the command that asks arrives with no window.
+    @ObservationIgnored public var isRecordedFinished: (@MainActor (MediaID) -> Bool)?
+
+    /// Whether playing what is loaded would start a finished book or episode
+    /// over, with nothing after it to go on to.
+    ///
+    /// Two ways to be there. It has just played out in this process
+    /// (`reachedEnd`). Or it was loaded already finished, which puts it at its
+    /// beginning (`ResumePolicy.startPosition`), as opening the app does with
+    /// the newest queue: the same book, one process later, and the half the
+    /// first guard never saw (audit of 1.3, F1).
+    ///
+    /// **Not "is it marked finished".** A server's rule gives the mark some
+    /// seconds before the end, so a book paused in its last minute carries it
+    /// and still has its last words to play.
+    var wouldStartFinishedBookOver: Bool {
+        guard let item, item.kind.isSpokenWord, queue.peekNext == nil else { return false }
+        if reachedEnd { return true }
+        return itemTime < 1 && !isPlaying && isRecordedFinished?(item.id) == true
+    }
+
     /// Play, from a lock screen, a headset, a steering wheel or the car
     /// itself. Answers whether there was anything to play.
     ///
@@ -1427,7 +1710,18 @@ public final class PlaybackController {
     /// it had (the developer's car, 2026-11-14). state-of-the-app.md §3.92.
     @discardableResult
     public func remotePlay() -> Bool {
-        if item != nil {
+        // A book that has finished is not started over by a car or a headset
+        // that sends "play" for its own reasons: that would take the finished
+        // mark off it, here and on the server. The app's own button does.
+        //
+        // **And the press is not left unanswered** (§3.107): silence for
+        // five seconds costs the app the car. The rule is asked what is part
+        // way through in the book's place, and declines if nothing is.
+        if wouldStartFinishedBookOver {
+            _ = onPlayWithNothingLoaded?()
+            return true
+        }
+        if item != nil || (status.isFailed && queue.current != nil) {
             resume()
             return true
         }
@@ -1448,23 +1742,48 @@ public final class PlaybackController {
     }
 
     public func resume() {
+        if status.isFailed, item != nil || queue.current != nil {
+            retryAfterFailure()
+            return
+        }
+        // A retry is on its way; a rate now would go to the file that failed.
+        guard !(status == .loading && retryRequest.map { $0 >= playRequest } == true) else { return }
         guard let item else { return }
+        // Play at the end is "again", from the beginning (§3.100). It set a
+        // rate on an empty player: a pause button over silence.
+        // With more in the queue (a sleep timer stopped it here), on to that.
+        if reachedEnd {
+            if queue.peekNext != nil {
+                Task { await next() }
+                return
+            }
+            seek(to: 0)
+        }
+        isCueing = false
         guard hasActiveSession else {
             // A cued item has no session yet: this is the first moment it is
             // wanted, and the first moment it is fair to interrupt anything
             // else playing. The session is taken off the main thread and the
             // rate set only once it is held (forensic audit G9); `status` says
             // `.playing` at once because that is what the listener asked for.
+            // It is still only cued until it sounds (`startRate`): a pause in
+            // this moment has no place to report.
+            let wasOnlyCued = isOnlyCued
             status = .playing
+            isOnlyCued = wasOnlyCued
             guard !isActivatingSession else { return }
             isActivatingSession = true
             let requested = generation
             Task { [weak self] in
                 guard let self else { return }
-                await self.activateSession(forSpokenWord: item.kind.isSpokenWord)
+                let isHeld = await self.activateSession(forSpokenWord: item.kind.isSpokenWord)
                 self.isActivatingSession = false
                 // A pause, a stop or another item while it was taken wins.
                 guard self.generation == requested, self.status == .playing else { return }
+                guard isHeld else {
+                    self.standDownWithoutSession()
+                    return
+                }
                 self.startRate("resume")
             }
             return
@@ -1481,6 +1800,7 @@ public final class PlaybackController {
     }
 
     public func pause() {
+        noteTransportUse()
         engine.pause()
         status = .paused
         // Take the position from the player rather than the last observed tick.
@@ -1490,6 +1810,8 @@ public final class PlaybackController {
         syncItemTimeFromPlayer()
         reportDurablePosition()
         updateNowPlaying()
+        // A cue has reported nothing, so there is nothing to send.
+        if let item, !isOnlyCued { onPaused?(item.id) }
     }
 
     /// What is playing, in a form that survives a relaunch.
@@ -1693,7 +2015,10 @@ public final class PlaybackController {
     @ObservationIgnored private(set) var publishedScrubWindow: ScrubWindow?
 
     public func seek(to itemTime: TimeInterval, from origin: SeekOrigin = .control) {
-        guard var cursor else { return }
+        guard let cursor else { return }
+
+        // Already at the end, and asked to go there: nothing to load.
+        if reachedEnd, itemTime >= duration - 0.5 { return }
 
         // Recorded before the cursor moves, and only for the surface that can
         // be triggered by accident.
@@ -1703,12 +2028,64 @@ public final class PlaybackController {
                 undoableSeek = SeekUndo(id: id, from: previous, to: itemTime, at: Date())
             }
         }
+        moveCursor(cursor, to: itemTime)
+
+        // Moving a cued item is the listener choosing a place: it is kept.
+        isOnlyCued = false
+        reportDurablePosition()
+        updateNowPlaying()
+    }
+
+    /// Whether something is loaded and paused, and not on its way anywhere:
+    /// listened to here, but not at this moment. What a server may move
+    /// (`ProgressCoordinator.takesRemote`); never true of what is playing,
+    /// loading or part way through a seek.
+    public var isPaused: Bool {
+        item != nil && status == .paused && !isPlaying && !isSeeking
+    }
+
+    /// Moves a cue, or what is paused, to where the listener has got to
+    /// somewhere else.
+    ///
+    /// **A cue is this phone's guess, made before any server answered**
+    /// (§3.108). The app opens, cues the last book at the phone's own record
+    /// and only then hears from the server, which may hold a later place from
+    /// another device; the pull then left out the loaded item, as it must for
+    /// one that is playing, and Play started from the old place and wrote it
+    /// back over the newer one.
+    ///
+    /// **And a book paused here and carried on elsewhere** is the same loss
+    /// by a longer road (the developer's decision, 2026-12-26, §3.109). What
+    /// is playing is never moved. It reports nothing and starts nothing.
+    ///
+    /// **What is moved is a cue from then on.** The place is the server's;
+    /// nobody has listened from it here. Left as "listened to", it was
+    /// reported when the player moved on to something else: an episode
+    /// finished on another device was put at its start, a book was chosen,
+    /// and zero and "not finished" went to the server over the mark (the
+    /// developer's iPhone, 2026-12-26, the first build with this rule).
+    /// Playing it or scrubbing it makes it listened to again.
+    public func moveCue(to itemTime: TimeInterval) {
+        guard isOnlyCued || isPaused, !isPlaying, status != .loading, item != nil, let cursor else { return }
+        guard abs(itemTime - cursor.itemTime) >= 1 else { return }
+        PlaybackLog.engine.info(
+            "\(self.isOnlyCued ? "Cue" : "Paused place", privacy: .public) moved from \(Int(saturating: cursor.itemTime), privacy: .public)s to \(Int(saturating: itemTime), privacy: .public)s: the server has a newer place"
+        )
+        moveCursor(cursor, to: itemTime)
+        isOnlyCued = true
+        updateNowPlaying()
+    }
+
+    /// Puts the cursor, and the player with it, at a place in the item.
+    private func moveCursor(_ current: TimelineCursor, to itemTime: TimeInterval) {
+        var cursor = current
         let changedPart = cursor.seek(toItemTime: itemTime)
         self.cursor = cursor
         self.itemTime = cursor.itemTime
 
-        if changedPart {
-            // A different file has to be loaded before the seek means anything.
+        if changedPart || reachedEnd {
+            // A different file has to be loaded before the seek means anything,
+            // and so does the last one once it has played out.
             loadCurrentPart(seekingTo: cursor.offsetInPart)
             if isPlaying { engine.rate = Float(speed.rawValue) }
         } else {
@@ -1730,9 +2107,6 @@ public final class PlaybackController {
                 self.updateNowPlaying()
             }
         }
-
-        reportDurablePosition()
-        updateNowPlaying()
     }
 
     /// Steps by a number of seconds in item time, so a skip near a file boundary
@@ -1900,11 +2274,15 @@ public final class PlaybackController {
     /// Diagnostic only: it changes no state and takes no recovery action. It
     /// exists to make the next report answerable in one round trip instead of
     /// several.
-    private func checkAudibility(_ context: String) {
+    /// - Parameter start: where the file's clock is known to be, when the
+    ///   engine cannot be asked. At a gapless boundary it still answers for
+    ///   the file that has just ended (§3.31), and two seconds into the next
+    ///   one that read as a clock which had gone back a whole episode.
+    private func checkAudibility(_ context: String, from start: TimeInterval? = nil) {
         audibilityCheck?.cancel()
         lastAudibility = nil
         let requested = generation
-        let before = engine.currentTime ?? .nan
+        let before = start ?? engine.currentTime ?? .nan
         audibilityCheck = Task { [weak self] in
             try? await Task.sleep(for: Self.audibilityGrace)
             guard !Task.isCancelled else { return }
@@ -1940,7 +2318,13 @@ public final class PlaybackController {
         // than proportional to the grace period — a file that merely opened
         // slowly is not silent, and calling it silent would bury the real
         // thing.
-        let stuck = advanced.isFinite && advanced <= 0.01
+        //
+        // **Stuck is "did not move", not "did not move forward".** A clock
+        // that is somewhere else entirely, behind included, was read across a
+        // skip back or a change of file, and that is not silence: "SILENT
+        // after gapless boundary, clock -3007.55s" was logged as an error at
+        // every boundary of a queue that never missed a beat (§3.106).
+        let stuck = advanced.isFinite && abs(advanced) <= 0.01
         let audible = engine.control == .playing && !stuck
 
         let sourceKind = (cursor?.currentPart?.source).map { $0.isLocal ? "local" : "stream" } ?? "none"
@@ -1973,8 +2357,50 @@ public final class PlaybackController {
             PlaybackLog.session.error("SILENT after \(detail, privacy: .public)")
             // Said, and until §3.98 only said: the line above was written
             // seven times that afternoon and nothing acted on it.
-            _ = reviveIfPlayerIsDead()
+            // Or a stream refused while it was paused, which waits instead.
+            if !reviveIfPlayerIsDead() { watchForRefusal() }
         }
+    }
+
+    /// Finds out whether a stream that stopped arriving is late or refused.
+    ///
+    /// **`AVPlayer` does not say** (measured 2026-12-25, `PlaybackFailureTests`):
+    /// a server that answers 401 part way through a file is a stall to it, and
+    /// it waits for ever. No failure is posted, so nothing that recovers from
+    /// one ran, and a book whose one-hour token had run out sat buffering
+    /// (§3.99). The server is asked about the very URL being played, and only
+    /// a refusal is acted on: signing afresh loads the stream again, which on
+    /// a connection that is merely slow would throw away what had arrived.
+    private func watchForRefusal() {
+        guard let isStreamRefused, let source = cursor?.currentPart?.source, case let .remote(url) = source else { return }
+        refusalWatch?.cancel()
+        let requested = generation
+        let checks = refusalChecks
+        refusalWatch = Task { [weak self] in
+            for wait in checks {
+                try? await Task.sleep(for: wait)
+                guard let self, self.isWaiting(for: source, since: requested) else { return }
+                guard await isStreamRefused(url) else { continue }
+                guard self.isWaiting(for: source, since: requested) else { return }
+                PlaybackLog.engine.error("The server refuses the stream being played; signing it afresh")
+                // Playing is what was asked for, and is what the new stream
+                // carries on with.
+                self.isStalled = false
+                self.status = .playing
+                self.handleFailure(reason: "the server refused the stream")
+                return
+            }
+        }
+    }
+
+    /// Whether the listener is still waiting on this stream: not paused, not
+    /// moved on, and nothing coming out.
+    private func isWaiting(for source: SourceRef, since requested: Int) -> Bool {
+        guard !Task.isCancelled, generation == requested, cursor?.currentPart?.source == source else { return false }
+        if status == .loading { return isStalled }
+        guard status == .playing else { return false }
+        if case .waiting = engine.control { return true }
+        return false
     }
 
     // MARK: - Sleep timer
@@ -2132,10 +2558,13 @@ public final class PlaybackController {
         // Back before pausing, not after: `pause()` records the position
         // that is saved and sent to the server, and that should be the one
         // the listener last heard, whichever way they resume.
-        if let item, let back = SleepFade.resumePoint(stoppedAt: itemTime, wasPlaying: isPlaying, kind: item.kind) {
+        if let item, item.kind.resumesPosition, isPlaying, !item.isMissingAudio, sleepTimer == .endOfEpisode,
+           duration > 0, duration - itemTime <= 1.5 * max(speed.rawValue, 1) {
+            finishAtSleep(item)
+        } else if let item, let back = SleepFade.resumePoint(stoppedAt: itemTime, wasPlaying: isPlaying, kind: item.kind) {
             seek(to: back)
         }
-        pause()
+        if !reachedEnd { pause() }
         cancelSleepTimer()
         PlaybackLog.engine.info("Sleep timer stopped playback")
     }
@@ -2167,6 +2596,8 @@ public final class PlaybackController {
                 handleInterruptionEnded(shouldResume: shouldResume)
             case let .routeChanged(deviceLost):
                 readOutputRoute()
+                // No car on the route any more: the next one starts afresh.
+                if session.phoneSetsVolume { lastCarUse = nil }
                 if deviceLost { handleRouteLost() }
             case .mediaServicesReset:
                 handleMediaServicesReset()
@@ -2332,16 +2763,26 @@ public final class PlaybackController {
         let partIndex = cursor.partIndex
 
         // **A stream may only have outlived the credential in its URL.** Asked
-        // once per part, before anything is given up on: a server whose URLs
-        // do not expire answers `nil` straight away and the failure carries on
-        // below exactly as it always did.
+        // before anything is given up on, and again at each expiry (see
+        // `renewedPart`): a server with nothing to renew answers `nil` and the
+        // failure carries on below exactly as it always did.
+        let wasJustRenewed = renewedPart.map {
+            $0.id == item.id && $0.index == partIndex && Date().timeIntervalSince($0.at) < renewalInterval
+        } ?? false
         if let refreshStreams,
            item.timeline.part(at: partIndex)?.source.isLocal == false,
-           !(refreshedPart?.id == item.id && refreshedPart?.index == partIndex) {
-            refreshedPart = (item.id, partIndex)
+           !wasJustRenewed {
+            renewedPart = (item.id, partIndex, Date())
             let requested = generation
             Task { [weak self] in
-                let timeline = await refreshStreams(item)
+                let timeline: Timeline?
+                do {
+                    timeline = try await refreshStreams(item)
+                } catch {
+                    guard let self, self.generation == requested, self.item?.id == item.id else { return }
+                    self.renewalFailed(error, for: item, partIndex: partIndex, reason: reason)
+                    return
+                }
                 guard let self, self.generation == requested, self.item?.id == item.id else { return }
                 if let timeline,
                    timeline.parts.count == item.timeline.parts.count,
@@ -2449,6 +2890,28 @@ public final class PlaybackController {
         adoptSources(from: recovered)
     }
 
+    /// The server was asked to sign a stream again and would not, or did not
+    /// answer.
+    ///
+    /// A refused sign-in stops here and says so. So does a book or an episode
+    /// whose server went away: going on to the next part, as below, would
+    /// skip hours of it for want of a signal. An album does move on, and so
+    /// does a part whose own download has already been found broken.
+    private func renewalFailed(_ error: any Error, for item: PlaybackItem, partIndex: Int, reason: String) {
+        let isRefused = (error as? ServerError)?.isAuthenticationFailure == true
+        let wasRecovered = recoveredPart?.id == item.id && recoveredPart?.index == partIndex
+        guard isRefused || (item.kind.isSpokenWord && !wasRecovered) else {
+            handleFailure(reason: reason)
+            return
+        }
+        PlaybackLog.engine.error(
+            "Part \(partIndex, privacy: .public)'s stream could not be signed afresh: \(LogSafe.describe(error), privacy: .public)"
+        )
+        engine.pause()
+        reportDurablePosition()
+        fail(error, title: item.title, kind: item.kind)
+    }
+
     /// Carries on from a part whose audio ran out before its stated end.
     ///
     /// Deliberately **not** `handlePartEnded`. That function reads
@@ -2525,6 +2988,7 @@ public final class PlaybackController {
         // out; this is the matching call on the way in.
         updateNowPlaying()
         PlaybackLog.engine.info("Playback stalled; waiting for buffer")
+        watchForRefusal()
     }
 
     private func handleBufferRecovered() {
@@ -2541,6 +3005,8 @@ public final class PlaybackController {
         // Ignore positions observed mid-seek: they describe where playback was,
         // not where it is going, and applying one undoes the seek on screen.
         guard !isSeeking else { return }
+        // Nor one that arrives after the end: pausing there sends a last one.
+        guard !reachedEnd else { return }
         guard var cursor else { return }
         cursor.update(offsetInPart: seconds)
         self.cursor = cursor
@@ -2559,7 +3025,10 @@ public final class PlaybackController {
     /// paused and can lag a seek, so anything that publishes to the lock screen
     /// asks the player directly first.
     private func syncItemTimeFromPlayer() {
-        guard var cursor, let current = engine.currentTime else { return }
+        // **Nor until a seek has landed**, as `handleTick` does not. A book
+        // starts at zero and seeks to its place; a pause in between read the
+        // zero, and reported it to the server as the listener's place (§3.103).
+        guard !reachedEnd, !isSeeking, var cursor, let current = engine.currentTime else { return }
         cursor.update(offsetInPart: current)
         self.cursor = cursor
         itemTime = cursor.itemTime
@@ -2609,6 +3078,9 @@ public final class PlaybackController {
             return
         }
 
+        // The end, whatever the last tick said.
+        cursor.update(offsetInPart: .greatestFiniteMagnitude)
+        self.cursor = cursor
         reportDurablePosition()
 
         // Reached the end of the last part, so the item is genuinely finished —
@@ -2634,10 +3106,30 @@ public final class PlaybackController {
         // Genuinely the end. **Stop the player, not just the label.** Setting
         // `status` alone left anything still sitting in the engine's queue
         // sounding under a UI that said playback had finished.
+        settleAtEnd()
+    }
+
+    private func settleAtEnd() {
         engine.pause()
+        reachedEnd = true
         itemTime = duration
         status = .paused
         updateNowPlaying()
+    }
+
+    /// End of chapter, on the last chapter, or End of episode: the book is
+    /// over, and is left finished.
+    ///
+    /// **It was wound back thirty seconds like any other sleep** (§3.100),
+    /// half a second before its end: never finished, on this phone or the
+    /// server, and the next play repeated the ending.
+    private func finishAtSleep(_ item: PlaybackItem) {
+        guard var cursor else { return }
+        cursor.update(offsetInPart: .greatestFiniteMagnitude)
+        self.cursor = cursor
+        reportDurablePosition()
+        onItemCompleted?(item.id)
+        settleAtEnd()
     }
 
     /// The player moved on without this controller being the one that moved it.
@@ -2691,7 +3183,7 @@ public final class PlaybackController {
         adoptPlayingPlayerItem(playing)
         undoableSeek = nil
         recoveredPart = nil
-        refreshedPart = nil
+        renewedPart = nil
         self.item = item
         onActiveItemChanged?(item.id)
         duration = item.resolvedDuration
@@ -2720,7 +3212,9 @@ public final class PlaybackController {
         )
         // No rate is set here — the player is already rolling — so this asks a
         // slightly different question: did the gapless boundary keep sounding?
-        checkAudibility("gapless boundary")
+        // The new file began at zero whatever the engine still says, and a
+        // part-heard one has been sent on to its place, which is movement too.
+        checkAudibility("gapless boundary", from: 0)
     }
 
     /// Called whenever this controller republishes what is playing.
@@ -2760,6 +3254,10 @@ public final class PlaybackController {
 
     private func reportDurablePosition() {
         guard let item, let cursor else { return }
+        // Nothing has been listened to, so there is no place to report. Every
+        // caller comes through here: the periodic tick, which fires as a cued
+        // item loads, and pausing or putting away something never played.
+        guard !isOnlyCued else { return }
         onDurablePosition?(item.id, cursor.itemTime, duration)
     }
 

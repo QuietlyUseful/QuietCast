@@ -37,6 +37,10 @@ final class CarPlayCoordinator: NSObject {
     /// Which tabs the root was built with, so it is only rebuilt when the set
     /// actually changes.
     private var rootTabs: [CarPlayTab] = []
+    /// The Resume list that has been on screen once, and the reload started
+    /// by its coming back: see `resumeWillAppear`.
+    private var resumeHasAppeared: ObjectIdentifier?
+    private var resumeReload: Task<Void, Never>?
     /// What the car lists and what a choice plays (`CarLibrary`), shared with
     /// Android Auto: Resume, categories, downloads, collections, and the
     /// entries behind every row. This file draws it.
@@ -171,6 +175,9 @@ final class CarPlayCoordinator: NSObject {
     func stop() {
         isStopped = true
         selection?.cancel()
+        resumeReload?.cancel()
+        library.stopWatchingServers()
+        library.onServerLineChanged = nil
         CPNowPlayingTemplate.shared.remove(self)
         // Same reasoning as the observer above: `AppServices` outlives every
         // CarPlay session, so a registration left behind is a dead closure it
@@ -246,6 +253,15 @@ final class CarPlayCoordinator: NSObject {
         setRoot()
         watchPro()
         watchModes()
+        watchFailures()
+        // "Can't reach your server" under Resume, while that is so (§3.109).
+        // The decision and its patience are `CarLibrary`'s; this draws it.
+        library.onServerLineChanged = { [weak self] in
+            guard let self, !self.isStopped else { return }
+            Self.log.info("Resume's server line: \(self.library.saysServerUnreachable ? "shown" : "gone", privacy: .public)")
+            self.refresh(.resume)
+        }
+        library.watchServers()
         // **What is already playing, said to a car that has only just
         // arrived** (developer's CarPlay simulator, 2026-10-04). Music started
         // on the phone, then the car connected: Now Playing had no shuffle or
@@ -402,6 +418,39 @@ final class CarPlayCoordinator: NSObject {
         }
     }
 
+    /// Something chosen in the car would not play, and the car said nothing:
+    /// Now Playing came up and stayed silent (§3.99).
+    private func watchFailures() {
+        withObservationTracking {
+            _ = services.player.failureCount
+        } onChange: { [weak self] in
+            Task { @MainActor [weak self] in
+                guard let self, !self.isStopped else { return }
+                self.showFailure()
+                self.watchFailures()
+            }
+        }
+    }
+
+    private func showFailure() {
+        guard let reason = services.player.status.failureReason,
+              interfaceController.presentedTemplate == nil
+        else { return }
+        let dismiss = CPAlertAction(title: String(localized: "OK"), style: .default) { [weak self] _ in
+            Task { @MainActor in
+                self?.interfaceController.dismissTemplate(animated: true) { _, _ in }
+            }
+        }
+        // With a completion handler, always: without one a refusal is an
+        // exception rather than an answer.
+        interfaceController.presentTemplate(
+            CPAlertTemplate(titleVariants: [reason], actions: [dismiss]),
+            animated: true
+        ) { presented, _ in
+            if !presented { Self.log.error("The car would not show why playback failed") }
+        }
+    }
+
     private func watchPro() {
         withObservationTracking {
             _ = services.pro.isPro
@@ -459,6 +508,41 @@ final class CarPlayCoordinator: NSObject {
         apply(listing.rows, to: .resume)
     }
 
+    /// Resume again, as its list comes back on screen: from Now Playing,
+    /// from a list that was pushed, from another tab.
+    ///
+    /// **It was read once, as the car connected** (developer's iPhone,
+    /// 2026-12-26, §3.109). An hour into a drive it still said what was left
+    /// of each thing when the engine started, still offered an episode that
+    /// had since been heard to the end, and did not have the book begun from
+    /// the Books tab. Not the first showing of a list, which is the
+    /// connection's own load arriving; and nothing is handed to the car
+    /// unless a row has changed.
+    private func resumeWillAppear(_ shown: ObjectIdentifier) {
+        guard !isStopped, let resume = templatesByTab[.resume], ObjectIdentifier(resume) == shown else { return }
+        guard resumeHasAppeared == shown else {
+            resumeHasAppeared = shown
+            return
+        }
+        resumeReload?.cancel()
+        // What the phone has recorded since, at once: with no signal and a
+        // position owed to the server, the servers' answer is two minutes away.
+        showResumeIfChanged(library.resumeAsKnown().rows)
+        resumeReload = Task { [weak self] in
+            guard let self else { return }
+            let listing = await self.library.refreshResume()
+            guard !Task.isCancelled, !self.isStopped else { return }
+            self.showResumeIfChanged(listing.rows)
+        }
+    }
+
+    private func showResumeIfChanged(_ rows: [CarPlayRow]) {
+        guard rows != rowsByTab[.resume] else { return }
+        Self.log.info("Resume again: \(rows.count, privacy: .public) item(s), changed since it was last shown")
+        rowsByTab[.resume] = rows
+        if rootTabs != availableTabs { setRoot() } else { refresh(.resume) }
+    }
+
     /// Resume from the device alone, before any server has answered.
     private func loadOffline(_ tab: CarPlayTab) {
         guard case .resume = tab else { return }
@@ -482,9 +566,9 @@ final class CarPlayCoordinator: NSObject {
         )
     }
 
-    /// A line under a root list saying why the tabs beside it are missing.
-    /// Only Resume has one, and only for a listener with a server and
-    /// without QuietCast Pro.
+    /// The one line under a root list. Only Resume has one: that the server
+    /// cannot be reached, or why the tabs beside it are missing
+    /// (`CarLibrary.resumeFootnote`).
     private func footnote(for tab: CarPlayTab) -> String? {
         tab == .resume ? library.resumeFootnote : nil
     }
@@ -914,7 +998,13 @@ extension CarPlayCoordinator: CPInterfaceControllerDelegate {
         // dashboard. That is how the developer reached it on 2026-10-04, and
         // nothing had configured it. A hop rather than `assumeIsolated`, for
         // the reason on the `CPNowPlayingTemplateObserver` extension below.
-        guard aTemplate is CPNowPlayingTemplate else { return }
+        guard aTemplate is CPNowPlayingTemplate else {
+            // Which list, by identity: a template is not something to carry
+            // across to the main actor.
+            let shown = ObjectIdentifier(aTemplate)
+            Task { @MainActor [weak self] in self?.resumeWillAppear(shown) }
+            return
+        }
         Task { @MainActor [weak self] in self?.nowPlayingWillAppear() }
     }
     nonisolated func templateDidAppear(_ aTemplate: CPTemplate, animated: Bool) {

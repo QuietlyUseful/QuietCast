@@ -33,8 +33,10 @@ private func decide(
     isPlaying: Bool = false,
     isOtherAudioPlaying: Bool = false,
     snapshots: [PlaybackSnapshot] = [],
+    partHeard: [PlaybackSnapshot] = [],
     finishedIDs: Set<MediaID> = [],
-    isEnabled: Bool = true
+    isEnabled: Bool = true,
+    carHasHadItsResume: Bool = false
 ) -> ResumeDecision {
     ResumeRule.decide(
         trigger: trigger,
@@ -42,8 +44,10 @@ private func decide(
         isPlaying: isPlaying,
         isOtherAudioPlaying: isOtherAudioPlaying,
         snapshots: snapshots,
+        partHeard: partHeard,
         finishedIDs: finishedIDs,
-        isEnabled: isEnabled
+        isEnabled: isEnabled,
+        carHasHadItsResume: carHasHadItsResume
     )
 }
 
@@ -119,7 +123,7 @@ struct ResumeRuleTests {
         let book = entry("An Old Book", kind: .audiobook)
         let ancient = snapshot([book], ageInHours: 24 * 9)
 
-        #expect(decide(trigger: .carConnected, loaded: book.id, snapshots: [ancient]) == .cue(.loaded(book.id)))
+        #expect(decide(trigger: .bluetoothAudio, loaded: book.id, snapshots: [ancient]) == .cue(.loaded(book.id)))
     }
 
     // MARK: - Somebody else's audio
@@ -187,6 +191,233 @@ struct ResumeRuleTests {
         #expect(decision == .play(.saved(ancient)))
     }
 
+    /// A button is everything words are, bar one thing. The steering wheel
+    /// used to be `listenerAsked`, and a car that said "play" to a closed app
+    /// started a finished book again from 0:00 (audit of 1.3, F1).
+    @Test("A button overrules age, other audio and the car setting, as words do")
+    func aButtonIsExplicit() {
+        let book = entry("The Long Corridor", kind: .audiobook)
+        let ancient = snapshot([book], ageInHours: 24 * 30)
+
+        let decision = decide(
+            trigger: .remoteCommand,
+            isOtherAudioPlaying: true,
+            snapshots: [ancient],
+            isEnabled: false
+        )
+
+        #expect(decision == .play(.saved(ancient)))
+    }
+
+    @Test("A button does not start over a finished book that ends its queue")
+    func aButtonDoesNotStartAFinishedBookOver() {
+        let book = entry("The Long Corridor", kind: .audiobook)
+        let lastNight = snapshot([book], itemTime: 30, ageInHours: 10)
+
+        #expect(
+            decide(trigger: .remoteCommand, snapshots: [lastNight], finishedIDs: [book.id])
+                == .declined(.finished)
+        )
+        // Loaded and at its beginning is the same book one process later. The
+        // player answers that itself for the steering wheel; this is for
+        // anything else that asks the rule.
+        #expect(
+            decide(trigger: .remoteCommand, loaded: book.id, snapshots: [lastNight], finishedIDs: [book.id])
+                == .declined(.finished)
+        )
+        // Words still mean it.
+        #expect(
+            decide(trigger: .listenerAsked, snapshots: [lastNight], finishedIDs: [book.id])
+                == .play(.saved(lastNight))
+        )
+    }
+
+    // MARK: - A car carries on once (§3.107)
+
+    /// CarPlay Simulator, 2026-12-26. The driver paused with the wheel, left
+    /// QuietCast for the map, and came back to it 32 seconds later: the car's
+    /// scene connected again, which is `carConnected`, and the book started.
+    /// A car's connection is answered once. After that, and after the
+    /// listener has played or paused anything in that car, what sounds is
+    /// theirs to say.
+    @Test("A car that has had its answer is shown what is there and starts nothing")
+    func aCarCarriesOnOnce() {
+        let book = entry("The Long Corridor", kind: .audiobook)
+        let paused = snapshot([book], itemTime: 600, ageInHours: 0.01)
+
+        #expect(
+            decide(trigger: .carConnected, loaded: book.id, snapshots: [paused], carHasHadItsResume: true)
+                == .cue(.loaded(book.id))
+        )
+        #expect(
+            decide(trigger: .carConnected, snapshots: [paused], carHasHadItsResume: true)
+                == .cue(.saved(paused))
+        )
+        // The first time, as ever.
+        #expect(decide(trigger: .carConnected, loaded: book.id, snapshots: [paused]) == .play(.loaded(book.id)))
+        // A press and a word are the listener saying so.
+        for trigger in [ResumeTrigger.remoteCommand, .listenerAsked] {
+            #expect(
+                decide(trigger: trigger, loaded: book.id, snapshots: [paused], carHasHadItsResume: true)
+                    == .play(.loaded(book.id)),
+                "\(trigger) was refused because a car had connected before"
+            )
+        }
+    }
+
+    // MARK: - What a button plays in a finished book's place (§3.107)
+
+    /// The developer's drive, 2026-12-26, and the decision after it. Declining
+    /// is right about the book and loses the car: an app sent Play that is
+    /// silent five seconds later is taken off iOS's now-playing stack, and
+    /// the next press started Apple Music. So the press goes to the newest
+    /// book or podcast the listener is part way through.
+    @Test("A button on a finished book carries on with the newest book or podcast part way through")
+    func aButtonGoesOnToWhatIsPartHeard() {
+        let book = entry("The Long Corridor", kind: .audiobook)
+        let episode = entry("Episode 40", kind: .podcast)
+        let track = entry("Halflight")
+        let lastNight = snapshot([book], ageInHours: 10)
+        let album = snapshot([track], ageInHours: 20)
+        let show = snapshot([episode], ageInHours: 30)
+
+        #expect(
+            decide(trigger: .remoteCommand, snapshots: [album, show, lastNight], finishedIDs: [book.id])
+                == .play(.saved(show)),
+            "music is newer and is not what was asked about: it has no place to be part way through"
+        )
+        // The same book, loaded and at its beginning, one process later.
+        #expect(
+            decide(trigger: .remoteCommand, loaded: book.id, snapshots: [album, show, lastNight], finishedIDs: [book.id])
+                == .play(.saved(show))
+        )
+        // A car that merely connects still only cues the finished book (§3.56):
+        // nobody pressed anything.
+        #expect(
+            decide(trigger: .carConnected, snapshots: [album, show, lastNight], finishedIDs: [book.id])
+                == .cue(.saved(lastNight))
+        )
+        // And words still mean the book itself.
+        #expect(
+            decide(trigger: .listenerAsked, snapshots: [album, show, lastNight], finishedIDs: [book.id])
+                == .play(.saved(lastNight))
+        )
+    }
+
+    @Test("With nothing else part way through, a button on a finished book still declines")
+    func aButtonHasNothingElseToPlay() {
+        let book = entry("The Long Corridor", kind: .audiobook)
+        let episode = entry("Episode 40", kind: .podcast)
+        let track = entry("Halflight")
+        let lastNight = snapshot([book], ageInHours: 10)
+        let album = snapshot([track], ageInHours: 20)
+        let show = snapshot([episode], ageInHours: 30)
+
+        #expect(
+            decide(trigger: .remoteCommand, snapshots: [album, show, lastNight], finishedIDs: [book.id, episode.id])
+                == .declined(.finished)
+        )
+    }
+
+    /// There is one saved queue for each kind, so a second book is never one
+    /// of them: what is downloaded and part way through is offered beside
+    /// them, and the newest of all of it wins.
+    @Test("What is part way through on the phone is offered beside the saved queues")
+    func aButtonGoesOnToWhatIsOnThePhone() {
+        let book = entry("The Long Corridor", kind: .audiobook)
+        let lastNight = snapshot([book], ageInHours: 10)
+        let older = snapshot([entry("Redshirts", kind: .audiobook)], itemTime: 900, ageInHours: 400)
+        let newer = snapshot([entry("The Last Best Hope", kind: .audiobook)], itemTime: 60, ageInHours: 50)
+        let heard = entry("Old Episode", kind: .podcast)
+        let heardToTheEnd = snapshot([heard], ageInHours: 12)
+
+        #expect(
+            decide(
+                trigger: .remoteCommand, snapshots: [lastNight],
+                partHeard: [older, heardToTheEnd, newer], finishedIDs: [book.id, heard.id]
+            ) == .play(.saved(newer))
+        )
+        // A saved queue is one more thing part way through, and here the newest.
+        let show = snapshot([entry("Episode 40", kind: .podcast)], ageInHours: 30)
+        #expect(
+            decide(
+                trigger: .remoteCommand, snapshots: [lastNight, show],
+                partHeard: [older, newer], finishedIDs: [book.id]
+            ) == .play(.saved(show))
+        )
+        // Never the finished book itself, however it is offered.
+        #expect(
+            decide(trigger: .remoteCommand, snapshots: [lastNight], partHeard: [lastNight], finishedIDs: [book.id])
+                == .declined(.finished)
+        )
+        // And nothing is looked for while the book in front is still going.
+        #expect(
+            decide(trigger: .remoteCommand, snapshots: [lastNight], partHeard: [newer])
+                == .play(.saved(lastNight))
+        )
+    }
+
+    @Test("What is part way through on the phone: newest first, and only what it can play by itself")
+    func partHeardOnDevice() {
+        let server = UUID()
+        func id(_ name: String, _ kind: MediaKind = .audiobook) -> MediaID {
+            MediaID(serverID: server, kind: kind, remoteID: name)
+        }
+        func place(_ id: MediaID, at position: TimeInterval, finished: Bool = false, hoursAgo: Double) -> LocalProgress {
+            LocalProgress(
+                id: id, position: position, duration: 3_600, isFinished: finished,
+                updatedAt: Date().addingTimeInterval(-hoursAgo * 3_600)
+            )
+        }
+        let queued = MediaEntry(id: id("queued"), role: .book, title: "Queued")
+        let notOnThePhone = id("streamed")
+        let progress = [
+            place(id("old"), at: 900, hoursAgo: 400),
+            place(id("new", .podcast), at: 60, hoursAgo: 50),
+            place(id("done"), at: 3_600, finished: true, hoursAgo: 1),
+            place(id("brushed"), at: 2, hoursAgo: 2),
+            place(id("song", .music), at: 90, hoursAgo: 3),
+            place(queued.id, at: 500, hoursAgo: 4),
+            place(notOnThePhone, at: 500, hoursAgo: 5),
+        ]
+
+        let found = ResumeRule.partHeardOnDevice(
+            progress: progress,
+            saved: [snapshot([queued], ageInHours: 4)],
+            entry: { $0 == notOnThePhone ? nil : MediaEntry(id: $0, role: $0.kind.offlineRole, title: $0.remoteID) }
+        )
+
+        #expect(found.map { $0.current?.id.remoteID } == ["new", "old"])
+        #expect(found.allSatisfy { $0.isUsable && $0.entries.count == 1 })
+        #expect(found.first?.updatedAt == progress[1].updatedAt, "its age is when it was last listened to")
+    }
+
+    /// Declining is for the end of the road. With another episode after the
+    /// finished one, the queue is worth loading: Next is one press away.
+    @Test("A button still plays a queue whose finished item has something after it")
+    func aButtonPlaysAQueueThatGoesOn() {
+        let heard = entry("Episode 12", kind: .podcast)
+        let next = entry("Episode 13", kind: .podcast)
+        let queue = snapshot([heard, next], index: 0, ageInHours: 10)
+
+        #expect(
+            decide(trigger: .remoteCommand, snapshots: [queue], finishedIDs: [heard.id])
+                == .play(.saved(queue))
+        )
+    }
+
+    /// Music is never in the finished set, and must not be caught if it ever is.
+    @Test("A button plays music whatever the finished set says")
+    func aButtonPlaysMusic() {
+        let track = entry("Halflight")
+        let album = snapshot([track], ageInHours: 10)
+
+        #expect(
+            decide(trigger: .remoteCommand, snapshots: [album], finishedIDs: [track.id])
+                == .play(.saved(album))
+        )
+    }
+
     @Test("With the car setting off, a car does nothing")
     func respectsTheSetting() {
         for trigger in [ResumeTrigger.carConnected, .bluetoothAudio] {
@@ -240,7 +471,17 @@ struct ResumeRuleTests {
     @Test("A stale listen is cued silently rather than started")
     func staleIsCued() {
         let old = snapshot(ageInHours: 24 * 5)
-        #expect(decide(trigger: .carConnected, snapshots: [old]) == .cue(.saved(old)))
+        #expect(decide(trigger: .bluetoothAudio, snapshots: [old]) == .cue(.saved(old)))
+    }
+
+    /// The developer's report of 2026-12-25: nothing played for a while, and
+    /// then nothing played in the car.
+    @Test("A car carries on however long it has been, loaded or saved")
+    func carHasNoLimit() {
+        let book = entry("The Long Way Home", kind: .audiobook)
+        let old = snapshot([book], ageInHours: 24 * 60)
+        #expect(decide(trigger: .carConnected, snapshots: [old]) == .play(.saved(old)))
+        #expect(decide(trigger: .carConnected, loaded: book.id, snapshots: [old]) == .play(.loaded(book.id)))
     }
 
     /// A snapshot dated in the future is a clock that moved — a timezone change,
@@ -279,7 +520,7 @@ struct ResumeRuleTests {
     @Test("Only CarPlay claims the session for something it has merely cued")
     func onlyCarPlayClaimsTheSession() {
         #expect(ResumeTrigger.carConnected.claimsSessionWhenCueing)
-        for trigger in [ResumeTrigger.bluetoothAudio, .appOpened, .listenerAsked] {
+        for trigger in [ResumeTrigger.bluetoothAudio, .appOpened, .listenerAsked, .remoteCommand] {
             #expect(!trigger.claimsSessionWhenCueing)
         }
     }

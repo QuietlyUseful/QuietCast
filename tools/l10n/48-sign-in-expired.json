@@ -1,0 +1,42 @@
+{
+  "Sign in to %@ again to play %@.": {
+    "ar": "سجّل الدخول إلى %1$@ مجددًا لتشغيل %2$@.",
+    "de": "Melde dich erneut bei %1$@ an, um %2$@ abzuspielen.",
+    "es": "Vuelve a iniciar sesión en %1$@ para reproducir %2$@.",
+    "fr": "Reconnectez-vous à %1$@ pour écouter %2$@.",
+    "it": "Accedi di nuovo a %1$@ per riprodurre %2$@.",
+    "nl": "Log opnieuw in bij %1$@ om %2$@ af te spelen.",
+    "pt-BR": "Entre novamente no %1$@ para reproduzir %2$@.",
+    "tr": "%2$@ öğesini çalmak için %1$@ hesabında yeniden oturum açın."
+  },
+  "Sign in to %@ again": {
+    "ar": "سجّل الدخول إلى %@ مجددًا",
+    "de": "Erneut bei %@ anmelden",
+    "es": "Vuelve a iniciar sesión en %@",
+    "fr": "Reconnectez-vous à %@",
+    "it": "Accedi di nuovo a %@",
+    "nl": "Log opnieuw in bij %@",
+    "pt-BR": "Entre novamente no %@",
+    "tr": "%@ hesabında yeniden oturum açın"
+  },
+  "Your sign-in expired, so only what you've downloaded will play.": {
+    "ar": "انتهت صلاحية تسجيل دخولك، لذا لن يُشغَّل إلا ما نزّلته.",
+    "de": "Deine Anmeldung ist abgelaufen. Bis dahin läuft nur, was du geladen hast.",
+    "es": "Tu sesión ha caducado, así que solo se reproducirá lo que hayas descargado.",
+    "fr": "Votre session a expiré : seuls vos téléchargements seront lus.",
+    "it": "L’accesso è scaduto: verrà riprodotto solo ciò che hai scaricato.",
+    "nl": "Je aanmelding is verlopen, dus alleen wat je hebt gedownload wordt afgespeeld.",
+    "pt-BR": "Seu acesso expirou, então só o que você baixou será reproduzido.",
+    "tr": "Oturumunuzun süresi doldu; yalnızca indirdikleriniz çalar."
+  },
+  "OK": {
+    "ar": "حسنًا",
+    "de": "OK",
+    "es": "Aceptar",
+    "fr": "OK",
+    "it": "OK",
+    "nl": "OK",
+    "pt-BR": "OK",
+    "tr": "Tamam"
+  }
+}

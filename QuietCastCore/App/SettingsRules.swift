@@ -104,6 +104,15 @@ public struct DownloadPreferences {
         defaults.string(forKey: PreferenceKey.downloadStorageLimit).flatMap(DownloadStorageLimit.init) ?? .unlimited
     }
 
+    /// - Returns: false when switching it on needs Pro first, as
+    ///   `PodcastSettings.setDownloadsNewEpisodes` does.
+    @discardableResult
+    public func setKeepsNextListen(_ on: Bool, pro: ProStore) -> Bool {
+        guard !on || pro.isUnlocked(.automaticDownloads) else { return false }
+        defaults.set(on, forKey: PreferenceKey.keepsNextListen)
+        return true
+    }
+
     /// Lowering the limit removes the downloads finished longest ago at once.
     public func setStorageLimit(_ limit: DownloadStorageLimit) async {
         defaults.set(limit.rawValue, forKey: PreferenceKey.downloadStorageLimit)

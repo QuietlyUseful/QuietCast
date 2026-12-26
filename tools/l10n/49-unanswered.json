@@ -1,0 +1,22 @@
+{
+  "%@ didn't answer, so some results may be missing.": {
+    "ar": "لم يستجب %@، لذا قد تكون بعض النتائج ناقصة.",
+    "de": "%@ hat nicht geantwortet. Einige Ergebnisse fehlen möglicherweise.",
+    "es": "%@ no ha respondido, así que pueden faltar resultados.",
+    "fr": "%@ n’a pas répondu : des résultats peuvent manquer.",
+    "it": "%@ non ha risposto: alcuni risultati potrebbero mancare.",
+    "nl": "%@ reageerde niet, dus er kunnen resultaten ontbreken.",
+    "pt-BR": "%@ não respondeu, então alguns resultados podem estar faltando.",
+    "tr": "%@ yanıt vermedi; bazı sonuçlar eksik olabilir."
+  },
+  "Couldn't load more": {
+    "ar": "تعذّر تحميل المزيد",
+    "de": "Mehr konnte nicht geladen werden",
+    "es": "No se ha podido cargar más",
+    "fr": "Impossible d’en charger davantage",
+    "it": "Impossibile caricare altro",
+    "nl": "Meer laden is niet gelukt",
+    "pt-BR": "Não foi possível carregar mais",
+    "tr": "Daha fazlası yüklenemedi"
+  }
+}

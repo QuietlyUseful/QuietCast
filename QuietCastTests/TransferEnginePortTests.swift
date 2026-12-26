@@ -224,6 +224,10 @@ struct TransferEnginePortTests {
         #expect(await waitFor { !engine.tasks.isEmpty })
 
         try engine.finish(engine.tasks[0], status: 401, body: Data("Unauthorized".utf8))
+        // Asked for once more, signed again (§3.100): the first may only have
+        // waited past its token's hour.
+        #expect(await waitFor { engine.tasks.count == 2 && engine.tasks[1].began })
+        try engine.finish(engine.tasks[1], status: 401, body: Data("Unauthorized".utf8))
 
         #expect(await waitFor {
             if case let .failed(reason) = part(0, of: item.id, in: downloads)?.state {

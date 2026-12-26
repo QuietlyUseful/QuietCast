@@ -1,4 +1,5 @@
 import Foundation
+import Observation
 
 /// What a car's screens list, and what a choice on them plays, for both cars.
 ///
@@ -160,11 +161,96 @@ public final class CarLibrary {
         )
     }
 
-    /// A line under Resume saying why the tabs beside it are missing: only
-    /// for a listener with a server and without QuietCast Pro.
+    /// The one line under Resume: that the server cannot be reached, while
+    /// that is so (`watchServers`), or else why the tabs beside it are
+    /// missing, for a listener with a server and without QuietCast Pro.
+    ///
+    /// One line, because it is a row to the car and Resume's cards take at
+    /// most one row under them (`CarPlayContent.resumeLayout`). The server
+    /// comes first: it is about this drive, and the other is true tomorrow.
     public var resumeFootnote: String? {
+        if saysServerUnreachable { return AppServices.couldNotReachServer }
         guard !browsingUnlocked, !services.servers.configuredKinds.isEmpty else { return nil }
         return CarPlayContent.libraryLockedMessage
+    }
+
+    // MARK: - A server that is not answering
+
+    /// Whether Resume says "Can't reach your server" (§3.109).
+    ///
+    /// **A car that connected with no signal said nothing** (the developer's
+    /// iPhone in aeroplane mode, 2026-12-26). Resume listed what was on the
+    /// phone, which is right, and nothing said why the book streamed
+    /// yesterday was not there or why a tab's list was empty: a connection
+    /// does not fail with no signal, it waits (`waitsForConnectivity`), for
+    /// up to two minutes an attempt, and is tried again after that.
+    ///
+    /// So it is said once a saved server has gone `serverPatience` without
+    /// answering, and taken away the moment every one of them answers.
+    /// **Not said of a server that stops answering after it connected**:
+    /// nothing asks a connected server whether it is still there, so that
+    /// is said where it is found, by the list that could not be fetched
+    /// (`Listing.isReachable`) and by the play that could not start.
+    public private(set) var saysServerUnreachable = false
+
+    /// Called when `saysServerUnreachable` changes, for whoever draws
+    /// Resume.
+    public var onServerLineChanged: (() -> Void)?
+
+    /// How long a saved server may go without answering before the car is
+    /// told: what a play waits for servers (`AppServices.serverPatience`),
+    /// and long enough that an ordinary connection never shows the line.
+    /// Replaced by tests.
+    var serverPatience: Duration = .seconds(5)
+
+    private var isWatchingServers = false
+    private var serverPatienceTimer: Task<Void, Never>?
+
+    /// Starts keeping `saysServerUnreachable` true to the servers. A car
+    /// calls it as it connects and `stopWatchingServers` as it leaves.
+    public func watchServers() {
+        guard !isWatchingServers else { return }
+        isWatchingServers = true
+        serversMayHaveChanged()
+    }
+
+    public func stopWatchingServers() {
+        isWatchingServers = false
+        serverPatienceTimer?.cancel()
+        serverPatienceTimer = nil
+        saysServerUnreachable = false
+    }
+
+    private func serversMayHaveChanged() {
+        guard isWatchingServers else { return }
+        let notAnswering = withObservationTracking {
+            services.servers.hasServerNotAnswering
+        } onChange: { [weak self] in
+            Task { @MainActor [weak self] in self?.serversMayHaveChanged() }
+        }
+        guard notAnswering else {
+            serverPatienceTimer?.cancel()
+            serverPatienceTimer = nil
+            setServerLine(false)
+            return
+        }
+        // Already said, or already waiting to say it. A retry moves a
+        // server from failed to connecting and back: neither is an answer,
+        // and neither starts the wait again.
+        guard !saysServerUnreachable, serverPatienceTimer == nil else { return }
+        serverPatienceTimer = Task { [weak self, serverPatience] in
+            try? await Task.sleep(for: serverPatience)
+            guard !Task.isCancelled, let self else { return }
+            self.serverPatienceTimer = nil
+            guard self.isWatchingServers, self.services.servers.hasServerNotAnswering else { return }
+            self.setServerLine(true)
+        }
+    }
+
+    private func setServerLine(_ shown: Bool) {
+        guard saysServerUnreachable != shown else { return }
+        saysServerUnreachable = shown
+        onServerLineChanged?()
     }
 
     // MARK: - Listings
@@ -175,6 +261,22 @@ public final class CarLibrary {
     public func resumeFromDevice() -> Listing {
         let resolved = home.continueListening
         let entries = resolved.isEmpty ? Array(resumableDownloads) : resolved
+        remember(entries)
+        return Listing(rows: rows(for: entries))
+    }
+
+    /// Resume as the phone knows it this moment, with no server asked: for a
+    /// list that is coming back on screen part way through a drive.
+    ///
+    /// `resumeFromDevice` answers with the shelf as it was last rebuilt, so
+    /// an episode heard to the end since is still on it and a book begun
+    /// since is not (the car's Resume read once as it connected,
+    /// 2026-12-26, §3.109). This one is made from the positions as they are
+    /// now. Something begun this drive that no server has described yet is
+    /// missing until `refreshResume` answers.
+    public func resumeAsKnown() -> Listing {
+        let known = home.continueListeningKnown(progress: services.progress.knownProgress)
+        let entries = known.isEmpty ? Array(resumableDownloads) : known
         remember(entries)
         return Listing(rows: rows(for: entries))
     }

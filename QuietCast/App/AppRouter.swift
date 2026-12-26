@@ -105,7 +105,9 @@ final class AppRouter {
             toastIsFailure = isFailure
         }
         toastTask = Task { [weak self] in
-            try? await Task.sleep(for: .seconds(2))
+            // Longer for something that went wrong: it is a sentence to read,
+            // where a confirmation is a glance.
+            try? await Task.sleep(for: .seconds(isFailure ? 4 : 2))
             guard !Task.isCancelled else { return }
             withAnimation(.easeOut(duration: 0.25)) {
                 self?.toast = nil
@@ -137,13 +139,17 @@ enum RootRoute: Identifiable, Hashable {
     /// Add a podcast (1.3 F10), searching for `term` as it opens when the
     /// listener came from the Search tab with something typed.
     case addPodcast(term: String?)
+    /// One server's own page, to sign in to it again.
+    case signIn(ServerKind)
+    /// The controls of the speaker that has what the phone was playing.
+    case speaker
 
     var id: Self { self }
 
     /// Whether this route is presented as a sheet, as opposed to selecting a tab.
     var isSheet: Bool {
         switch self {
-        case .serverSetup, .settings, .player, .pro, .proIntroduction, .addPodcast: true
+        case .serverSetup, .settings, .player, .pro, .proIntroduction, .addPodcast, .signIn, .speaker: true
         case .library: false
         }
     }

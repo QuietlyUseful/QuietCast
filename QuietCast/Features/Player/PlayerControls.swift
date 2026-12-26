@@ -234,11 +234,39 @@ struct PlayerSourceLabel: View {
 struct PlayerInfoLine: View {
     let item: PlaybackItem
     @State private var revealsHost = false
+    /// Optional, so a line rendered on its own needs neither to exist.
+    @Environment(PlaybackController.self) private var player: PlaybackController?
+    @Environment(AppRouter.self) private var router: AppRouter?
 
     var body: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: 8) { pieces(separated: true) }
-            VStack(spacing: 6) { pieces(separated: false) }
+        if let player, let reason = player.status.failureReason {
+            failure(reason, player: player)
+        } else {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 8) { pieces(separated: true) }
+                VStack(spacing: 6) { pieces(separated: false) }
+            }
+        }
+    }
+
+    /// Why it will not play, and the one thing that can help (§3.99). In
+    /// place of where the audio comes from: there is none.
+    private func failure(_ reason: String, player: PlaybackController) -> some View {
+        VStack(spacing: 8) {
+            Label(reason, systemImage: "exclamationmark.triangle.fill")
+                .font(QuietTypography.caption)
+                .foregroundStyle(QuietColours.textPrimary)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+            Group {
+                if let kind = player.signInNeeded {
+                    Button("Sign in") { router?.route(to: .signIn(kind)) }
+                } else {
+                    Button("Retry") { player.resume() }
+                }
+            }
+            .buttonStyle(.glass)
+            .font(QuietTypography.itemSubtitle.weight(.semibold))
         }
     }
 

@@ -25,7 +25,7 @@ public enum ProFeature: String, Sendable, CaseIterable, Identifiable {
 ///   new-episode notifications; and in the car, carrying on with whatever was
 ///   playing.
 /// - **Pro, bought once:** downloads without limit, automatic downloads of
-///   new episodes, and browsing the whole library from CarPlay.
+///   new episodes and of what is next to hear, and browsing the whole library from CarPlay.
 /// - **To try first:** the first three downloads are free. Offline listening
 ///   is the thing most people are paying for, and whether it works with
 ///   *their* server is a fair question to have answered before being asked
@@ -116,6 +116,12 @@ public final class ProStore {
     /// over a phone that downloads nothing.
     public func downloadsNewEpisodes(defaults: any KeyValueStore = PlatformDefaults.standard) -> Bool {
         isUnlocked(.automaticDownloads) && defaults.bool(forKey: PreferenceKey.autoDownloadsNewEpisodes)
+    }
+
+    /// Whether what is next is kept downloaded (`NextListen`): the same two
+    /// halves, for the same reason.
+    public func keepsNextListen(defaults: any KeyValueStore = PlatformDefaults.standard) -> Bool {
+        isUnlocked(.automaticDownloads) && defaults.bool(forKey: PreferenceKey.keepsNextListen)
     }
 
     /// Call when something a free listener asked for has actually been queued.

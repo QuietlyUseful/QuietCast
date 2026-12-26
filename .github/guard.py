@@ -72,6 +72,13 @@ ALLOWED = {
     # Made-up credentials in the server tests.
     "hunter2-correct-horse", "a-new-password", "issued-token",
 }
+# The same, matched whole. ALLOWED is matched as a substring, so a short
+# address added there would let ten longer ones through with it.
+ALLOWED_WHOLE = {
+    # SpeakerStoreTests: an address with a username and password in it, which
+    # the Music Assistant finder must refuse to offer (1.3.2).
+    "192.168.1.9",
+}
 
 
 def text_problems(path, text, patterns):
@@ -79,7 +86,7 @@ def text_problems(path, text, patterns):
     for pattern, what in patterns:
         for match in re.finditer(pattern, text):
             value = match.group(0)
-            if any(allowed in value for allowed in ALLOWED):
+            if value in ALLOWED_WHOLE or any(allowed in value for allowed in ALLOWED):
                 continue
             line = text.count("\n", 0, match.start()) + 1
             found.append(f"{path}:{line}: {what} ({value[:24]}…)")

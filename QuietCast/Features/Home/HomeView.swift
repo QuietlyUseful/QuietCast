@@ -119,7 +119,7 @@ struct HomeView: View {
                     }
                 }
             }
-            .task(id: servers.connectedKinds) {
+            .task(id: servers.attachment) {
                 store.attach(servers: servers.serversByKind)
                 // **From disk first, then from the server.** Positions before
                 // the shelves that display them was the fix for a cold launch

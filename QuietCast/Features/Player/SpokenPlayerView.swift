@@ -26,6 +26,8 @@ struct SpokenPlayerView: View {
     /// `QuietCoverStack`.
     var fitting: CGFloat
     var spacing: CGFloat = 22
+    /// Raised by `PlayerView`, which outlives this view.
+    var chooseSpeaker: () -> Void = {}
 
     @State private var scrubPosition: Double?
     @State private var confirmingRemoveDownload = false
@@ -463,8 +465,7 @@ struct SpokenPlayerView: View {
 
         // Output routing, which neither player had. A book is the thing most
         // likely to be moved to a speaker at the end of a walk.
-        QuietRoutePicker.control(tint: QuietColours.textPrimary)
-            .quietGlassControl(in: Circle())
+        PlayerOutputButton(accent: accent.colour, choose: chooseSpeaker)
     }
 
     /// Says when there are none, rather than leaving a disabled button with no

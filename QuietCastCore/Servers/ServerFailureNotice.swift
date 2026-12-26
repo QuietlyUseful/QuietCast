@@ -48,4 +48,22 @@ extension ServerStore {
     public var failureNotices: [ServerFailureNotice] {
         connections.compactMap(ServerFailureNotice.init)
     }
+
+    /// Whether a saved server is not answering at this moment, for a reason
+    /// that waiting may mend: not asked yet, being asked, or tried and not
+    /// reached. Not a sign-in that was refused: that server answered, and
+    /// what it needs is said on the phone (`ServerFailureNotice`).
+    ///
+    /// A fact about now, with no patience in it: a server that takes a
+    /// second to connect is "not answering" for that second. Whoever says
+    /// so to a listener waits first (`CarLibrary.watchServers`).
+    public var hasServerNotAnswering: Bool {
+        connections.contains { connection in
+            switch connection.status {
+            case .connected: false
+            case .idle, .connecting: true
+            case let .failed(error): Self.isWorthRetrying(error)
+            }
+        }
+    }
 }

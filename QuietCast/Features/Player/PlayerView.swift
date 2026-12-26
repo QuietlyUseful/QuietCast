@@ -33,7 +33,7 @@ struct PlayerView: View {
     @State private var lyrics: Lyrics?
 
     private enum PlayerSheet: String, Identifiable {
-        case queue, speed, sleep, lyrics, pro, addToPlaylist
+        case queue, speed, sleep, lyrics, pro, addToPlaylist, speakers
         var id: String { rawValue }
     }
 
@@ -62,7 +62,8 @@ struct PlayerView: View {
                             controller: controller,
                             artworkURL: resolvedArtwork,
                             fitting: Self.fittingHeight(in: proxy.size),
-                            spacing: Self.rowSpacing(in: proxy.size, typeSize: typeSize)
+                            spacing: Self.rowSpacing(in: proxy.size, typeSize: typeSize),
+                            chooseSpeaker: { activeSheet = .speakers }
                         )
                         .padding(.horizontal, 24)
                         .padding(.vertical, Self.verticalPadding)
@@ -163,6 +164,14 @@ struct PlayerView: View {
             case .addToPlaylist:
                 if let current = controller.queue.current {
                     AddToPlaylistSheet(track: current)
+                }
+            case .speakers:
+                // Here for books too, not in their own view: that view goes
+                // when the phone's playback is put away, and would take the
+                // sheet with it before it had said where the book went.
+                SpeakerSheet(controller: controller, accent: sheetAccent) { speaker in
+                    router.showToast("Playing on \(speaker.name)")
+                    dismiss()
                 }
             case .lyrics:
                 if let lyrics {
@@ -394,8 +403,7 @@ struct PlayerView: View {
             }
 
             // The app had no way to move audio to a speaker at all.
-            QuietRoutePicker.control(tint: QuietColours.textPrimary)
-                .quietGlassControl(in: Circle())
+            PlayerOutputButton(accent: sheetAccent) { activeSheet = .speakers }
         }
     }
 

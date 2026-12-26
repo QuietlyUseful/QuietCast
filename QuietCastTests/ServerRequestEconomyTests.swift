@@ -425,6 +425,24 @@ struct ServerRequestEconomyTests {
         #expect(StubProtocol.requests(for: "/api/libraries") == 1, "the library list was fetched per keystroke")
     }
 
+    /// Found by the tour on the public demo server, 2026-12-25 (§3.100): the
+    /// book was in a library the Library tab does not show.
+    @Test("Search covers every library, and a search that fails says so")
+    func searchCoversEveryLibrary() async throws {
+        let libraries = #"{"libraries":[{"id":"lib-1","name":"Audiobooks","mediaType":"book"},{"id":"lib-2","name":"More","mediaType":"book"}]}"#
+        let found = #"{"book":[{"libraryItem":{"id":"bk","mediaType":"book","media":{"metadata":{"title":"Fables"},"numTracks":1,"numAudioFiles":1,"duration":60}}}]}"#
+        func server() -> AudiobookshelfServer {
+            AudiobookshelfServer(descriptor: descriptor(.audiobookshelf), credential: .bearerToken("token"), protocolClasses: [StubProtocol.self])
+        }
+        StubProtocol.install(["/api/libraries": libraries, "/api/libraries/lib-1/search": #"{"book":[]}"#, "/api/libraries/lib-2/search": found])
+        #expect(try await server().search("fables", scope: .kind(.audiobook)).entries.map(\.title) == ["Fables"])
+        // One library not answering does not lose the other's.
+        StubProtocol.install(["/api/libraries": libraries, "/api/libraries/lib-2/search": found])
+        #expect(try await server().search("fables", scope: .kind(.audiobook)).entries.count == 1)
+        StubProtocol.install(["/api/libraries": libraries])
+        await #expect(throws: (any Error).self) { try await server().search("fables", scope: .kind(.audiobook)) }
+    }
+
     /// **The developer's log, 2026-09-27: three `POST …/play` at once for one
     /// book.** The watchdog restarts parts back to back and `start` does not
     /// wait for one part's request before asking for the next, so callers

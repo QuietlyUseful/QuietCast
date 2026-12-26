@@ -95,7 +95,9 @@ public final class HomeStore {
     }
 
     public func attach(servers: [MediaKind: any MediaServer]) {
-        let changed = Set(servers.keys) != Set(serversByKind.keys)
+        // By object: a server signed in to again has the shelves to fetch
+        // that the old sign-in was refused. See `holdsTheSameServers`.
+        let changed = !servers.holdsTheSameServers(as: serversByKind)
         serversByKind = servers
         connectedKinds = Set(servers.keys)
         // Servers connect at different speeds. Whichever arrived first would
@@ -143,6 +145,7 @@ public final class HomeStore {
 
         isLoading = !hasLoadedOnce
         await rebuildContinueListening(from: progress)
+        if !hasLoadedOnce { await showCachedShelves() }
         await loadRecentlyAdded(force: force)
         await loadPlayed(force: force)
         isLoading = false
@@ -267,17 +270,37 @@ public final class HomeStore {
     /// "started" meant.
     public nonisolated static let startedThreshold: TimeInterval = 5
 
+    /// What is part way through, newest first: what the shelf is made from.
+    private static func partHeard(in progress: [MediaID: LocalProgress]) -> [LocalProgress] {
+        // Only spoken word: see `rebuildContinueListening`.
+        Array(
+            progress.values
+                .filter {
+                    $0.id.kind.resumesPosition
+                        && !$0.isFinished
+                        && $0.position > startedThreshold
+                }
+                .sorted { $0.updatedAt > $1.updatedAt }
+                .prefix(12)
+        )
+    }
+
+    /// The shelf from what is already known, with no server asked: what has
+    /// been resolved this launch and what is on disk. In the order and by
+    /// the rule `rebuildContinueListening` uses, and leaving its shelf alone.
+    ///
+    /// For a car's Resume coming back on screen (§3.109). The full rebuild
+    /// comes after `ProgressCoordinator.refreshAll`, which with no signal and
+    /// a position owed to the server holds for two minutes; this is what the
+    /// phone itself has recorded since, at once.
+    public func continueListeningKnown(progress: [MediaID: LocalProgress]) -> [MediaEntry] {
+        Self.partHeard(in: progress).compactMap { resolvedEntries[$0.id] ?? offlineEntry($0.id) }
+    }
+
     private func rebuildContinueListening(from progress: [MediaID: LocalProgress]) async {
         // Only spoken word: nobody wants to be nagged to finish a three-minute
         // song, and music has no server-side position anyway.
-        let candidates = progress.values
-            .filter {
-                $0.id.kind.resumesPosition
-                    && !$0.isFinished
-                    && $0.position > Self.startedThreshold
-            }
-            .sorted { $0.updatedAt > $1.updatedAt }
-            .prefix(12)
+        let candidates = Self.partHeard(in: progress)
 
         var entries: [MediaEntry] = []
         var unresolved = 0
@@ -325,6 +348,47 @@ public final class HomeStore {
 
     // MARK: - Recently added
 
+    /// What each shelf held last time, however old, while it is asked for
+    /// again: a server that is slow or away held an empty Home for up to two
+    /// minutes a shelf.
+    private func showCachedShelves() async {
+        var added: [Shelf] = []
+        for kind in MediaKind.allCases {
+            guard let server = serversByKind[kind],
+                  let cached = await cache.page(forKey: Self.addedKey(kind, server.id)), !cached.entries.isEmpty
+            else { continue }
+            added.append(Shelf(kind: kind, entries: cached.entries))
+        }
+        if recentlyAdded.isEmpty { recentlyAdded = added }
+        if let server = serversByKind[.music], played.isEmpty {
+            var shelves: [Shelf] = []
+            for sort in [LibrarySort.recentlyPlayed, .mostPlayed] {
+                if let cached = await cache.page(forKey: Self.playedKey(sort, server.id)), !cached.entries.isEmpty {
+                    shelves.append(Shelf(kind: .music, entries: cached.entries, sort: sort))
+                }
+            }
+            played = shelves
+        }
+        if !recentlyAdded.isEmpty || !played.isEmpty { isLoading = false }
+    }
+
+    private static func addedKey(_ kind: MediaKind, _ server: UUID) -> String {
+        LibraryCache.key(serverID: server, target: .recentlyAdded(kind: kind)) + "-home"
+    }
+
+    private static func playedKey(_ sort: LibrarySort, _ server: UUID) -> String {
+        LibraryCache.key(serverID: server, target: .recentlyAdded(kind: .music)) + "-home-\(sort.rawValue)"
+    }
+
+    /// A shelf whose refresh failed, as it was: on screen, or from the cache.
+    /// It used to be dropped, so a pull to refresh with no signal emptied
+    /// Home (§3.100).
+    private func kept(_ shelf: Shelf?, key: String, kind: MediaKind, sort: LibrarySort = .recentlyAdded) async -> Shelf? {
+        if let shelf { return shelf }
+        guard let cached = await cache.page(forKey: key), !cached.entries.isEmpty else { return nil }
+        return Shelf(kind: kind, entries: cached.entries, sort: sort)
+    }
+
     private func loadRecentlyAdded(force: Bool) async {
         var shelves: [Shelf] = []
 
@@ -333,7 +397,8 @@ public final class HomeStore {
             guard let server = serversByKind[kind] else { continue }
 
             let target = BrowseRequest.Target.recentlyAdded(kind: kind)
-            let key = LibraryCache.key(serverID: server.id, target: target) + "-home"
+            let key = Self.addedKey(kind, server.id)
+            let onScreen = recentlyAdded.first { $0.kind == kind }
 
             if !force,
                let cached = await cache.page(forKey: key),
@@ -356,7 +421,11 @@ public final class HomeStore {
                     ? await newestEpisodes(inShows: page.entries, on: server)
                     : page.entries
 
-                guard !entries.isEmpty else { continue }
+                // Shows, and none of them would say what is in it.
+                guard !entries.isEmpty else {
+                    if let shelf = await kept(onScreen, key: key, kind: kind) { shelves.append(shelf) }
+                    continue
+                }
                 await cache.store(
                     BrowsePage(entries: entries, offset: 0, totalCount: entries.count, hasMore: false),
                     forKey: key
@@ -367,6 +436,7 @@ public final class HomeStore {
                 ServerLog.library.debug(
                     "Home shelf for \(kind.rawValue, privacy: .public) failed: \(LogSafe.describe(error), privacy: .public)"
                 )
+                if let shelf = await kept(onScreen, key: key, kind: kind) { shelves.append(shelf) }
             }
         }
 
@@ -383,7 +453,8 @@ public final class HomeStore {
         var shelves: [Shelf] = []
         for sort in [LibrarySort.recentlyPlayed, .mostPlayed] {
             let target = BrowseRequest.Target.recentlyAdded(kind: .music)
-            let key = LibraryCache.key(serverID: server.id, target: target) + "-home-\(sort.rawValue)"
+            let key = Self.playedKey(sort, server.id)
+            let onScreen = played.first { $0.sort == sort }
             if !force,
                let cached = await cache.page(forKey: key),
                !cached.entries.isEmpty,
@@ -403,6 +474,7 @@ public final class HomeStore {
                 ServerLog.library.debug(
                     "Home shelf \(sort.rawValue, privacy: .public) failed: \(LogSafe.describe(error), privacy: .public)"
                 )
+                if let shelf = await kept(onScreen, key: key, kind: .music, sort: sort) { shelves.append(shelf) }
             }
         }
         played = shelves

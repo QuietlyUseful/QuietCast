@@ -32,7 +32,7 @@ cover picture; a queue of downloads kept in memory stopped when the phone
 locked; signing in to the same server again silently detached gigabytes of
 downloads.
 
-**A test for every fix, seen failing first.** About 1,500 tests. The rule is
+**A test for every fix, seen failing first.** More than 1,600 tests. The rule is
 that a regression test is run against the unfixed code and must fail there,
 because several early "regression tests" passed against the bug they were
 written for. Where timing is the bug, tests play real audio files through a

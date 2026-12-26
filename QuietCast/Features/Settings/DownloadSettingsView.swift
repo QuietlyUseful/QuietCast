@@ -4,12 +4,27 @@ import QuietCastCore
 /// Download preferences.
 struct DownloadSettingsView: View {
     @Environment(DownloadManager.self) private var downloads
+    @Environment(ProStore.self) private var pro
+    @AppStorage(PreferenceKey.keepsNextListen) private var keepsNext = false
+    @State private var showingPro = false
     @AppStorage(PreferenceKey.downloadsAllowCellular) private var allowsCellular = false
     @AppStorage(PreferenceKey.downloadQuality) private var quality = DownloadQuality.original.rawValue
     @AppStorage(PreferenceKey.downloadStorageLimit) private var storageLimit = DownloadStorageLimit.unlimited.rawValue
 
     var body: some View {
         List {
+            Section {
+                Toggle("Keep what's next downloaded", isOn: keepsNextBinding)
+                if !pro.isUnlocked(.automaticDownloads) {
+                    Button("Part of QuietCast Pro") { showingPro = true }
+                        .font(QuietTypography.caption)
+                }
+            } header: {
+                Text("Up next")
+            } footer: {
+                Text("The book and the episode you are part way through, the next two episodes of that show, and the next book in the series as you near the end. Anything you remove is not downloaded again.")
+            }
+
             Section {
                 Toggle("Download over mobile data", isOn: cellularBinding)
             } header: {
@@ -71,6 +86,7 @@ struct DownloadSettingsView: View {
         .scrollContentBackground(.hidden)
         .background(QuietColours.background.ignoresSafeArea())
         .task { await downloads.refresh() }
+        .sheet(isPresented: $showingPro) { ProSheet(reason: .automaticDownloads) }
     }
 
     /// Writes through to the manager, which applies it to each download
@@ -80,6 +96,18 @@ struct DownloadSettingsView: View {
     // Each writes its preference and applies it: `DownloadPreferences`,
     // Core's, which Android's screen uses too.
     private var preferences: DownloadPreferences { DownloadPreferences(downloads: downloads) }
+
+    /// As the new-episodes switch: on only where Pro lets it do something.
+    private var keepsNextBinding: Binding<Bool> {
+        Binding(
+            get: { keepsNext && pro.isUnlocked(.automaticDownloads) },
+            set: { wantsIt in
+                guard preferences.setKeepsNextListen(wantsIt, pro: pro) else { showingPro = true; return }
+                keepsNext = wantsIt
+                if wantsIt { Task { await AppServices.shared.keepNextListen() } }
+            }
+        )
+    }
 
     private var cellularBinding: Binding<Bool> {
         Binding(

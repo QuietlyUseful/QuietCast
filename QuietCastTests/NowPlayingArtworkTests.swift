@@ -203,7 +203,11 @@ struct NowPlayingArtworkTests {
         // Asked for the dead playlist cover first, then for the track itself.
         #expect(recorder.asked.count == 2)
         #expect(recorder.asked.last == .remote(MediaID(serverID: server, kind: .music, remoteID: "tr-1")))
-        // And something actually reached the lock screen.
+        // And something actually reached the lock screen. Waited for, not
+        // assumed: in a busy run the picture lands after `settle` (2026-12-25).
+        for _ in 0..<40 where MPNowPlayingInfoCenter.default().nowPlayingInfo?[MPMediaItemPropertyArtwork] == nil {
+            try? await Task.sleep(for: .milliseconds(50))
+        }
         #expect(MPNowPlayingInfoCenter.default().nowPlayingInfo?[MPMediaItemPropertyArtwork] != nil)
         presenter.clear()
     }

@@ -7,6 +7,58 @@
     "%@": {
       "shouldTranslate": false
     },
+    "%@ didn't answer, so some results may be missing.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لم يستجب %@، لذا قد تكون بعض النتائج ناقصة."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ hat nicht geantwortet. Einige Ergebnisse fehlen möglicherweise."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ no ha respondido, así que pueden faltar resultados."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ n’a pas répondu : des résultats peuvent manquer."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ non ha risposto: alcuni risultati potrebbero mancare."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ reageerde niet, dus er kunnen resultaten ontbreken."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ não respondeu, então alguns resultados podem estar faltando."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ yanıt vermedi; bazı sonuçlar eksik olabilir."
+          }
+        }
+      }
+    },
     "%@ has nothing in it.": {
       "localizations": {
         "ar": {
@@ -1115,6 +1167,58 @@
         }
       }
     },
+    "A speaker is missing, or will not play": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مكبر صوت مفقود أو لا يعمل"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein Lautsprecher fehlt oder spielt nicht"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Falta un altavoz o no reproduce"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Une enceinte manque ou ne lit rien"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un altoparlante manca o non riproduce"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Een speaker ontbreekt of speelt niet af"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uma caixa de som não aparece ou não toca"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bir hoparlör görünmüyor veya çalmıyor"
+          }
+        }
+      }
+    },
     "A track shows a mark only when its file is better than an ordinary compressed one, so most rows show nothing at all and that is not a fault. \"Lossless\" means nothing was thrown away when the file was made — bit for bit what a CD holds. \"24-bit/48 kHz\" means lossless and finer still: bit depth is how precisely each moment of sound is measured and sample rate is how often it is measured, so higher numbers than CD's 16-bit/44.1 kHz mean a more detailed master. Whether anyone can hear the difference is a separate argument; the mark only tells you what the file is. \"5.1\" or \"7.1\" beside it means the track is surround rather than stereo. The player screen spells out the same thing in full for whatever is playing, including for ordinary files — \"MP3 · 320 kbps\", say. An album shows one mark for the whole record, and it reflects its worst track, so \"Lossless\" on an album means all of it is.": {
       "localizations": {
         "ar": {
@@ -1267,6 +1371,58 @@
           "stringUnit": {
             "state": "translated",
             "value": "Hakkında"
+          }
+        }
+      }
+    },
+    "Access token": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "رمز الوصول"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zugriffstoken"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Token de acceso"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jeton d’accès"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Token di accesso"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toegangstoken"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Token de acesso"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erişim belirteci"
           }
         }
       }
@@ -1481,6 +1637,58 @@
           "stringUnit": {
             "state": "translated",
             "value": "Adres"
+          }
+        }
+      }
+    },
+    "AirPlay and Bluetooth": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AirPlay وBluetooth"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AirPlay und Bluetooth"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AirPlay y Bluetooth"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AirPlay et Bluetooth"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AirPlay e Bluetooth"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AirPlay en Bluetooth"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AirPlay e Bluetooth"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AirPlay ve Bluetooth"
           }
         }
       }
@@ -2531,6 +2739,110 @@
         }
       }
     },
+    "Carry on listening on a speaker. Music Assistant is a free, self-hosted server that plays to speakers around your home. Connect it, and the player can send what you are listening to there, from the same place.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تابع الاستماع على مكبر صوت. Music Assistant خادم مجاني تستضيفه بنفسك ويشغّل الصوت على مكبرات الصوت في منزلك. اربطه ليتمكن المشغّل من إرسال ما تستمع إليه إليها، من الموضع نفسه."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Höre auf einem Lautsprecher weiter. Music Assistant ist ein kostenloser, selbst gehosteter Server, der auf Lautsprechern in deinem Zuhause abspielt. Verbinde ihn, und der Player kann das, was du gerade hörst, an derselben Stelle dorthin senden."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sigue escuchando en un altavoz. Music Assistant es un servidor gratuito y autoalojado que reproduce en los altavoces de tu casa. Conéctalo y el reproductor podrá enviar allí lo que escuchas, desde el mismo punto."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Continuez l’écoute sur une enceinte. Music Assistant est un serveur gratuit et auto-hébergé qui diffuse sur les enceintes de votre domicile. Connectez-le, et le lecteur pourra y envoyer ce que vous écoutez, au même endroit."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Continua l’ascolto su un altoparlante. Music Assistant è un server gratuito e self-hosted che riproduce sugli altoparlanti di casa. Collegalo e il lettore potrà inviare lì ciò che ascolti, dallo stesso punto."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Luister verder op een speaker. Music Assistant is een gratis server die je zelf host en die afspeelt op speakers in huis. Verbind hem, en de speler kan wat je luistert daarheen sturen, vanaf hetzelfde punt."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Continue ouvindo em uma caixa de som. O Music Assistant é um servidor gratuito e auto-hospedado que toca nas caixas de som da sua casa. Conecte-o, e o player poderá enviar para lá o que você está ouvindo, do mesmo ponto."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dinlemeye bir hoparlörde devam edin. Music Assistant, evinizdeki hoparlörlerde çalan, kendi barındırdığınız ücretsiz bir sunucudur. Bağladığınızda oynatıcı, dinlediğinizi aynı yerden oraya gönderebilir."
+          }
+        }
+      }
+    },
+    "Carrying on, on a speaker": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "المتابعة على مكبر صوت"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auf einem Lautsprecher weiterhören"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seguir en un altavoz"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Continuer sur une enceinte"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Continuare su un altoparlante"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verder luisteren op een speaker"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Continuar em uma caixa de som"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hoparlörde devam etmek"
+          }
+        }
+      }
+    },
     "Certificate not trusted": {
       "localizations": {
         "ar": {
@@ -2579,6 +2891,58 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sertifika güvenilir değil"
+          }
+        }
+      }
+    },
+    "Changing a speaker's volume": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تغيير مستوى صوت مكبر صوت"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Lautstärke eines Lautsprechers ändern"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cambiar el volumen de un altavoz"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Changer le volume d’une enceinte"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cambiare il volume di un altoparlante"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Het volume van een speaker wijzigen"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mudar o volume de uma caixa de som"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bir hoparlörün ses düzeyini değiştirme"
           }
         }
       }
@@ -3467,6 +3831,58 @@
         }
       }
     },
+    "Connected": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "متصل"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verbunden"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conectado"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connecté"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connesso"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verbonden"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conectado"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bağlandı"
+          }
+        }
+      }
+    },
     "Connecting a server on your home network": {
       "localizations": {
         "ar": {
@@ -3571,106 +3987,158 @@
         }
       }
     },
-    "Connecting to CarPlay or a Bluetooth car stereo picks up whatever you were last listening to — a book or episode at the position you left, an album or playlist at the track. It never interrupts audio that is already playing, and if you have not listened for a while it loads what you were on without starting it.": {
+    "Connecting to CarPlay or a Bluetooth car stereo picks up whatever you were last listening to — a book or episode at the position you left, an album or playlist at the track. It never interrupts audio that is already playing. CarPlay carries on however long it has been; after twelve hours, a Bluetooth stereo loads what you were on without starting it.": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "عند الاتصال بـ CarPlay أو مشغّل بلوتوث في السيارة، يُستأنف آخر ما كنت تستمع إليه — كتاب أو حلقة من الموضع الذي تركته، أو ألبوم أو قائمة تشغيل من المقطع نفسه. لا يقاطع أبدًا صوتًا قيد التشغيل بالفعل، وإن لم تستمع منذ فترة فسيحمّل ما كنت عليه دون تشغيله."
+            "value": "عند الاتصال بـ CarPlay أو مشغّل بلوتوث في السيارة، يُستأنف آخر ما كنت تستمع إليه — كتاب أو حلقة من الموضع الذي تركته، أو ألبوم أو قائمة تشغيل من المقطع نفسه. لا يقاطع أبدًا صوتًا قيد التشغيل بالفعل. يستأنف CarPlay مهما طالت المدة؛ أما مشغّل البلوتوث فبعد اثنتي عشرة ساعة يحمّل ما كنت عليه دون تشغيله."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Beim Verbinden mit CarPlay oder einer Bluetooth-Autoanlage geht es dort weiter, wo du zuletzt warst — ein Buch oder eine Folge an der verlassenen Stelle, ein Album oder eine Playlist beim Titel. Bereits laufende Audiowiedergabe wird nie unterbrochen, und wenn du länger nicht gehört hast, wird das Zuletzt-Gehörte geladen, ohne zu starten."
+            "value": "Beim Verbinden mit CarPlay oder einer Bluetooth-Autoanlage geht es dort weiter, wo du zuletzt warst — ein Buch oder eine Folge an der verlassenen Stelle, ein Album oder eine Playlist beim Titel. Bereits laufende Audiowiedergabe wird nie unterbrochen. CarPlay macht weiter, egal wie lange es her ist; eine Bluetooth-Anlage lädt nach zwölf Stunden das Zuletzt-Gehörte, ohne zu starten."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Al conectar con CarPlay o un equipo Bluetooth del coche se retoma lo último que escuchabas: un libro o episodio en la posición donde lo dejaste, un álbum o una lista en la pista. Nunca interrumpe el audio que ya está sonando, y si llevas un tiempo sin escuchar carga lo que tenías sin ponerlo en marcha."
+            "value": "Al conectar con CarPlay o un equipo Bluetooth del coche se retoma lo último que escuchabas: un libro o episodio en la posición donde lo dejaste, un álbum o una lista en la pista. Nunca interrumpe el audio que ya está sonando. CarPlay continúa sin importar el tiempo que haya pasado; pasadas doce horas, un equipo Bluetooth carga lo que tenías sin ponerlo en marcha."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "En vous connectant à CarPlay ou à un autoradio Bluetooth, la lecture reprend là où vous en étiez — un livre ou un épisode à la position quittée, un album ou une liste au morceau. Elle n’interrompt jamais un son déjà en cours, et si vous n’avez pas écouté depuis un moment, elle charge ce que vous écoutiez sans le lancer."
+            "value": "En vous connectant à CarPlay ou à un autoradio Bluetooth, la lecture reprend là où vous en étiez — un livre ou un épisode à la position quittée, un album ou une liste au morceau. Elle n’interrompt jamais un son déjà en cours. CarPlay reprend quel que soit le temps écoulé ; après douze heures, un autoradio Bluetooth charge ce que vous écoutiez sans le lancer."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Collegandoti a CarPlay o a uno stereo Bluetooth in auto riparte l’ultima cosa che stavi ascoltando: un libro o un episodio dal punto in cui l’hai lasciato, un album o una playlist dal brano. Non interrompe mai l’audio già in riproduzione e, se non ascolti da un po’, carica ciò su cui eri senza avviarlo."
+            "value": "Collegandoti a CarPlay o a uno stereo Bluetooth in auto riparte l’ultima cosa che stavi ascoltando: un libro o un episodio dal punto in cui l’hai lasciato, un album o una playlist dal brano. Non interrompe mai l’audio già in riproduzione. CarPlay riprende qualunque sia il tempo trascorso; dopo dodici ore, uno stereo Bluetooth carica ciò su cui eri senza avviarlo."
           }
         },
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bij verbinding met CarPlay of een bluetooth-autoradio pakt hij op wat je het laatst luisterde — een boek of aflevering op de plek waar je stopte, een album of afspeellijst bij het nummer. Hij onderbreekt nooit geluid dat al speelt, en als je een tijdje niet geluisterd hebt, laadt hij waar je was zonder te starten."
+            "value": "Bij verbinding met CarPlay of een bluetooth-autoradio pakt hij op wat je het laatst luisterde — een boek of aflevering op de plek waar je stopte, een album of afspeellijst bij het nummer. Hij onderbreekt nooit geluid dat al speelt. CarPlay gaat verder, hoe lang het ook geleden is; na twaalf uur laadt een bluetooth-autoradio waar je was zonder te starten."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ao conectar ao CarPlay ou a um som Bluetooth do carro, ele retoma a última coisa que você ouvia — um livro ou episódio na posição em que parou, um álbum ou playlist na faixa. Nunca interrompe um áudio que já está tocando e, se faz um tempo que você não ouve, carrega o que estava sem iniciar."
+            "value": "Ao conectar ao CarPlay ou a um som Bluetooth do carro, ele retoma a última coisa que você ouvia — um livro ou episódio na posição em que parou, um álbum ou playlist na faixa. Nunca interrompe um áudio que já está tocando. O CarPlay continua não importa quanto tempo tenha passado; depois de doze horas, um som Bluetooth carrega o que estava sem iniciar."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "CarPlay’e ya da Bluetooth araç teybine bağlandığınızda en son dinlediğiniz şeyden devam eder — bir kitap ya da bölüm bıraktığınız konumdan, bir albüm ya da çalma listesi o parçadan. Zaten çalmakta olan sesi asla kesmez; bir süredir dinlemediyseniz kaldığınız yeri başlatmadan yükler."
+            "value": "CarPlay’e ya da Bluetooth araç teybine bağlandığınızda en son dinlediğiniz şeyden devam eder — bir kitap ya da bölüm bıraktığınız konumdan, bir albüm ya da çalma listesi o parçadan. Zaten çalmakta olan sesi asla kesmez. CarPlay, aradan ne kadar zaman geçerse geçsin devam eder; on iki saatten sonra Bluetooth teyp kaldığınız yeri başlatmadan yükler."
           }
         }
       }
     },
-    "Connecting your servers and streaming everything on them is free, for good: on your iPhone, the Lock Screen, AirPlay and Apple Watch, with search, the queue, lyrics, bookmarks, the sleep timer and Siri. QuietCast Pro is bought once, with no subscription, and adds three things: downloads without limit, new podcast episodes downloaded automatically, and browsing your whole library from CarPlay. Your first three downloads are free, so you can check it works with your own server before paying. Nothing already downloaded is ever locked. Pro belongs to your Apple Account: on a new iPhone, Settings → QuietCast Pro → Restore purchase brings it back.": {
+    "Connecting your servers and streaming everything on them is free, for good: on your iPhone, the Lock Screen, AirPlay and Apple Watch, with search, the queue, lyrics, bookmarks, the sleep timer and Siri. QuietCast Pro is bought once, with no subscription, and adds three things: downloads without limit, new podcast episodes and what you are due to hear next downloaded automatically, and browsing your whole library from CarPlay. Your first three downloads are free, so you can check it works with your own server before paying. Nothing already downloaded is ever locked. Pro belongs to your Apple Account: on a new iPhone, Settings → QuietCast Pro → Restore purchase brings it back.": {
       "localizations": {
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "توصيل خوادمك وبث كل ما عليها مجاني على الدوام: على iPhone وشاشة القفل وAirPlay وApple Watch، مع البحث وقائمة التشغيل والكلمات والإشارات المرجعية ومؤقت النوم وSiri. يُشترى QuietCast Pro مرة واحدة، بلا اشتراك، ويضيف ثلاثة أشياء: تنزيلات بلا حد، وتنزيل الحلقات الجديدة من البودكاست تلقائيًا، وتصفّح مكتبتك كاملة من CarPlay. تنزيلاتك الثلاثة الأولى مجانية، لتتأكد من أنه يعمل مع خادمك قبل الدفع. ولا يُقفل أبدًا أي شيء سبق تنزيله. Pro مرتبط بحساب Apple الخاص بك: على iPhone جديد، يستعيده الإعدادات ← QuietCast Pro ← استعادة الشراء."
+            "value": "توصيل خوادمك وبث كل ما عليها مجاني على الدوام: على iPhone وشاشة القفل وAirPlay وApple Watch، مع البحث وقائمة التشغيل والكلمات والإشارات المرجعية ومؤقت النوم وSiri. يُشترى QuietCast Pro مرة واحدة، بلا اشتراك، ويضيف ثلاثة أشياء: تنزيلات بلا حد، وتنزيل الحلقات الجديدة من البودكاست وما ستستمع إليه تاليًا تلقائيًا، وتصفّح مكتبتك كاملة من CarPlay. تنزيلاتك الثلاثة الأولى مجانية، لتتأكد من أنه يعمل مع خادمك قبل الدفع. ولا يُقفل أبدًا أي شيء سبق تنزيله. Pro مرتبط بحساب Apple الخاص بك: على iPhone جديد، يستعيده الإعدادات ← QuietCast Pro ← استعادة الشراء."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Deine Server zu verbinden und alles darauf zu streamen ist kostenlos, und das bleibt so: auf dem iPhone, dem Sperrbildschirm, über AirPlay und mit der Apple Watch, mit Suche, Warteschlange, Songtexten, Lesezeichen, Sleeptimer und Siri. QuietCast Pro wird einmal gekauft, ohne Abo, und fügt drei Dinge hinzu: unbegrenzte Downloads, automatisch geladene neue Podcast-Folgen und das Durchsuchen deiner ganzen Mediathek über CarPlay. Deine ersten drei Downloads sind kostenlos, damit du vor dem Kauf prüfen kannst, ob es mit deinem Server funktioniert. Was bereits geladen ist, wird nie gesperrt. Pro gehört zu deinem Apple Account: Auf einem neuen iPhone holt Einstellungen → QuietCast Pro → Kauf wiederherstellen es zurück."
+            "value": "Deine Server zu verbinden und alles darauf zu streamen ist kostenlos, und das bleibt so: auf dem iPhone, dem Sperrbildschirm, über AirPlay und mit der Apple Watch, mit Suche, Warteschlange, Songtexten, Lesezeichen, Sleeptimer und Siri. QuietCast Pro wird einmal gekauft, ohne Abo, und fügt drei Dinge hinzu: unbegrenzte Downloads, automatisch geladene neue Podcast-Folgen und das, was du als Nächstes hörst, sowie das Durchsuchen deiner ganzen Mediathek über CarPlay. Deine ersten drei Downloads sind kostenlos, damit du vor dem Kauf prüfen kannst, ob es mit deinem Server funktioniert. Was bereits geladen ist, wird nie gesperrt. Pro gehört zu deinem Apple Account: Auf einem neuen iPhone holt Einstellungen → QuietCast Pro → Kauf wiederherstellen es zurück."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Conectar tus servidores y escuchar en streaming todo lo que hay en ellos es gratis, para siempre: en tu iPhone, la pantalla de bloqueo, AirPlay y el Apple Watch, con la búsqueda, la cola, las letras, los marcadores, el temporizador y Siri. QuietCast Pro se compra una sola vez, sin suscripción, y añade tres cosas: descargas sin límite, descarga automática de los episodios nuevos de tus pódcast y explorar toda tu biblioteca desde CarPlay. Tus tres primeras descargas son gratis, para que compruebes que funciona con tu servidor antes de pagar. Nada de lo que ya esté descargado se bloquea nunca. Pro pertenece a tu cuenta de Apple: en un iPhone nuevo, Ajustes → QuietCast Pro → Restaurar compra lo recupera."
+            "value": "Conectar tus servidores y escuchar en streaming todo lo que hay en ellos es gratis, para siempre: en tu iPhone, la pantalla de bloqueo, AirPlay y el Apple Watch, con la búsqueda, la cola, las letras, los marcadores, el temporizador y Siri. QuietCast Pro se compra una sola vez, sin suscripción, y añade tres cosas: descargas sin límite, descarga automática de los episodios nuevos de tus pódcast y de lo siguiente que vas a escuchar, y explorar toda tu biblioteca desde CarPlay. Tus tres primeras descargas son gratis, para que compruebes que funciona con tu servidor antes de pagar. Nada de lo que ya esté descargado se bloquea nunca. Pro pertenece a tu cuenta de Apple: en un iPhone nuevo, Ajustes → QuietCast Pro → Restaurar compra lo recupera."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Connecter vos serveurs et écouter en streaming tout ce qu’ils contiennent est gratuit, pour de bon : sur votre iPhone, l’écran verrouillé, AirPlay et l’Apple Watch, avec la recherche, la file d’attente, les paroles, les signets, le minuteur d’arrêt et Siri. QuietCast Pro s’achète une seule fois, sans abonnement, et ajoute trois choses : les téléchargements sans limite, le téléchargement automatique des nouveaux épisodes de podcast et la navigation dans toute votre bibliothèque depuis CarPlay. Vos trois premiers téléchargements sont gratuits, pour vérifier que cela fonctionne avec votre serveur avant de payer. Rien de ce qui est déjà téléchargé n’est jamais verrouillé. Pro est lié à votre compte Apple : sur un nouvel iPhone, Réglages → QuietCast Pro → Restaurer l’achat le rétablit."
+            "value": "Connecter vos serveurs et écouter en streaming tout ce qu’ils contiennent est gratuit, pour de bon : sur votre iPhone, l’écran verrouillé, AirPlay et l’Apple Watch, avec la recherche, la file d’attente, les paroles, les signets, le minuteur d’arrêt et Siri. QuietCast Pro s’achète une seule fois, sans abonnement, et ajoute trois choses : les téléchargements sans limite, le téléchargement automatique des nouveaux épisodes de podcast et de votre prochaine écoute, et la navigation dans toute votre bibliothèque depuis CarPlay. Vos trois premiers téléchargements sont gratuits, pour vérifier que cela fonctionne avec votre serveur avant de payer. Rien de ce qui est déjà téléchargé n’est jamais verrouillé. Pro est lié à votre compte Apple : sur un nouvel iPhone, Réglages → QuietCast Pro → Restaurer l’achat le rétablit."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Connettere i tuoi server e ascoltare in streaming tutto ciò che contengono è gratis, per sempre: su iPhone, nella schermata di blocco, con AirPlay e Apple Watch, con la ricerca, la coda, i testi, i segnalibri, il timer di spegnimento e Siri. QuietCast Pro si acquista una volta sola, senza abbonamento, e aggiunge tre cose: download senza limiti, download automatico dei nuovi episodi dei podcast e la possibilità di sfogliare tutta la libreria da CarPlay. I tuoi primi tre download sono gratuiti, così puoi verificare che funzioni con il tuo server prima di pagare. Niente di ciò che è già scaricato viene mai bloccato. Pro è legato al tuo Apple Account: su un nuovo iPhone, Impostazioni → QuietCast Pro → Ripristina acquisto lo riporta."
+            "value": "Connettere i tuoi server e ascoltare in streaming tutto ciò che contengono è gratis, per sempre: su iPhone, nella schermata di blocco, con AirPlay e Apple Watch, con la ricerca, la coda, i testi, i segnalibri, il timer di spegnimento e Siri. QuietCast Pro si acquista una volta sola, senza abbonamento, e aggiunge tre cose: download senza limiti, download automatico dei nuovi episodi dei podcast e di ciò che ascolterai dopo, e la possibilità di sfogliare tutta la libreria da CarPlay. I tuoi primi tre download sono gratuiti, così puoi verificare che funzioni con il tuo server prima di pagare. Niente di ciò che è già scaricato viene mai bloccato. Pro è legato al tuo Apple Account: su un nuovo iPhone, Impostazioni → QuietCast Pro → Ripristina acquisto lo riporta."
           }
         },
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Je servers verbinden en alles erop streamen is gratis, voorgoed: op je iPhone, het toegangsscherm, AirPlay en Apple Watch, met zoeken, de wachtrij, songteksten, bladwijzers, de sluimertimer en Siri. QuietCast Pro koop je één keer, zonder abonnement, en voegt drie dingen toe: onbeperkt downloaden, nieuwe podcastafleveringen die automatisch worden gedownload, en door je hele bibliotheek bladeren vanuit CarPlay. Je eerste drie downloads zijn gratis, zodat je kunt nagaan of het met je eigen server werkt voordat je betaalt. Wat al gedownload is, wordt nooit vergrendeld. Pro hoort bij je Apple Account: op een nieuwe iPhone haal je het terug met Instellingen → QuietCast Pro → Herstel aankoop."
+            "value": "Je servers verbinden en alles erop streamen is gratis, voorgoed: op je iPhone, het toegangsscherm, AirPlay en Apple Watch, met zoeken, de wachtrij, songteksten, bladwijzers, de sluimertimer en Siri. QuietCast Pro koop je één keer, zonder abonnement, en voegt drie dingen toe: onbeperkt downloaden, nieuwe podcastafleveringen en wat je hierna gaat luisteren die automatisch worden gedownload, en door je hele bibliotheek bladeren vanuit CarPlay. Je eerste drie downloads zijn gratis, zodat je kunt nagaan of het met je eigen server werkt voordat je betaalt. Wat al gedownload is, wordt nooit vergrendeld. Pro hoort bij je Apple Account: op een nieuwe iPhone haal je het terug met Instellingen → QuietCast Pro → Herstel aankoop."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Conectar seus servidores e ouvir por streaming tudo o que há neles é grátis, para sempre: no iPhone, na Tela Bloqueada, no AirPlay e no Apple Watch, com busca, fila, letras, marcadores, timer para dormir e Siri. O QuietCast Pro é comprado uma única vez, sem assinatura, e adiciona três coisas: downloads sem limite, download automático dos episódios novos dos seus podcasts e explorar toda a sua biblioteca pelo CarPlay. Seus três primeiros downloads são grátis, para você conferir se funciona com o seu servidor antes de pagar. Nada do que já foi baixado é bloqueado, nunca. O Pro pertence à sua Conta Apple: em um iPhone novo, Ajustes → QuietCast Pro → Restaurar compra o traz de volta."
+            "value": "Conectar seus servidores e ouvir por streaming tudo o que há neles é grátis, para sempre: no iPhone, na Tela Bloqueada, no AirPlay e no Apple Watch, com busca, fila, letras, marcadores, timer para dormir e Siri. O QuietCast Pro é comprado uma única vez, sem assinatura, e adiciona três coisas: downloads sem limite, download automático dos episódios novos dos seus podcasts e do que você vai ouvir em seguida, e explorar toda a sua biblioteca pelo CarPlay. Seus três primeiros downloads são grátis, para você conferir se funciona com o seu servidor antes de pagar. Nada do que já foi baixado é bloqueado, nunca. O Pro pertence à sua Conta Apple: em um iPhone novo, Ajustes → QuietCast Pro → Restaurar compra o traz de volta."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sunucularınızı bağlamak ve içlerindeki her şeyi akışla dinlemek ücretsizdir ve hep öyle kalacak: iPhone’unuzda, Kilit Ekranı’nda, AirPlay’de ve Apple Watch’ta; arama, sıra, şarkı sözleri, yer imleri, uyku zamanlayıcısı ve Siri ile birlikte. QuietCast Pro bir kez satın alınır, aboneliği yoktur ve üç şey ekler: sınırsız indirme, yeni podcast bölümlerinin otomatik indirilmesi ve tüm kitaplığınıza CarPlay’den göz atma. İlk üç indirmeniz ücretsizdir; böylece ödeme yapmadan önce kendi sunucunuzla çalıştığını görebilirsiniz. Daha önce indirilmiş hiçbir şey asla kilitlenmez. Pro, Apple Hesabınıza aittir: yeni bir iPhone’da Ayarlar → QuietCast Pro → Satın almayı geri yükle onu geri getirir."
+            "value": "Sunucularınızı bağlamak ve içlerindeki her şeyi akışla dinlemek ücretsizdir ve hep öyle kalacak: iPhone’unuzda, Kilit Ekranı’nda, AirPlay’de ve Apple Watch’ta; arama, sıra, şarkı sözleri, yer imleri, uyku zamanlayıcısı ve Siri ile birlikte. QuietCast Pro bir kez satın alınır, aboneliği yoktur ve üç şey ekler: sınırsız indirme, yeni podcast bölümlerinin ve sırada dinleyeceklerinizin otomatik indirilmesi ve tüm kitaplığınıza CarPlay’den göz atma. İlk üç indirmeniz ücretsizdir; böylece ödeme yapmadan önce kendi sunucunuzla çalıştığını görebilirsiniz. Daha önce indirilmiş hiçbir şey asla kilitlenmez. Pro, Apple Hesabınıza aittir: yeni bir iPhone’da Ayarlar → QuietCast Pro → Satın almayı geri yükle onu geri getirir."
+          }
+        }
+      }
+    },
+    "Connection": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الاتصال"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verbindung"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conexión"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connexion"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connessione"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verbinding"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conexão"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bağlantı"
           }
         }
       }
@@ -3827,6 +4295,58 @@
           "stringUnit": {
             "state": "translated",
             "value": "Yer imleri yüklenemedi"
+          }
+        }
+      }
+    },
+    "Couldn't load more": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تعذّر تحميل المزيد"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mehr konnte nicht geladen werden"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se ha podido cargar más"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossible d’en charger davantage"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impossibile caricare altro"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Meer laden is niet gelukt"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Não foi possível carregar mais"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Daha fazlası yüklenemedi"
           }
         }
       }
@@ -4301,6 +4821,58 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tanımlanamayan dosyalar silinsin mi?"
+          }
+        }
+      }
+    },
+    "Disconnect": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "قطع الاتصال"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trennen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desconectar"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Déconnecter"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scollega"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verbinding verbreken"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desconectar"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bağlantıyı kes"
           }
         }
       }
@@ -5561,58 +6133,6 @@
         }
       }
     },
-    "Each new episode of your podcasts is fetched as it comes out, ready before you leave the house.": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "تُنزَّل كل حلقة جديدة من برامج البودكاست لديك فور صدورها، فتكون جاهزة قبل أن تغادر المنزل."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Jede neue Folge deiner Podcasts wird geladen, sobald sie erscheint, und ist bereit, bevor du aus dem Haus gehst."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cada episodio nuevo de tus pódcast se descarga en cuanto sale, listo antes de que salgas de casa."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Chaque nouvel épisode de vos podcasts est récupéré dès sa sortie, prêt avant que vous ne quittiez la maison."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ogni nuovo episodio dei tuoi podcast viene scaricato appena esce, pronto prima che tu esca di casa."
-          }
-        },
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Elke nieuwe aflevering van je podcasts wordt opgehaald zodra hij verschijnt, klaar voordat je de deur uit gaat."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cada episódio novo dos seus podcasts é baixado assim que sai, pronto antes de você sair de casa."
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Podcast’lerinizin her yeni bölümü yayımlanır yayımlanmaz indirilir; siz evden çıkmadan hazır olur."
-          }
-        }
-      }
-    },
     "Empty": {
       "localizations": {
         "ar": {
@@ -6245,6 +6765,58 @@
         }
       }
     },
+    "For anyone who signs in to Music Assistant with Home Assistant. In Music Assistant, open Settings, then Profile, then Security, and create a long-lived access token.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لمن يسجّل الدخول إلى Music Assistant باستخدام Home Assistant. في Music Assistant، افتح Settings ثم Profile ثم Security، وأنشئ رمز وصول طويل الأمد."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Für alle, die sich bei Music Assistant mit Home Assistant anmelden. Öffne in Music Assistant „Settings“, dann „Profile“, dann „Security“, und erstelle ein langlebiges Zugriffstoken."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Para quienes inician sesión en Music Assistant con Home Assistant. En Music Assistant, abre Settings, Profile y Security, y crea un token de acceso de larga duración."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pour les personnes qui se connectent à Music Assistant avec Home Assistant. Dans Music Assistant, ouvrez Settings, puis Profile, puis Security, et créez un jeton d’accès de longue durée."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Per chi accede a Music Assistant con Home Assistant. In Music Assistant apri Settings, poi Profile, poi Security, e crea un token di accesso di lunga durata."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voor wie bij Music Assistant inlogt met Home Assistant. Open in Music Assistant Settings, dan Profile, dan Security, en maak een langdurig toegangstoken aan."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Para quem entra no Music Assistant com o Home Assistant. No Music Assistant, abra Settings, Profile e Security, e crie um token de acesso de longa duração."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Music Assistant’a Home Assistant ile giriş yapanlar için. Music Assistant’ta Settings, Profile, Security bölümünü açıp uzun ömürlü bir erişim belirteci oluşturun."
+          }
+        }
+      }
+    },
     "For music, Settings → Downloads → Quality decides: Original is exactly what your server has and by far the largest; Standard (192 kbps) is about half the size and hard to tell apart; Small (96 kbps) is smallest and noticeably worse for anything but speech. Audiobookshelf always sends the original file for audiobooks and podcasts regardless of that setting. Settings → Downloads → \"Keep downloads under\" caps total space and clears the oldest finished downloads first once you pass it — anything you're mid-way through, currently playing, or marked Keep is never touched. Settings → Storage shows what's on the device now and can remove it all.": {
       "localizations": {
         "ar": {
@@ -6345,6 +6917,58 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bulunan"
+          }
+        }
+      }
+    },
+    "Found on your network": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "عُثر عليه في شبكتك"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In deinem Netzwerk gefunden"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Encontrado en tu red"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trouvé sur votre réseau"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trovato sulla tua rete"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gevonden op je netwerk"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Encontrado na sua rede"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ağınızda bulundu"
           }
         }
       }
@@ -7337,6 +7961,58 @@
         }
       }
     },
+    "If you connect Music Assistant and choose a speaker, QuietCast tells your Music Assistant server which item to play and from where, and it fetches the audio from your own servers. Your password is exchanged for a token, which is kept in the device Keychain and sent only to that server. QuietCast looks for Music Assistant on your network only while its settings page is open.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إذا ربطت Music Assistant واخترت مكبر صوت، يخبر QuietCast خادم Music Assistant الخاص بك بالعنصر المطلوب تشغيله وموضعه، فيجلب الصوت من خوادمك. تُستبدل كلمة مرورك برمز يُحفظ في سلسلة مفاتيح الجهاز ولا يُرسل إلا إلى ذلك الخادم. لا يبحث QuietCast عن Music Assistant في شبكتك إلا أثناء فتح صفحة إعداداته."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wenn du Music Assistant verbindest und einen Lautsprecher wählst, teilt QuietCast deinem Music-Assistant-Server mit, welcher Titel ab welcher Stelle gespielt werden soll, und dieser holt den Ton von deinen eigenen Servern. Dein Passwort wird gegen ein Token getauscht, das im Schlüsselbund des Geräts liegt und nur an diesen Server gesendet wird. QuietCast sucht in deinem Netzwerk nur nach Music Assistant, solange dessen Einstellungsseite geöffnet ist."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Si conectas Music Assistant y eliges un altavoz, QuietCast le dice a tu servidor de Music Assistant qué reproducir y desde dónde, y este obtiene el audio de tus propios servidores. Tu contraseña se cambia por un token, que se guarda en el llavero del dispositivo y solo se envía a ese servidor. QuietCast busca Music Assistant en tu red solo mientras su página de ajustes está abierta."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Si vous connectez Music Assistant et choisissez une enceinte, QuietCast indique à votre serveur Music Assistant quoi lire et à partir d’où, et celui-ci récupère l’audio sur vos propres serveurs. Votre mot de passe est échangé contre un jeton, conservé dans le trousseau de l’appareil et envoyé uniquement à ce serveur. QuietCast ne recherche Music Assistant sur votre réseau que lorsque sa page de réglages est ouverte."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se colleghi Music Assistant e scegli un altoparlante, QuietCast comunica al tuo server Music Assistant cosa riprodurre e da quale punto, e questo recupera l’audio dai tuoi server. La password viene scambiata con un token, conservato nel portachiavi del dispositivo e inviato solo a quel server. QuietCast cerca Music Assistant sulla tua rete solo mentre la sua pagina di impostazioni è aperta."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Als je Music Assistant verbindt en een speaker kiest, vertelt QuietCast je Music Assistant-server wat er moet worden afgespeeld en vanaf waar, en die haalt de audio van je eigen servers. Je wachtwoord wordt ingewisseld voor een token, dat in de sleutelhanger van het apparaat staat en alleen naar die server gaat. QuietCast zoekt alleen naar Music Assistant op je netwerk zolang de instellingenpagina ervan open is."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se você conectar o Music Assistant e escolher uma caixa de som, o QuietCast informa ao seu servidor Music Assistant o que tocar e de onde, e ele busca o áudio nos seus próprios servidores. A sua senha é trocada por um token, que fica nas Chaves do aparelho e só é enviado a esse servidor. O QuietCast só procura o Music Assistant na sua rede enquanto a página de ajustes dele está aberta."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Music Assistant’ı bağlayıp bir hoparlör seçerseniz QuietCast, Music Assistant sunucunuza neyin nereden çalınacağını bildirir; o da sesi kendi sunucularınızdan alır. Parolanız, aygıtın Anahtar Zinciri’nde tutulan ve yalnızca o sunucuya gönderilen bir belirteçle değiştirilir. QuietCast, Music Assistant’ı ağınızda yalnızca ayar sayfası açıkken arar."
+          }
+        }
+      }
+    },
     "In progress": {
       "localizations": {
         "ar": {
@@ -7649,6 +8325,58 @@
         }
       }
     },
+    "Just now": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الآن"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gerade eben"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ahora mismo"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "À l’instant"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Proprio ora"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zojuist"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agora mesmo"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Az önce"
+          }
+        }
+      }
+    },
     "Keep": {
       "localizations": {
         "ar": {
@@ -7805,6 +8533,58 @@
         }
       }
     },
+    "Keep what's next downloaded": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أبقِ التالي منزّلًا"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nächstes immer laden"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mantener descargado lo siguiente"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Garder la suite téléchargée"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tieni scaricato ciò che segue"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wat volgt gedownload houden"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Manter o próximo baixado"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sıradakini indirilmiş tut"
+          }
+        }
+      }
+    },
     "Kept": {
       "localizations": {
         "ar": {
@@ -7853,6 +8633,58 @@
           "stringUnit": {
             "state": "translated",
             "value": "Saklandı"
+          }
+        }
+      }
+    },
+    "Last synced": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "آخر مزامنة"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zuletzt synchronisiert"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Última sincronización"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dernière synchronisation"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ultima sincronizzazione"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Laatst gesynchroniseerd"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Última sincronização"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Son eşzamanlama"
           }
         }
       }
@@ -9157,6 +9989,110 @@
         }
       }
     },
+    "Music Assistant": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Music Assistant"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Music Assistant"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Music Assistant"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Music Assistant"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Music Assistant"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Music Assistant"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Music Assistant"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Music Assistant"
+          }
+        }
+      }
+    },
+    "Music Assistant plays from your servers itself, so it needs them too. In its Settings, under Music sources, add OpenSubsonic for Navidrome, and Audiobookshelf.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يشغّل Music Assistant من خوادمك مباشرة، لذا يحتاج إليها أيضًا. في Settings ضمن Music sources، أضف OpenSubsonic من أجل Navidrome، وAudiobookshelf."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Music Assistant spielt selbst von deinen Servern ab und braucht sie daher auch. Füge dort unter „Settings“, „Music sources“ OpenSubsonic für Navidrome sowie Audiobookshelf hinzu."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Music Assistant reproduce directamente desde tus servidores, así que también los necesita. En Settings, Music sources, añade OpenSubsonic para Navidrome, y Audiobookshelf."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Music Assistant lit lui-même depuis vos serveurs : il en a donc besoin aussi. Dans Settings, Music sources, ajoutez OpenSubsonic pour Navidrome, et Audiobookshelf."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Music Assistant riproduce direttamente dai tuoi server, quindi servono anche lì. In Settings, Music sources, aggiungi OpenSubsonic per Navidrome, e Audiobookshelf."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Music Assistant speelt zelf af vanaf je servers en heeft ze dus ook nodig. Voeg daar onder Settings, Music sources OpenSubsonic voor Navidrome toe, en Audiobookshelf."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O Music Assistant toca direto dos seus servidores, então também precisa deles. Em Settings, Music sources, adicione OpenSubsonic para o Navidrome, e Audiobookshelf."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Music Assistant doğrudan sunucularınızdan çalar, bu yüzden onlara da ihtiyacı vardır. Settings, Music sources altında Navidrome için OpenSubsonic’i ve Audiobookshelf’i ekleyin."
+          }
+        }
+      }
+    },
     "Needs attention": {
       "localizations": {
         "ar": {
@@ -9417,58 +10353,6 @@
         }
       }
     },
-    "New episodes, already there": {
-      "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "الحلقات الجديدة جاهزة مسبقًا"
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Neue Folgen, schon da"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Episodios nuevos, ya descargados"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Les nouveaux épisodes, déjà là"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "I nuovi episodi, già pronti"
-          }
-        },
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nieuwe afleveringen, al klaar"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Episódios novos, já baixados"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Yeni bölümler, hazır bekliyor"
-          }
-        }
-      }
-    },
     "New music": {
       "localizations": {
         "ar": {
@@ -9517,6 +10401,58 @@
           "stringUnit": {
             "state": "translated",
             "value": "Yeni müzikler"
+          }
+        }
+      }
+    },
+    "New podcast episodes as they come out, and the book or show you are part way through with what follows it, downloaded before you leave the house.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حلقات البودكاست الجديدة فور صدورها، والكتاب أو البرنامج الذي تستمع إليه مع ما يليه، منزّلة قبل أن تغادر المنزل."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neue Podcast-Folgen, sobald sie erscheinen, und das Buch oder die Sendung, die du gerade hörst, samt dem, was folgt: geladen, bevor du aus dem Haus gehst."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los episodios nuevos en cuanto salen, y el libro o programa que tienes a medias con lo que le sigue, descargados antes de que salgas de casa."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les nouveaux épisodes dès leur sortie, et le livre ou l’émission en cours avec ce qui suit, téléchargés avant que vous ne partiez de chez vous."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I nuovi episodi appena escono, e il libro o il podcast che stai ascoltando con ciò che segue, scaricati prima che tu esca di casa."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nieuwe afleveringen zodra ze uitkomen, en het boek of de podcast waarin je bezig bent met wat erop volgt, gedownload voordat je de deur uit gaat."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Novos episódios assim que saem, e o livro ou programa que você está ouvindo com o que vem depois, baixados antes de você sair de casa."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yeni podcast bölümleri çıktıkça, yarıda kaldığınız kitap ya da program ve devamı, siz evden çıkmadan indirilir."
           }
         }
       }
@@ -9885,6 +10821,110 @@
         }
       }
     },
+    "No speakers are available in Music Assistant.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "لا توجد مكبرات صوت متاحة في Music Assistant."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In Music Assistant sind keine Lautsprecher verfügbar."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No hay altavoces disponibles en Music Assistant."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucune enceinte n’est disponible dans Music Assistant."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nessun altoparlante disponibile in Music Assistant."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Er zijn geen speakers beschikbaar in Music Assistant."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nenhuma caixa de som disponível no Music Assistant."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Music Assistant’ta kullanılabilir hoparlör yok."
+          }
+        }
+      }
+    },
+    "Not connected": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "غير متصل"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nicht verbunden"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sin conectar"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Non connecté"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Non connesso"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Niet verbonden"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Não conectado"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bağlı değil"
+          }
+        }
+      }
+    },
     "Not now": {
       "localizations": {
         "ar": {
@@ -9933,6 +10973,58 @@
           "stringUnit": {
             "state": "translated",
             "value": "Şimdi değil"
+          }
+        }
+      }
+    },
+    "Not yet": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ليس بعد"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch nicht"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Todavía no"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pas encore"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Non ancora"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nog niet"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ainda não"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Henüz değil"
           }
         }
       }
@@ -10665,6 +11757,58 @@
         }
       }
     },
+    "OK": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "حسنًا"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OK"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aceptar"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OK"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OK"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OK"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "OK"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tamam"
+          }
+        }
+      }
+    },
     "Off": {
       "localizations": {
         "ar": {
@@ -10775,6 +11919,58 @@
         }
       }
     },
+    "Offline": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "دون اتصال"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Offline"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sin conexión"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hors ligne"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Offline"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Offline"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Off-line"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Çevrimdışı"
+          }
+        }
+      }
+    },
     "On": {
       "localizations": {
         "ar": {
@@ -10823,6 +12019,58 @@
           "stringUnit": {
             "state": "translated",
             "value": "Açık"
+          }
+        }
+      }
+    },
+    "On %@": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "على %@"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auf %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sur %@"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Su %@"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Op %@"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Em %@"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cihaz: %@"
           }
         }
       }
@@ -11717,6 +12965,58 @@
         }
       }
     },
+    "Optional. Carry on listening on a speaker around your home, through your own Music Assistant.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اختياري. تابع الاستماع على مكبر صوت في منزلك عبر Music Assistant الخاص بك."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Optional. Höre über dein eigenes Music Assistant auf einem Lautsprecher zu Hause weiter."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opcional. Sigue escuchando en un altavoz de tu casa mediante tu propio Music Assistant."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Facultatif. Continuez l’écoute sur une enceinte de votre domicile, grâce à votre propre Music Assistant."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Facoltativo. Continua l’ascolto su un altoparlante di casa tramite il tuo Music Assistant."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Optioneel. Luister verder op een speaker in huis via je eigen Music Assistant."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opcional. Continue ouvindo em uma caixa de som da sua casa pelo seu próprio Music Assistant."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İsteğe bağlı. Kendi Music Assistant’ınız aracılığıyla evinizdeki bir hoparlörde dinlemeye devam edin."
+          }
+        }
+      }
+    },
     "Output device": {
       "localizations": {
         "ar": {
@@ -12081,6 +13381,58 @@
         }
       }
     },
+    "Places waiting to be sent": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مواضع بانتظار الإرسال"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch zu sendende Positionen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Posiciones por enviar"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Positions à envoyer"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Posizioni da inviare"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nog te versturen posities"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Posições a enviar"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gönderilmeyi bekleyen konumlar"
+          }
+        }
+      }
+    },
     "Play": {
       "localizations": {
         "ar": {
@@ -12181,6 +13533,58 @@
           "stringUnit": {
             "state": "translated",
             "value": "${item} çal"
+          }
+        }
+      }
+    },
+    "Play here": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "شغّل هنا"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hier abspielen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reproducir aquí"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lire ici"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Riproduci qui"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hier afspelen"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tocar aqui"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Burada çal"
           }
         }
       }
@@ -12289,6 +13693,110 @@
         }
       }
     },
+    "Play on": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "التشغيل على"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wiedergabe auf"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reproducir en"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lire sur"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Riproduci su"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Afspelen op"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tocar em"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Şurada çal"
+          }
+        }
+      }
+    },
+    "Play on a speaker": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "التشغيل على مكبر صوت"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auf einem Lautsprecher abspielen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reproducir en un altavoz"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lire sur une enceinte"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Riproduci su un altoparlante"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Afspelen op een speaker"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tocar em uma caixa de som"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hoparlörde çal"
+          }
+        }
+      }
+    },
     "Playback": {
       "localizations": {
         "ar": {
@@ -12337,6 +13845,58 @@
           "stringUnit": {
             "state": "translated",
             "value": "Oynatma"
+          }
+        }
+      }
+    },
+    "Playback carries on from the same place on the speaker, and stops on this iPhone.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يتابع التشغيل من الموضع نفسه على مكبر الصوت، ويتوقف على هذا الـ iPhone."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Wiedergabe läuft an derselben Stelle auf dem Lautsprecher weiter und stoppt auf diesem iPhone."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La reproducción sigue desde el mismo punto en el altavoz y se detiene en este iPhone."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La lecture continue au même endroit sur l’enceinte et s’arrête sur cet iPhone."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La riproduzione continua dallo stesso punto sull’altoparlante e si ferma su questo iPhone."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Het afspelen gaat vanaf hetzelfde punt verder op de speaker en stopt op deze iPhone."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A reprodução continua do mesmo ponto na caixa de som e para neste iPhone."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Çalma aynı yerden hoparlörde devam eder ve bu iPhone’da durur."
           }
         }
       }
@@ -12493,6 +14053,58 @@
           "stringUnit": {
             "state": "translated",
             "value": "Çalıyor"
+          }
+        }
+      }
+    },
+    "Playing %@": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يشغّل %@"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spielt %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reproduciendo %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lecture de %@"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In riproduzione: %@"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Speelt %@ af"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tocando %@"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Çalıyor: %@"
           }
         }
       }
@@ -12753,6 +14365,110 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sıradaki olarak çalınacak"
+          }
+        }
+      }
+    },
+    "Playing on %@": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يعمل على %@"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wiedergabe auf %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reproduciendo en %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lecture sur %@"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In riproduzione su %@"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Speelt af op %@"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tocando em %@"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Çaldığı yer: %@"
+          }
+        }
+      }
+    },
+    "Playing something else": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يشغّل شيئًا آخر"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Spielt etwas anderes"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reproduciendo otra cosa"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lit autre chose"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sta riproducendo altro"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Speelt iets anders af"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tocando outra coisa"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Başka bir şey çalıyor"
           }
         }
       }
@@ -13699,6 +15415,58 @@
         }
       }
     },
+    "QuietCast can hand what you are listening to over to a speaker through Music Assistant, a free server you run yourself. In Music Assistant, add the same Navidrome and Audiobookshelf servers as music sources. In QuietCast, open Settings → Servers → Music Assistant. It is usually found for you; sign in with your Music Assistant username and password. Then, while something is playing, open the player, tap the speaker button and choose a speaker. It carries on from the same place, and stops on this iPhone. To bring it back, tap Play here at the bottom of the screen.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يستطيع QuietCast نقل ما تستمع إليه إلى مكبر صوت عبر Music Assistant، وهو خادم مجاني تشغّله بنفسك. في Music Assistant، أضف خادمي Navidrome وAudiobookshelf نفسيهما كمصادر موسيقى. في QuietCast، افتح الإعدادات ← الخوادم ← Music Assistant. يُعثر عليه عادةً تلقائيًا؛ سجّل الدخول باسم المستخدم وكلمة المرور الخاصين بـ Music Assistant. بعد ذلك، أثناء التشغيل، افتح المشغّل واضغط على زر مكبر الصوت واختر مكبرًا. يتابع التشغيل من الموضع نفسه ويتوقف على هذا الـ iPhone. لإعادته، اضغط على «شغّل هنا» أسفل الشاشة."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "QuietCast kann das, was du hörst, über Music Assistant an einen Lautsprecher übergeben, einen kostenlosen Server, den du selbst betreibst. Füge in Music Assistant dieselben Navidrome- und Audiobookshelf-Server als Musikquellen hinzu. Öffne in QuietCast Einstellungen → Server → Music Assistant. Es wird meist automatisch gefunden; melde dich mit deinem Benutzernamen und Passwort für Music Assistant an. Öffne dann während der Wiedergabe den Player, tippe auf die Lautsprechertaste und wähle einen Lautsprecher. Es geht an derselben Stelle weiter und stoppt auf diesem iPhone. Um es zurückzuholen, tippe unten auf dem Bildschirm auf „Hier abspielen“."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "QuietCast puede pasar lo que escuchas a un altavoz mediante Music Assistant, un servidor gratuito que gestionas tú. En Music Assistant, añade los mismos servidores de Navidrome y Audiobookshelf como fuentes de música. En QuietCast, abre Ajustes → Servidores → Music Assistant. Normalmente se encuentra solo; inicia sesión con tu usuario y contraseña de Music Assistant. Después, mientras suena algo, abre el reproductor, toca el botón del altavoz y elige uno. Sigue desde el mismo punto y se detiene en este iPhone. Para traerlo de vuelta, toca Reproducir aquí en la parte inferior de la pantalla."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "QuietCast peut transférer ce que vous écoutez vers une enceinte grâce à Music Assistant, un serveur gratuit que vous hébergez vous-même. Dans Music Assistant, ajoutez les mêmes serveurs Navidrome et Audiobookshelf comme sources de musique. Dans QuietCast, ouvrez Réglages → Serveurs → Music Assistant. Il est généralement trouvé pour vous ; connectez-vous avec votre nom d’utilisateur et votre mot de passe Music Assistant. Ensuite, pendant la lecture, ouvrez le lecteur, touchez le bouton de l’enceinte et choisissez-en une. La lecture continue au même endroit et s’arrête sur cet iPhone. Pour la récupérer, touchez Lire ici en bas de l’écran."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "QuietCast può passare ciò che ascolti a un altoparlante tramite Music Assistant, un server gratuito che gestisci tu. In Music Assistant aggiungi gli stessi server Navidrome e Audiobookshelf come sorgenti musicali. In QuietCast apri Impostazioni → Server → Music Assistant. Di solito viene trovato da solo; accedi con il nome utente e la password di Music Assistant. Poi, durante la riproduzione, apri il lettore, tocca il pulsante dell’altoparlante e scegline uno. Continua dallo stesso punto e si ferma su questo iPhone. Per riportarla qui, tocca Riproduci qui in fondo allo schermo."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "QuietCast kan wat je luistert overdragen aan een speaker via Music Assistant, een gratis server die je zelf beheert. Voeg in Music Assistant dezelfde Navidrome- en Audiobookshelf-servers toe als muziekbronnen. Open in QuietCast Instellingen → Servers → Music Assistant. Hij wordt meestal vanzelf gevonden; log in met je gebruikersnaam en wachtwoord van Music Assistant. Open daarna tijdens het afspelen de speler, tik op de speakerknop en kies een speaker. Het gaat verder vanaf hetzelfde punt en stopt op deze iPhone. Tik onder aan het scherm op Hier afspelen om het terug te halen."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O QuietCast pode passar o que você está ouvindo para uma caixa de som pelo Music Assistant, um servidor gratuito que você mesmo mantém. No Music Assistant, adicione os mesmos servidores Navidrome e Audiobookshelf como fontes de música. No QuietCast, abra Ajustes → Servidores → Music Assistant. Normalmente ele é encontrado sozinho; entre com o seu usuário e a sua senha do Music Assistant. Depois, com algo tocando, abra o player, toque no botão da caixa de som e escolha uma. Continua do mesmo ponto e para neste iPhone. Para trazer de volta, toque em Tocar aqui na parte de baixo da tela."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "QuietCast, dinlediğinizi kendi çalıştırdığınız ücretsiz bir sunucu olan Music Assistant aracılığıyla bir hoparlöre aktarabilir. Music Assistant’ta aynı Navidrome ve Audiobookshelf sunucularını müzik kaynağı olarak ekleyin. QuietCast’te Ayarlar → Sunucular → Music Assistant’ı açın. Genellikle kendiliğinden bulunur; Music Assistant kullanıcı adınız ve parolanızla giriş yapın. Sonra bir şey çalarken oynatıcıyı açın, hoparlör düğmesine dokunun ve bir hoparlör seçin. Aynı yerden devam eder ve bu iPhone’da durur. Geri almak için ekranın altındaki Burada çal’a dokunun."
+          }
+        }
+      }
+    },
     "QuietCast checks your own server in the background and raises the notification from this iPhone — nothing is sent to anyone else. iOS decides when those checks run, so a new episode usually arrives within a few hours of being published rather than the moment it appears.": {
       "localizations": {
         "ar": {
@@ -14013,6 +15781,58 @@
           "stringUnit": {
             "state": "translated",
             "value": "QuietCast, sahibi olduğunuz sunuculardaki müzikleri, sesli kitapları ve podcast’leri çalar."
+          }
+        }
+      }
+    },
+    "QuietCast shows the speakers Music Assistant has. One listed as Offline is switched off or not reachable from Music Assistant, so check it there first. If QuietCast says an item can't be found, Music Assistant is connected to a different server, or has not finished reading your library. If you sign in to Music Assistant with Home Assistant, choose Access token when you connect, and create one in Music Assistant under Settings, Profile, Security.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يعرض QuietCast مكبرات الصوت الموجودة في Music Assistant. المكبر المدرج على أنه غير متصل يكون مطفأً أو لا يستطيع Music Assistant الوصول إليه، فتحقق منه هناك أولًا. إذا قال QuietCast إنه تعذّر العثور على عنصر، فإن Music Assistant متصل بخادم مختلف أو لم ينتهِ من قراءة مكتبتك. إذا كنت تسجّل الدخول إلى Music Assistant باستخدام Home Assistant، فاختر رمز الوصول عند الاتصال، وأنشئ رمزًا في Music Assistant من Settings ثم Profile ثم Security."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "QuietCast zeigt die Lautsprecher, die Music Assistant hat. Ist einer als offline aufgeführt, ist er ausgeschaltet oder für Music Assistant nicht erreichbar; prüfe ihn zuerst dort. Sagt QuietCast, dass ein Titel nicht gefunden wird, ist Music Assistant mit einem anderen Server verbunden oder hat deine Mediathek noch nicht fertig eingelesen. Wenn du dich bei Music Assistant mit Home Assistant anmeldest, wähle beim Verbinden „Zugriffstoken“ und erstelle eines in Music Assistant unter „Settings“, „Profile“, „Security“."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "QuietCast muestra los altavoces que tiene Music Assistant. Si uno aparece sin conexión, está apagado o Music Assistant no llega a él, así que compruébalo allí primero. Si QuietCast dice que no encuentra algo, Music Assistant está conectado a otro servidor o no ha terminado de leer tu biblioteca. Si inicias sesión en Music Assistant con Home Assistant, elige Token de acceso al conectar y crea uno en Music Assistant, en Settings, Profile, Security."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "QuietCast affiche les enceintes de Music Assistant. Si l’une est indiquée hors ligne, elle est éteinte ou inaccessible pour Music Assistant : vérifiez d’abord là-bas. Si QuietCast indique qu’un élément est introuvable, Music Assistant est connecté à un autre serveur ou n’a pas fini de lire votre bibliothèque. Si vous vous connectez à Music Assistant avec Home Assistant, choisissez Jeton d’accès lors de la connexion et créez-en un dans Music Assistant, sous Settings, Profile, Security."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "QuietCast mostra gli altoparlanti di Music Assistant. Se uno risulta offline, è spento o non raggiungibile da Music Assistant: controllalo prima lì. Se QuietCast dice che un elemento non si trova, Music Assistant è collegato a un altro server o non ha finito di leggere la libreria. Se accedi a Music Assistant con Home Assistant, scegli Token di accesso quando ti colleghi e creane uno in Music Assistant in Settings, Profile, Security."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "QuietCast toont de speakers die Music Assistant heeft. Staat er een als offline, dan is hij uitgeschakeld of niet bereikbaar voor Music Assistant; controleer dat daar eerst. Zegt QuietCast dat iets niet te vinden is, dan is Music Assistant met een andere server verbonden of nog niet klaar met het lezen van je bibliotheek. Log je bij Music Assistant in met Home Assistant, kies dan Toegangstoken bij het verbinden en maak er een aan in Music Assistant onder Settings, Profile, Security."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O QuietCast mostra as caixas de som que o Music Assistant tem. Se uma aparece offline, ela está desligada ou fora do alcance do Music Assistant; verifique lá primeiro. Se o QuietCast disser que não encontrou um item, o Music Assistant está conectado a outro servidor ou ainda não terminou de ler a sua biblioteca. Se você entra no Music Assistant com o Home Assistant, escolha Token de acesso ao conectar e crie um no Music Assistant em Settings, Profile, Security."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "QuietCast, Music Assistant’taki hoparlörleri gösterir. Çevrimdışı görünen bir hoparlör kapalıdır veya Music Assistant ona ulaşamıyordur; önce oradan kontrol edin. QuietCast bir öğenin bulunamadığını söylüyorsa Music Assistant başka bir sunucuya bağlıdır ya da kitaplığınızı okumayı bitirmemiştir. Music Assistant’a Home Assistant ile giriş yapıyorsanız bağlanırken Erişim belirteci’ni seçin ve Music Assistant’ta Settings, Profile, Security altında bir tane oluşturun."
           }
         }
       }
@@ -16921,6 +18741,58 @@
         }
       }
     },
+    "Shows the speaker's controls": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يعرض عناصر التحكم في مكبر الصوت"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zeigt die Bedienelemente des Lautsprechers"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Muestra los controles del altavoz"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Affiche les commandes de l’enceinte"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostra i controlli dell'altoparlante"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toont de bediening van de speaker"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostra os controles da caixa de som"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hoparlörün denetimlerini gösterir"
+          }
+        }
+      }
+    },
     "Shows what QuietCast Pro adds.": {
       "localizations": {
         "ar": {
@@ -17021,6 +18893,162 @@
           "stringUnit": {
             "state": "translated",
             "value": "Karışık"
+          }
+        }
+      }
+    },
+    "Sign in": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تسجيل الدخول"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anmelden"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Iniciar sesión"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se connecter"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Accedi"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inloggen"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entrar"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Giriş yap"
+          }
+        }
+      }
+    },
+    "Sign in again": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "سجّل الدخول مجددًا"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erneut anmelden"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inicia sesión de nuevo"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reconnectez-vous"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Accedi di nuovo"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Log opnieuw in"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entre novamente"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yeniden giriş yapın"
+          }
+        }
+      }
+    },
+    "Sign in to %@ again": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "سجّل الدخول إلى %@ مجددًا"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erneut bei %@ anmelden"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vuelve a iniciar sesión en %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reconnectez-vous à %@"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Accedi di nuovo a %@"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Log opnieuw in bij %@"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entre novamente no %@"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ hesabında yeniden oturum açın"
           }
         }
       }
@@ -18185,6 +20213,110 @@
         }
       }
     },
+    "Speaker controls": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "عناصر التحكم في مكبر الصوت"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lautsprechersteuerung"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Controles del altavoz"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Commandes de l’enceinte"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Controlli dell'altoparlante"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Speakerbediening"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Controles da caixa de som"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hoparlör denetimleri"
+          }
+        }
+      }
+    },
+    "Speakers": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مكبرات الصوت"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lautsprecher"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Altavoces"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enceintes"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Altoparlanti"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Speakers"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Caixas de som"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hoparlörler"
+          }
+        }
+      }
+    },
     "Speed": {
       "localizations": {
         "ar": {
@@ -18289,6 +20421,58 @@
         }
       }
     },
+    "Status": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الحالة"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Status"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Estado"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "État"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stato"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Status"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Status"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Durum"
+          }
+        }
+      }
+    },
     "Stop downloading": {
       "localizations": {
         "ar": {
@@ -18337,6 +20521,58 @@
           "stringUnit": {
             "state": "translated",
             "value": "İndirmeyi durdur"
+          }
+        }
+      }
+    },
+    "Stop on %@": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "إيقاف على %@"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auf %@ stoppen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Detener en %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arrêter sur %@"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Interrompi su %@"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stoppen op %@"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parar em %@"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Durdur: %@"
           }
         }
       }
@@ -19231,6 +21467,58 @@
         }
       }
     },
+    "The book and the episode you are part way through, the next two episodes of that show, and the next book in the series as you near the end. Anything you remove is not downloaded again.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الكتاب والحلقة اللذان تستمع إليهما، والحلقتان التاليتان من ذلك البرنامج، والكتاب التالي في السلسلة عندما تقترب من النهاية. ما تزيله لا يُنزَّل مرة أخرى."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Buch und die Folge, die du gerade hörst, die nächsten zwei Folgen dieser Sendung und das nächste Buch der Reihe, wenn du dich dem Ende näherst. Was du entfernst, wird nicht erneut geladen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El libro y el episodio que tienes a medias, los dos episodios siguientes de ese programa y el próximo libro de la serie cuando te acercas al final. Lo que elimines no se vuelve a descargar."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le livre et l’épisode en cours, les deux épisodes suivants de l’émission et le prochain livre de la série quand vous approchez de la fin. Ce que vous supprimez n’est pas téléchargé à nouveau."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il libro e l’episodio che stai ascoltando, i due episodi successivi di quel podcast e il libro seguente della serie quando ti avvicini alla fine. Ciò che rimuovi non viene scaricato di nuovo."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Het boek en de aflevering waarin je bezig bent, de volgende twee afleveringen van die podcast en het volgende boek in de serie als je het einde nadert. Wat je verwijdert, wordt niet opnieuw gedownload."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O livro e o episódio que você está ouvindo, os dois próximos episódios desse programa e o próximo livro da série quando você se aproxima do fim. O que você remover não é baixado de novo."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yarıda kaldığınız kitap ve bölüm, o programın sonraki iki bölümü ve sona yaklaştığınızda serinin sonraki kitabı. Kaldırdığınız hiçbir şey yeniden indirilmez."
+          }
+        }
+      }
+    },
     "The position jumped and I didn't touch it": {
       "localizations": {
         "ar": {
@@ -19383,6 +21671,58 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sizin kullandığınız adres, kendilerine ait bir kullanıcı adı ve parola, ve sunucuya ulaşacak bir yol. Sunucu yalnızca ev ağınızdaysa 192.168.1.10 gibi bir adres onlar için başka yerden çalışmaz — bunun için VPN, Tailscale ya da sunucunun internete açılması gerekir; hepsi sunucu tarafında yapılır. Sunucunuz kendinden imzalı bir sertifika kullanıyorsa, sizden istenen parmak izinin aynısına güvenmeleri istenecektir; kabul etmeden önce sizinle karşılaştırmalıdırlar."
+          }
+        }
+      }
+    },
+    "The username and password you use for Music Assistant. QuietCast exchanges the password for a token and stores only the token.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "اسم المستخدم وكلمة المرور اللذان تستخدمهما في Music Assistant. يستبدل QuietCast كلمة المرور برمز ولا يخزّن سوى الرمز."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Benutzername und das Passwort, die du für Music Assistant verwendest. QuietCast tauscht das Passwort gegen ein Token und speichert nur das Token."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El usuario y la contraseña que usas en Music Assistant. QuietCast cambia la contraseña por un token y guarda solo el token."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le nom d’utilisateur et le mot de passe que vous utilisez pour Music Assistant. QuietCast échange le mot de passe contre un jeton et ne conserve que le jeton."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il nome utente e la password che usi per Music Assistant. QuietCast scambia la password con un token e conserva solo il token."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De gebruikersnaam en het wachtwoord die je voor Music Assistant gebruikt. QuietCast wisselt het wachtwoord in voor een token en bewaart alleen het token."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O usuário e a senha que você usa no Music Assistant. O QuietCast troca a senha por um token e guarda só o token."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Music Assistant için kullandığınız kullanıcı adı ve parola. QuietCast parolayı bir belirteçle değiştirir ve yalnızca belirteci saklar."
           }
         }
       }
@@ -19643,6 +21983,58 @@
           "stringUnit": {
             "state": "translated",
             "value": "Bu %@ boşaltır. Her şey sunucunuzda kalır."
+          }
+        }
+      }
+    },
+    "This iPhone": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "هذا الـ iPhone"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieses iPhone"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este iPhone"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cet iPhone"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Questo iPhone"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deze iPhone"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este iPhone"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu iPhone"
           }
         }
       }
@@ -20381,6 +22773,58 @@
         }
       }
     },
+    "Version": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "الإصدار"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Version"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Versión"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Version"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Versione"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Versie"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Versão"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sürüm"
+          }
+        }
+      }
+    },
     "Version %@ (%@)": {
       "localizations": {
         "ar": {
@@ -20487,6 +22931,58 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ olarak görüntüle"
+          }
+        }
+      }
+    },
+    "Volume": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "مستوى الصوت"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lautstärke"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Volumen"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Volume"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Volume"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Volume"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Volume"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ses düzeyi"
           }
         }
       }
@@ -20907,6 +23403,58 @@
         }
       }
     },
+    "What's next, already there": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "التالي جاهز لديك"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Was als Nächstes kommt, ist schon da"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lo siguiente, ya listo"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La suite, déjà là"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ciò che segue, già pronto"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wat volgt, staat al klaar"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O próximo já está lá"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sıradaki şimdiden hazır"
+          }
+        }
+      }
+    },
     "When a certificate cannot be verified, QuietCast shows you its fingerprint and asks whether to trust that exact certificate for that exact address — compare it against your server before accepting. Once trusted, it is used for everything from that server, cover art included. Nothing else is trusted by it, and trusting one server never affects another.": {
       "localizations": {
         "ar": {
@@ -21117,6 +23665,110 @@
           "stringUnit": {
             "state": "translated",
             "value": "Verilerinizin nereye gittiği"
+          }
+        }
+      }
+    },
+    "While a speaker is playing what you handed to it, tap its name in the bar at the bottom of the screen. You can pause, skip, change the speaker's volume, bring it back to this iPhone or stop it. A speaker whose volume Music Assistant cannot set shows no volume slider.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أثناء تشغيل مكبر الصوت لما أرسلته إليه، اضغط على اسمه في الشريط أسفل الشاشة. يمكنك الإيقاف المؤقت، والتخطي، وتغيير مستوى صوت مكبر الصوت، وإعادة التشغيل إلى هذا iPhone أو إيقافه. مكبر الصوت الذي لا يستطيع Music Assistant ضبط مستوى صوته لا يُظهر شريط مستوى الصوت."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Während ein Lautsprecher abspielt, was du ihm übergeben hast, tippe unten auf dem Bildschirm in der Leiste auf seinen Namen. Du kannst pausieren, springen, die Lautstärke des Lautsprechers ändern, die Wiedergabe auf dieses iPhone zurückholen oder sie stoppen. Bei einem Lautsprecher, dessen Lautstärke Music Assistant nicht einstellen kann, gibt es keinen Lautstärkeregler."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mientras un altavoz reproduce lo que le has pasado, toca su nombre en la barra de la parte inferior de la pantalla. Puedes pausar, saltar, cambiar el volumen del altavoz, traer la reproducción de vuelta a este iPhone o detenerla. Un altavoz cuyo volumen Music Assistant no puede ajustar no muestra el control de volumen."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pendant qu’une enceinte lit ce que vous lui avez confié, touchez son nom dans la barre en bas de l’écran. Vous pouvez mettre en pause, passer, changer le volume de l’enceinte, reprendre l’écoute sur cet iPhone ou l’arrêter. Une enceinte dont Music Assistant ne peut pas régler le volume n’affiche pas de curseur de volume."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mentre un altoparlante riproduce ciò che gli hai passato, tocca il suo nome nella barra in fondo allo schermo. Puoi mettere in pausa, saltare, cambiare il volume dell’altoparlante, riportare l’ascolto su questo iPhone o fermarlo. Un altoparlante di cui Music Assistant non può regolare il volume non mostra il cursore del volume."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Terwijl een speaker afspeelt wat je eraan hebt overgedragen, tik je op de naam ervan in de balk onder in het scherm. Je kunt pauzeren, overslaan, het volume van de speaker wijzigen, het afspelen terughalen naar deze iPhone of het stoppen. Een speaker waarvan Music Assistant het volume niet kan instellen, toont geen volumeschuifknop."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enquanto uma caixa de som toca o que você passou para ela, toque no nome dela na barra na parte inferior da tela. Você pode pausar, pular, mudar o volume da caixa de som, trazer a reprodução de volta para este iPhone ou parar. Uma caixa de som cujo volume o Music Assistant não consegue ajustar não mostra o controle de volume."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bir hoparlör ona aktardığınız şeyi çalarken, ekranın altındaki çubukta adına dokunun. Duraklatabilir, atlayabilir, hoparlörün ses düzeyini değiştirebilir, çalmayı bu iPhone’a geri alabilir veya durdurabilirsiniz. Music Assistant’ın ses düzeyini ayarlayamadığı bir hoparlörde ses kaydırıcısı gösterilmez."
+          }
+        }
+      }
+    },
+    "While something is playing, open the player and tap the speaker button to choose where it carries on.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "أثناء التشغيل، افتح المشغّل واضغط على زر مكبر الصوت لاختيار مكان المتابعة."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Öffne während der Wiedergabe den Player und tippe auf die Lautsprechertaste, um zu wählen, wo es weitergeht."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mientras suena algo, abre el reproductor y toca el botón del altavoz para elegir dónde continúa."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pendant la lecture, ouvrez le lecteur et touchez le bouton de l’enceinte pour choisir où elle continue."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Durante la riproduzione apri il lettore e tocca il pulsante dell’altoparlante per scegliere dove continuare."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open tijdens het afspelen de speler en tik op de speakerknop om te kiezen waar het verdergaat."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Com algo tocando, abra o player e toque no botão da caixa de som para escolher onde continuar."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bir şey çalarken oynatıcıyı açın ve nerede devam edeceğini seçmek için hoparlör düğmesine dokunun."
           }
         }
       }
@@ -21637,6 +24289,58 @@
           "stringUnit": {
             "state": "translated",
             "value": "Yalnızca sizin sunucularınız. Hesap yok, analitik yok"
+          }
+        }
+      }
+    },
+    "Your sign-in expired, so only what you've downloaded will play.": {
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "انتهت صلاحية تسجيل دخولك، لذا لن يُشغَّل إلا ما نزّلته."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deine Anmeldung ist abgelaufen. Bis dahin läuft nur, was du geladen hast."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu sesión ha caducado, así que solo se reproducirá lo que hayas descargado."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Votre session a expiré : seuls vos téléchargements seront lus."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L’accesso è scaduto: verrà riprodotto solo ciò che hai scaricato."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je aanmelding is verlopen, dus alleen wat je hebt gedownload wordt afgespeeld."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Seu acesso expirou, então só o que você baixou será reproduzido."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oturumunuzun süresi doldu; yalnızca indirdikleriniz çalar."
           }
         }
       }

@@ -212,6 +212,9 @@ public final class DownloadManager: NSObject {
 
     @ObservationIgnored private var backgroundEventsCompletion: (() -> Void)?
 
+    /// Parts asked for again after a 401. See `fail`.
+    @ObservationIgnored private var signedAgain: Set<String> = []
+
     /// Delivered results whose install has not finished yet.
     @ObservationIgnored nonisolated let deliveries = PendingDeliveries()
     /// The periodic check for parts that are queued but not actually fetching.
@@ -2455,7 +2458,8 @@ extension DownloadManager: TransferEngineDelegate {
                     taskID: taskID,
                     taskDescription: taskDescription,
                     reason: reason,
-                    retriesLater: Self.isTransientStatus(status)
+                    retriesLater: Self.isTransientStatus(status),
+                    isRefusedSignIn: status == 401
                 )
             })
             return
@@ -2863,7 +2867,8 @@ extension DownloadManager: TransferEngineDelegate {
         taskDescription: String?,
         reason: String?,
         resumeData: Data? = nil,
-        retriesLater: Bool = false
+        retriesLater: Bool = false,
+        isRefusedSignIn: Bool = false
     ) async {
         // Cancelled by a removal: there is nothing left to record it against.
         if removedTaskIDs.remove(taskID) != nil { return }
@@ -2873,6 +2878,15 @@ extension DownloadManager: TransferEngineDelegate {
         await recordFailure(
             taskID: taskID, entry: entry, reason: reason, resumeData: resumeData, retriesLater: retriesLater
         )
+        // **A request handed to the system can wait past the hour its token
+        // is good for** (§3.100). Asked for again at once with a new one, one
+        // time for each part; a second refusal is the server's answer.
+        if isRefusedSignIn,
+           signedAgain.insert(Self.taskDescription(for: entry.id, part: entry.partIndex)).inserted {
+            await store.updatePart(entry.partIndex, of: entry.id, state: .pending)
+            await refresh()
+            await retryStalledDownloads()
+        }
         await startNextWaiting()
     }
 

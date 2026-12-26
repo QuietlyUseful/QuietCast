@@ -16,10 +16,20 @@ public enum ResumeTrigger: Equatable, Sendable, CaseIterable {
     /// The app was opened. **Never a request for sound**, only for the mini
     /// player to show what you were last doing.
     case appOpened
-    /// The listener asked, out loud or with a button: Siri's "play", a
-    /// Shortcut, the steering wheel. The only trigger that overrules everything
-    /// below.
+    /// The listener asked, in words: Siri's "play", a Shortcut. The only
+    /// trigger that overrules everything below.
     case listenerAsked
+    /// A play command with no words behind it: the steering wheel, a headset's
+    /// button, the car's own Now Playing, Android's resumption. A press is a
+    /// press, so it overrules what `listenerAsked` does, with one exception:
+    /// **it does not start a finished book or episode over.** Many cars send
+    /// this themselves on connecting, and to one that does, "play" over a book
+    /// finished the night before is not a wish to hear it again. It was
+    /// `listenerAsked` until the audit of 1.3 (F1) found that a car's play to a
+    /// closed app restarted a finished book and took its finished mark off.
+    /// In that book's place it plays the newest book or podcast part way
+    /// through, if there is one (§3.107).
+    case remoteCommand
 
     /// Whether the "Carry on in the car" setting applies.
     ///
@@ -29,28 +39,47 @@ public enum ResumeTrigger: Equatable, Sendable, CaseIterable {
     public var obeysTheCarSetting: Bool {
         switch self {
         case .carConnected, .bluetoothAudio: true
-        case .appOpened, .listenerAsked: false
+        case .appOpened, .listenerAsked, .remoteCommand: false
         }
     }
 
     /// Whether this signal is allowed to make a sound at all.
     public var mayStartPlayback: Bool {
         switch self {
-        case .carConnected, .bluetoothAudio, .listenerAsked: true
+        case .carConnected, .bluetoothAudio, .listenerAsked, .remoteCommand: true
         case .appOpened: false
         }
     }
 
     /// A direct instruction from the listener, which beats every rule about
-    /// staleness, finished items and what else the phone is doing.
-    public var isExplicit: Bool { self == .listenerAsked }
+    /// staleness and what else the phone is doing, and for words, about
+    /// finished items too (`startsOverWhatIsFinished`).
+    public var isExplicit: Bool {
+        switch self {
+        case .listenerAsked, .remoteCommand: true
+        case .carConnected, .bluetoothAudio, .appOpened: false
+        }
+    }
+
+    /// Whether this signal may play, from its beginning, a book or an episode
+    /// the listener has finished: which takes its finished mark off, on the
+    /// phone and then on the server.
+    ///
+    /// Only words may. A button cannot say which thing it means.
+    public var startsOverWhatIsFinished: Bool {
+        switch self {
+        case .listenerAsked: true
+        case .carConnected, .bluetoothAudio, .appOpened, .remoteCommand: false
+        }
+    }
 
     /// How long ago the listener can have stopped and still have playback start
     /// on its own. `nil` means the age is not a consideration.
     ///
-    /// **CarPlay gets a day and a half.** It is unambiguous, and the case it has
-    /// to cover is a road trip broken by a night in a hotel — getting back in
-    /// the car the next morning should carry on, not sit silent.
+    /// **A car's own system has no limit** (the developer's decision,
+    /// 2026-12-25). It is unambiguous: it is a car. It had a day and a half,
+    /// for a road trip broken by a night in a hotel, and after a quiet weekend
+    /// the car sat silent, which read as the feature being broken.
     ///
     /// **Bluetooth gets twelve hours.** Long enough for the commute this is
     /// mostly for: listening in on the way to work and having it resume on the
@@ -60,9 +89,8 @@ public enum ResumeTrigger: Equatable, Sendable, CaseIterable {
     /// ask for a car in the first place.
     public var maximumAge: TimeInterval? {
         switch self {
-        case .carConnected: 36 * 60 * 60
         case .bluetoothAudio: 12 * 60 * 60
-        case .appOpened, .listenerAsked: nil
+        case .carConnected, .appOpened, .listenerAsked, .remoteCommand: nil
         }
     }
 
@@ -81,7 +109,7 @@ public enum ResumeTrigger: Equatable, Sendable, CaseIterable {
     public var claimsSessionWhenCueing: Bool {
         switch self {
         case .carConnected: true
-        case .bluetoothAudio, .appOpened, .listenerAsked: false
+        case .bluetoothAudio, .appOpened, .listenerAsked, .remoteCommand: false
         }
     }
 }
@@ -147,6 +175,14 @@ public enum ResumeDecision: Equatable, Sendable {
         /// This app is already playing. Whatever it is, the listener chose it
         /// more recently than we did.
         case alreadyPlaying
+        /// The newest thing is a book or an episode the listener has finished,
+        /// nothing follows it in its queue, what asked was a button, and
+        /// there is no other book or podcast part way through to play.
+        case finished
+        /// Whoever asked stopped waiting before it could start: the time iOS
+        /// gave a background play ran out, or the car went. Starting it now
+        /// would be audio nobody is there to have asked for.
+        case noLongerWanted
     }
 
     /// Whether acting on this decision should stop short of making a sound.
@@ -179,6 +215,8 @@ public extension ResumeDecision.Reason {
         case .turnedOff: "turned off"
         case .nothingToResume: "nothing to resume"
         case .alreadyPlaying: "already playing"
+        case .finished: "finished, nothing follows it, and nothing else is part way through"
+            case .noLongerWanted: "whoever asked stopped waiting"
         }
     }
 }
@@ -230,8 +268,10 @@ public enum ResumeRule {
         isPlaying: Bool,
         isOtherAudioPlaying: Bool,
         snapshots: [PlaybackSnapshot],
+        partHeard: [PlaybackSnapshot] = [],
         finishedIDs: Set<MediaID>,
         isEnabled: Bool,
+        carHasHadItsResume: Bool = false,
         now: Date = Date()
     ) -> ResumeDecision {
         // Checked before the setting on purpose: someone with the setting off
@@ -245,26 +285,62 @@ public enum ResumeRule {
 
         // **Loaded first.** See `ResumeTarget`.
         let target: ResumeTarget
-        let updatedAt: Date?
+        // The queue the target came from, when it is known.
+        let source: PlaybackSnapshot?
         if let loaded {
             target = .loaded(loaded)
             // Its age is the age of the queue it came from, when that queue is
             // still the one on disk. A process can stay alive for days with
             // something cued, so "it is loaded" is not on its own evidence of
             // recency.
-            updatedAt = usable.first(where: { $0.current?.id == loaded })?.updatedAt
+            source = usable.first(where: { $0.current?.id == loaded })
         } else if let newest = usable.first {
             target = .saved(newest)
-            updatedAt = newest.updatedAt
+            source = newest
         } else {
             return .declined(.nothingToResume)
         }
+        let updatedAt = source?.updatedAt
 
-        // Asked for out loud. Nothing below applies: not the age, not whether it
-        // is finished, not what another app is doing.
-        if trigger.isExplicit { return .play(target) }
+        if trigger.isExplicit {
+            // A button over a finished book that ends its queue: to play it is
+            // to start it over. Never cued, because a cued book is one more
+            // press from the same thing, and a car that sends "play" once on
+            // connecting often sends it twice. With something after it in the
+            // queue, as before: Next is one press away.
+            if !trigger.startsOverWhatIsFinished,
+               let id = target.id, id.kind.resumesPosition, finishedIDs.contains(id),
+               !(source?.hasEntryAfterCurrent ?? false) {
+                // **In its place, the newest book or podcast part way
+                // through** (the developer's decision, 2026-12-26). Declining
+                // is right about the book and loses the car: an app sent Play
+                // that is not sounding five seconds later is taken off iOS's
+                // now-playing stack, and the next press starts whatever was
+                // underneath, which on the developer's drive was Apple Music
+                // (§3.107). Never music: it has no place to be part way
+                // through, and an album over a finished book is §3.56.
+                let inItsPlace = (usable + partHeard.filter(\.isUsable))
+                    .filter { other in
+                        guard let other = other.current?.id else { return false }
+                        return other != id && other.kind.resumesPosition && !finishedIDs.contains(other)
+                    }
+                    .max { $0.updatedAt < $1.updatedAt }
+                if let inItsPlace { return .play(.saved(inItsPlace)) }
+                return .declined(.finished)
+            }
+            // Asked for. Nothing below applies: not the age, not what another
+            // app is doing, and for words, not whether it is finished.
+            return .play(target)
+        }
 
         guard trigger.mayStartPlayback else { return .cue(target) }
+        // **A car carries on once** (the developer's decision, 2026-12-26).
+        // Every return to the app on the car's screen is its scene
+        // connecting, which is this trigger again, and it started what the
+        // driver had paused half a minute before. After the car's first
+        // answer, and after the listener has played or paused anything in
+        // that car, it is shown what is there and starts nothing (§3.107).
+        if trigger == .carConnected, carHasHadItsResume { return .cue(target) }
         // Somebody else's audio is somebody else's. Cue, so the driver can see
         // what is there and take it with one press, and make no sound.
         guard !isOtherAudioPlaying else { return .cue(target) }
@@ -279,5 +355,37 @@ public enum ResumeRule {
         }
 
         return .play(target)
+    }
+
+    /// Books and episodes part way through that the phone can play by itself
+    /// and that have no saved queue, each as a queue of one, newest first.
+    ///
+    /// For `decide(partHeard:)`. There is one saved queue for each kind, so a
+    /// second book is never among them, and a finished book's place would
+    /// otherwise be taken by the one podcast queue or by nothing.
+    ///
+    /// - Parameter entry: describes something the phone holds the audio of,
+    ///   and answers `nil` for anything else. **Only what is downloaded**:
+    ///   this is for a press that has five seconds to make a sound, often in
+    ///   a process with no window and no server yet, and a book that has to be
+    ///   streamed can promise neither its name nor its first second.
+    public static func partHeardOnDevice(
+        progress: some Sequence<LocalProgress>,
+        saved: [PlaybackSnapshot],
+        entry: (MediaID) -> MediaEntry?
+    ) -> [PlaybackSnapshot] {
+        let queued = Set(saved.compactMap { $0.current?.id })
+        return progress
+            .filter {
+                // The same three questions Home's Continue listening asks.
+                $0.id.kind.resumesPosition && !$0.isFinished && $0.position > HomeStore.startedThreshold
+                    && !queued.contains($0.id)
+            }
+            .sorted { $0.updatedAt > $1.updatedAt }
+            .compactMap { place in
+                entry(place.id).map {
+                    PlaybackSnapshot(entries: [$0], index: 0, itemTime: place.position, updatedAt: place.updatedAt)
+                }
+            }
     }
 }

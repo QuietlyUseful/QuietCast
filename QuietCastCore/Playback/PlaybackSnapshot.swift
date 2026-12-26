@@ -31,7 +31,7 @@ public struct PlaybackSnapshot: Equatable, Codable, Sendable {
     /// resumed shuffled queue keeps the order it had *and* still unshuffles
     /// back to the album's.
     public private(set) var entries: [MediaEntry]
-    public let index: Int
+    public private(set) var index: Int
     /// Where the current item was, in item time.
     ///
     /// Recorded for every kind — `PlaybackController.snapshot` reads its live
@@ -122,6 +122,14 @@ public struct PlaybackSnapshot: Equatable, Codable, Sendable {
         return .restoring(entries: albumOrder, order: positions, position: index, isShuffled: true, repeatMode: repeatMode)
     }
 
+    /// The same queue, at another of its entries. Copied whole, as `refiled` is.
+    func moved(to slot: Int) -> PlaybackSnapshot {
+        guard entries.indices.contains(slot) else { return self }
+        var moved = self
+        moved.index = slot
+        return moved
+    }
+
     /// The same queue, addressed through a server whose local id has changed.
     ///
     /// **Copied whole, with one field changed.** It was rebuilt through
@@ -163,6 +171,11 @@ public struct PlaybackSnapshot: Equatable, Codable, Sendable {
     }
 
     public var isUsable: Bool { current != nil }
+
+    /// Whether the queue goes on after the current item: what "Next" would
+    /// reach. Repeat is not counted; a book that would only come round to
+    /// itself has nothing after it.
+    public var hasEntryAfterCurrent: Bool { entries.indices.contains(index + 1) }
 
     /// Where restoring this snapshot should start the current item, or `nil` for
     /// "ask `ProgressCoordinator`".

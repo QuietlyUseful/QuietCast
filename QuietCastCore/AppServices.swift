@@ -1,4 +1,5 @@
 import Foundation
+import Synchronization
 import Observation
 
 /// The stores, and the wiring between them, owned in one place.
@@ -64,6 +65,10 @@ public final class AppServices {
     /// car asks it which tabs to draw, the podcast sweep asks it whether it
     /// may download, and neither has a window.
     public let pro: ProStore
+    /// Keeps what is next on the device (§3.104).
+    @ObservationIgnored private lazy var nextListen = NextListen(downloads: downloads)
+    /// Music Assistant's speakers, for carrying on in another room (§3.101).
+    public let speakers: SpeakerStore
     #if canImport(WatchConnectivity)
     /// Mirrors playback to a paired Watch and applies the commands it sends
     /// back. Absent from the type on macOS, where `WatchConnectivity` does
@@ -184,6 +189,7 @@ public final class AppServices {
         listening: ListeningSettings = ListeningSettings(),
         lastPlayed: PlaybackSnapshotStore = PlaybackSnapshotStore(),
         review: ReviewPrompt = ReviewPrompt(),
+        speakers: SpeakerStore = SpeakerStore(),
         // **No default, on purpose.** A default would be the real App Store
         // over `UserDefaults.standard`, and a test that built an `AppServices`
         // without thinking about it would spend the test host's own free
@@ -198,6 +204,7 @@ public final class AppServices {
         self.listening = listening
         self.lastPlayed = lastPlayed
         self.review = review
+        self.speakers = speakers
         self.pro = pro
         #if canImport(WatchConnectivity)
         // Not an injected parameter: nothing about it is worth overriding in
@@ -211,6 +218,7 @@ public final class AppServices {
         wirePurchases()
         wireServerRemoval()
         wireRemotePlay()
+        wireServerReturn()
         // Earlier builds wrote signed URLs, request headers and
         // Audiobookshelf's refresh token into the system's shared URL cache and
         // cookie jar. Nothing uses either now; this empties them (§3.73).
@@ -235,7 +243,8 @@ public final class AppServices {
     /// "play" a car sends when the phone connects, and whatever is not wired
     /// by the time `AppServices.shared` exists is not there to answer it.
     ///
-    /// `.listenerAsked`, the trigger Siri's "play" already uses. The system
+    /// `.remoteCommand`: everything Siri's "play" is allowed, except starting
+    /// a finished book over (`ResumeTrigger.remoteCommand`). The system
     /// sends this command to one app, the one that was playing last, so there
     /// is no other app's audio to stand aside for, and a button is a button:
     /// a press on a headset cannot be told from a car's own, and both mean
@@ -250,9 +259,71 @@ public final class AppServices {
         player.onPlayWithNothingLoaded = { [weak self] in
             guard let self, !self.lastPlayed.resumables.isEmpty else { return false }
             self.runInBackground("Resume from a remote play") { [weak self] in
-                await self?.resume(for: .listenerAsked)
+                guard let self else { return }
+                // Long enough for a server in reach to say where the book was
+                // left elsewhere, and to be there to be told how far it gets.
+                await self.ready(within: self.remotePlayReadiness)
+                await self.resume(for: .remoteCommand)
+                // A play that gave up on its server is started if the server
+                // answers soon (`wireServerReturn`), and that can only happen
+                // in a process that is still running: the time iOS gives is
+                // kept until it does, or until iOS takes it back, which
+                // cancels this task.
+                while !Task.isCancelled, self.player.isWaitingForServer() {
+                    try? await Task.sleep(for: .milliseconds(250))
+                }
             }
             return true
+        }
+        // The other half of the same rule, for a finished book that is already
+        // loaded: see `PlaybackController.wouldStartFinishedBookOver`.
+        player.isRecordedFinished = { [progress] id in
+            progress.progress(for: id)?.isFinished == true
+        }
+    }
+
+    /// How long a remote play waits for the app to be ready before it decides
+    /// what to carry on with. Replaced by tests.
+    @ObservationIgnored var remotePlayReadiness: Duration = .seconds(3)
+
+    /// How long something the listener asked for waits for the servers to
+    /// connect before it goes on and asks for its own (`serverForPlayback`,
+    /// which waits a further fifteen seconds and then says why not).
+    /// Replaced by tests.
+    @ObservationIgnored var serverPatience: Duration = .seconds(5)
+
+    /// Waits for the saved servers on behalf of something the listener asked
+    /// for: not for ever.
+    ///
+    /// **`bootstrap()` has no limit of its own** (audit of 1.3, F8). It ends
+    /// in `connectAll()`, which holds for up to two minutes on a network that
+    /// is not there, and a car's "play" for a book that is not on the phone
+    /// sat behind it: nothing played, and nothing was said, for longer than
+    /// iOS keeps a background process alive. The connecting carries on behind
+    /// this; only the waiting stops.
+    private func waitBrieflyForServers() async {
+        let connecting = Task { await self.bootstrap() }
+        _ = await Self.answer(within: serverPatience) { await connecting.value }
+    }
+
+    /// A server coming into reach starts a play that gave up for want of it.
+    ///
+    /// **In `init`**: the process this matters for has no window and no car
+    /// scene to notice that a server connected. The closure is stored on
+    /// `servers` and captures `self` weakly: no cycle.
+    private func wireServerReturn() {
+        servers.onServerConnected = { [weak self] server in
+            guard let self, self.player.isWaitingForServer() else { return }
+            Task {
+                // The server is handed to the stores first, for as long as the
+                // first try was given: the coordinator has to hold it to ask
+                // where the book was left elsewhere, and to be told how far
+                // this gets. Without it the play started from the phone's own
+                // record, whatever another device had done since. The player
+                // looks again, after the wait, at whether this is still wanted.
+                _ = await Self.answer(within: self.remotePlayReadiness) { await self.serversDidChange() }
+                self.player.serverCameBack(providing: server.providedKinds)
+            }
         }
     }
 
@@ -301,16 +372,23 @@ public final class AppServices {
         within limit: Duration,
         _ operation: @escaping @Sendable () async -> T
     ) async -> T? {
-        await withTaskGroup(of: T?.self) { group in
-            group.addTask { await operation() }
-            group.addTask {
-                try? await Task.sleep(for: limit)
-                return nil
-            }
-            let first = await group.next() ?? nil
-            group.cancelAll()
-            return first
+        // **Not a task group.** A group waits for every child before it
+        // returns, and a child awaiting another task's value does not hear
+        // its cancellation, so a limit on work that joins something shared
+        // (`bootstrap()`, a token renewal) was no limit at all (§3.100).
+        let (answers, continuation) = AsyncStream<T?>.makeStream(bufferingPolicy: .bufferingOldest(1))
+        let work = Task { _ = continuation.yield(await operation()) }
+        let clock = Task {
+            try? await Task.sleep(for: limit)
+            _ = continuation.yield(nil)
         }
+        defer {
+            work.cancel()
+            clock.cancel()
+            continuation.finish()
+        }
+        for await answer in answers { return answer }
+        return nil
     }
 
     /// Wires the stores together and connects every saved server.
@@ -372,6 +450,17 @@ public final class AppServices {
         await serversDidChange()
     }
 
+    /// The same, for as long as a listener will wait: whether it was done in
+    /// time. The work carries on behind either answer.
+    ///
+    /// Siri's Play waited for every server to connect, up to two minutes for
+    /// one that is off, before starting a book that was on the phone (§3.100).
+    @discardableResult
+    public func ready(within limit: Duration) async -> Bool {
+        let work = Task { await self.prepareForBackgroundWork() }
+        return await Self.answer(within: limit) { await work.value } != nil
+    }
+
     /// Ready for Next or Previous from Siri, Shortcuts or a widget
     /// (pre-submission hardening CC4).
     ///
@@ -397,15 +486,7 @@ public final class AppServices {
     /// relaunch it is rebuilt from the store by the retry pass, which also
     /// restarts anything a dead process left mid-transfer.
     func continueDownloadsInBackground(within limit: Duration = .seconds(20)) async {
-        let ready = Task { await self.prepareForBackgroundWork() }
-        let inTime = await withTaskGroup(of: Bool.self) { group in
-            group.addTask { await ready.value; return true }
-            group.addTask { try? await Task.sleep(for: limit); return false }
-            let first = await group.next() ?? false
-            group.cancelAll()
-            return first
-        }
-        guard inTime else {
+        guard await ready(within: limit) else {
             DownloadLog.session.info("Servers were not ready in time; the rest of the queue waits for the next launch")
             return
         }
@@ -433,8 +514,12 @@ public final class AppServices {
 
     private func performPrepare() async {
         // The controller only asks; the coordinator decides.
-        player.resolveStartPosition = { [progress] id in
-            await progress.startPosition(for: id)
+        player.resolveStartPosition = { [progress, speakers, player] id in
+            // Only for the item being started. This is asked for the one after
+            // it as well, and that must not stop a speaker.
+            if player.queue.current?.id == id,
+               let place = await speakers.startPosition(for: id, isCue: player.isCueing) { return place }
+            return await progress.startPosition(for: id)
         }
         player.onDurablePosition = { [weak self, progress, player, downloads] id, position, duration in
             progress.record(id, position: position, duration: duration)
@@ -450,6 +535,8 @@ public final class AppServices {
             // meaningful transition, and it is the moment the position it needs
             // to record is known to be current.
             self?.recordLastPlayed()
+            // Here because this is what runs in a car: the app is never opened.
+            if id.kind.resumesPosition { Task { await self?.keepNextListen() } }
         }
         // The coordinator's first rule is that a remote position must never
         // rewind what is currently playing, and its second is that stopping
@@ -469,6 +556,21 @@ public final class AppServices {
             // And anything else that needs to know — see `observePlayback`.
             self?.notifyPlaybackObservers(id)
         }
+        // A cue takes the place another device reached; see
+        // `ProgressCoordinator.takesRemote`. Asked of the player each time,
+        // so there is no second copy of "is it only cued" to fall behind.
+        progress.activeItemIsOnlyCued = { [player] in player.isOnlyCued }
+        progress.activeItemIsPaused = { [player] in player.isPaused }
+        progress.onCueOutdated = { [player, progress] id in
+            guard player.item?.id == id else { return }
+            player.moveCue(to: ResumePolicy.startPosition(for: progress.progress(for: id), kind: id.kind))
+        }
+        // A pause is sent now: with no window, iOS suspends the app before
+        // the next flush is due (see `PlaybackController.onPaused`).
+        player.onPaused = { [weak self, progress] id in
+            guard id.kind.resumesPosition else { return }
+            self?.runInBackground("Send a paused position") { await progress.flush() }
+        }
         // Shuffle and repeat are part of the saved queue, so a change to
         // either is saved at once, rather than at the next position report.
         player.onModesChanged = { [weak self] in
@@ -478,7 +580,13 @@ public final class AppServices {
         // deliberately silent: a play count is the least important thing this
         // app records, and a listener finishing an album on a flaky connection
         // should not see an error for it.
-        player.onItemCompleted = { [servers] id in
+        player.onItemCompleted = { [weak self, servers, progress] id in
+            // Sent now: with nothing playing, iOS suspends the app before the
+            // next flush is due, and the server kept a place short of the end
+            // until the app was next opened (§3.100).
+            if id.kind.resumesPosition {
+                self?.runInBackground("Send a finished position") { await progress.flush() }
+            }
             Task {
                 guard let server = servers.server(providing: id.kind),
                       await server.capabilities.recordsPlayCounts
@@ -579,11 +687,27 @@ public final class AppServices {
         // two minutes.
         player.refreshStreams = { [servers] item in
             guard let server = servers.server(id: item.id.serverID) else { return nil }
-            let answer = await Self.answer(within: .seconds(15)) {
-                try? await server.refreshedTimeline(for: item)
+            // Shorter for music, which moves on to the next track rather than
+            // waiting for this one.
+            let limit: Duration = item.kind.isSpokenWord ? .seconds(15) : .seconds(4)
+            let answer = await Self.answer(within: limit) { () -> Result<Timeline?, any Error> in
+                do {
+                    if let timeline = try await server.refreshedTimeline(for: item) { return .success(timeline) }
+                    // Nothing to renew, as far as the adapter knows. Asked
+                    // whether the sign-in still works, which is the one thing
+                    // a stream cannot say for itself; and an Audiobookshelf
+                    // upgraded under a long-lived token learns here that it
+                    // has gone, and has something to renew after all.
+                    try await server.authenticate()
+                    return .success(try await server.refreshedTimeline(for: item))
+                } catch {
+                    return .failure(error)
+                }
             }
-            return answer ?? nil
+            guard let answer else { throw ServerError.network(detail: "timed out") }
+            return try answer.get()
         }
+        player.isStreamRefused = { url in await PinnedURLSession.refuses(url) }
         // The lock screen and CarPlay draw their cover from `NowPlayingPresenter`,
         // which has no server of its own and so could not resolve a `.remote`
         // reference — the one a downloaded track ends up carrying. Wired here
@@ -826,9 +950,44 @@ public final class AppServices {
             return await self.performResume(for: trigger)
         }
         resumeTask = task
-        let decision = await task.value
+        // **Cancelled with its caller.** `await task.value` does not pass
+        // cancellation on, so a resume whose background time had run out, or
+        // whose car had gone, lived on and played whenever its server finally
+        // answered (audit of 1.3, F8).
+        let decision = await withTaskCancellationHandler {
+            await task.value
+        } onCancel: {
+            task.cancel()
+        }
         if resumeTask == task { resumeTask = nil }
         return decision
+    }
+
+    /// Downloads what the listener is part way through and what follows it, if
+    /// they asked for that and there is anything new to ask about.
+    @discardableResult
+    public func keepNextListen() async -> Int {
+        guard pro.keepsNextListen(), nextListen.isDue(progress: progress.knownProgress) else { return 0 }
+        return await nextListen.run(server: servers.server(providing: .audiobook), progress: progress.knownProgress)
+    }
+
+    /// Brings what a speaker is playing back to the phone.
+    public func carryOnHere() async {
+        guard let kind = speakers.handover?.kind else { return }
+        await prepare()
+        prepareForPlayback()
+        await speakers.carryOnHere(with: player, savedQueue: lastPlayed.snapshot(for: kind))
+    }
+
+    public func refreshHandover() async {
+        guard let kind = speakers.handover?.kind else { return }
+        await speakers.refreshHandover(savedQueue: lastPlayed.snapshot(for: kind))
+    }
+
+    /// What the speaker is on, as the phone knows it, for its cover.
+    public var handoverEntry: MediaEntry? {
+        guard let kind = speakers.handover?.kind else { return nil }
+        return speakers.handoverEntry(savedQueue: lastPlayed.snapshot(for: kind))
     }
 
     private func performResume(for trigger: ResumeTrigger) async -> ResumeDecision {
@@ -840,19 +999,44 @@ public final class AppServices {
         // minutes into the drive.
         await prepare()
 
-        let finishedIDs = Set(
+        // A speaker has it (§3.101). Cueing it here as well would hide the way
+        // to bring it back behind a paused copy of the same thing.
+        if trigger == .appOpened, speakers.handover != nil { return .declined(.alreadyPlaying) }
+
+        var finishedIDs = Set(
             progress.knownProgress.lazy.filter(\.value.isFinished).map(\.key)
         )
+        // What is loaded and at its end is finished whatever the record says:
+        // a book with only some of its files on the phone reaches the last of
+        // them without being marked (§3.91), and a button must not start that
+        // over either. The player's own answer, so the two cannot disagree.
+        let loadedBefore = player.item?.id
+        if !trigger.startsOverWhatIsFinished, player.wouldStartFinishedBookOver, let loadedBefore {
+            finishedIDs.insert(loadedBefore)
+        }
         let snapshots = lastPlayed.resumables
+        // What a button plays in a finished book's place: see the rule.
+        let partHeard = ResumeRule.partHeardOnDevice(
+            progress: progress.knownProgress.values,
+            saved: snapshots,
+            entry: { [downloads] id in
+                downloads.canPlayOffline(id) ? downloads.manifest(for: id)?.asMediaEntry : nil
+            }
+        )
         var decision = ResumeRule.decide(
             trigger: trigger,
-            loaded: player.item?.id,
+            loaded: loadedBefore,
             isPlaying: player.isPlaying,
             isOtherAudioPlaying: player.isOtherAudioPlaying,
             snapshots: snapshots,
+            partHeard: partHeard,
             finishedIDs: finishedIDs,
-            isEnabled: listening.resumesInCar
+            isEnabled: listening.resumesInCar,
+            carHasHadItsResume: player.carHasHadItsResume()
         )
+        // Whatever it was: a cue because another app was playing is the
+        // car's answer too, and the driver's to change.
+        if trigger == .carConnected { player.carWasAnswered() }
 
         // **Every candidate, not just the winner.** The report this was rebuilt
         // from — "it resumed a playlist" when a book had been paused three
@@ -876,7 +1060,8 @@ public final class AppServices {
             loaded: \(self.player.item?.id.kind.rawValue ?? "nothing", privacy: .public), \
             playing: \(self.player.isPlaying, privacy: .public), \
             other audio: \(self.player.isOtherAudioPlaying, privacy: .public), \
-            saved: [\(candidates, privacy: .public)]
+            saved: [\(candidates, privacy: .public)], \
+            part way through on the phone: \(partHeard.count, privacy: .public)
             """
         )
 
@@ -905,12 +1090,22 @@ public final class AppServices {
             // "whole thing is here" sent exactly that book to `bootstrap()` and
             // sat it on `connectAll()` for the length of a tunnel (§3.58).
             if let current = snapshot.current, !downloads.canPlayOffline(current.id) {
-                await bootstrap()
+                // Something asked for is not kept waiting on every server:
+                // see `waitBrieflyForServers`. A resume nobody asked for (a
+                // car connecting, the app opening) has nobody waiting, and
+                // goes when the servers are there.
+                if trigger.isExplicit {
+                    await waitBrieflyForServers()
+                } else {
+                    await bootstrap()
+                }
                 // Re-checked after the suspension, and after every one below.
                 // `bootstrap()` can take seconds against a slow server, and a tap
                 // on anything playable in that window is a real choice by the
                 // listener that must not be overwritten by this one.
-                guard player.item == nil else { return .declined(.alreadyPlaying) }
+                // "Anything else", because a finished book may be loaded
+                // under the queue that is taking its place.
+                guard player.item?.id == loadedBefore else { return .declined(.alreadyPlaying) }
                 // **Decided again, now** (pre-submission hardening CC5). What
                 // another app was doing was asked before that wait, which can be
                 // two minutes, and a driver who started a podcast elsewhere in
@@ -930,6 +1125,11 @@ public final class AppServices {
                     PlaybackLog.session.info("Resume became a cue while servers connected")
                     decision = .cue(target)
                 }
+            }
+            // Whoever asked has stopped waiting: see `resume(for:)`.
+            guard !Task.isCancelled else {
+                PlaybackLog.session.info("Resume given up: whoever asked stopped waiting")
+                return .declined(.noLongerWanted)
             }
             prepareForPlayback()
             // `resumeOffset` is `nil` for spoken word, which seeks itself through
@@ -987,7 +1187,9 @@ public final class AppServices {
         // audio on disk to start from, and must not wait on `connectAll()` to
         // do it (§3.58).
         if let current = snapshot.current, !downloads.canPlayOffline(current.id) {
-            await bootstrap()
+            // A tap, which gets an answer: the player says it is loading, and
+            // then why not, and does not sit silent for two minutes.
+            await waitBrieflyForServers()
         }
         prepareForPlayback()
         await player.play(snapshot, beginPaused: false)
@@ -995,9 +1197,7 @@ public final class AppServices {
 
     public func prepareForPlayback() {
         player.resolveItem = { [servers] entry in
-            guard let server = servers.server(providing: entry.id.kind) else {
-                throw ServerError.notAuthenticated
-            }
+            let server = try await servers.serverForPlayback(of: entry.id.kind)
             return try await server.playbackItem(for: entry)
         }
     }
@@ -1021,9 +1221,7 @@ public final class AppServices {
     public func prepareForOfflinePlayback() {
         player.resolveItem = { [servers, downloads] entry in
             if let offline = await downloads.offlineItem(for: entry.id) { return offline }
-            guard let server = servers.server(providing: entry.id.kind) else {
-                throw ServerError.notAuthenticated
-            }
+            let server = try await servers.serverForPlayback(of: entry.id.kind)
             return try await server.playbackItem(for: entry)
         }
     }
@@ -1031,6 +1229,39 @@ public final class AppServices {
 
 #if DEBUG
 extension Showcase {
+    /// An invented Music Assistant with `-quietcastSpeakers`, and none without:
+    /// the App Store's pictures are of the app most people will have.
+    @MainActor
+    private static func showcaseSpeakers(defaults: any KeyValueStore) -> SpeakerStore {
+        let isRequested = ProcessInfo.processInfo.arguments.contains("-quietcastSpeakers")
+        if isRequested { defaults.set("http://192.168.1.10:8095", forKey: SpeakerStore.addressKey) }
+        let sent = Mutex("")
+        let volume = Mutex(35)
+        return SpeakerStore(
+            defaults: defaults,
+            credentials: InMemoryCredentialStore(seed: isRequested ? [SpeakerStore.tokenID: .bearerToken("showcase")] : [:]),
+            send: { _, _, body in
+                let asked = try? JSONSerialization.jsonObject(with: body) as? [String: Any]
+                let command = asked?["command"] as? String
+                let arguments = asked?["args"] as? [String: Any]
+                if command == "player_queues/play_media", let uri = arguments?["media"] as? String ?? (arguments?["media"] as? [String])?.first {
+                    sent.withLock { $0 = String(uri.split(separator: "/").last ?? "") }
+                }
+                if command == "players/cmd/volume_set", let level = arguments?["volume_level"] as? Int {
+                    volume.withLock { $0 = level }
+                }
+                let answer = switch command {
+                case "player_queues/get": #"{"state":"playing","elapsed_time":4500,"current_item":{"media_item":{"provider_mappings":[{"item_id":""# + sent.withLock { $0 } + #""}]}}}"#
+                case "players/all": #"[{"player_id":"a","name":"Bedroom","type":"player","available":true},{"player_id":"b","name":"Kitchen","type":"player","available":true,"playback_state":"playing","current_media":{"title":"Harbour Lights"}},{"player_id":"c","name":"Downstairs","type":"group","available":true},{"player_id":"d","name":"Garden","type":"player","available":false}]"#
+                case "players/get": #"{"player_id":"a","type":"player","volume_level":\#(volume.withLock { $0 })}"#
+                case "providers": #"[{"domain":"opensubsonic","instance_id":"music"},{"domain":"audiobookshelf","instance_id":"books"}]"#
+                default: "null"
+                }
+                return (200, Data(answer.utf8))
+            }
+        )
+    }
+
     /// Everything `AppServices` owns, pointed at the showcase: iOS's
     /// `-quietcastShowcase`, and every debug build on Android.
     @MainActor
@@ -1052,6 +1283,7 @@ extension Showcase {
             ),
             listening: ListeningSettings(defaults: defaults),
             lastPlayed: PlaybackSnapshotStore(directory: root.appending(path: "last-played")),
+            speakers: showcaseSpeakers(defaults: defaults),
             pro: ProStore(purchases: purchases, defaults: defaults)
         )
     }

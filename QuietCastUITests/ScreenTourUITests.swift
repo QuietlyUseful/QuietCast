@@ -321,9 +321,12 @@ final class ScreenTourUITests: XCTestCase {
         robot.selectLibrary(tab: 2)
         robot.selectLibrary(filter: 0)
         robot.settle(upTo: 4)
-        robot.tapFirstCover(column: 1)
+        // The demo account is no admin, so there is no Add a podcast tile
+        // before the first show.
+        robot.tapFirstCover()
         robot.settle(upTo: 5)
         robot.record("40-show")
+        XCTAssertFalse(robot.app.segmentedControls.firstMatch.exists, "the show stop photographed the Library")
         robot.goBack()
         robot.selectLibrary(tab: 0)
     }
@@ -340,6 +343,11 @@ final class ScreenTourUITests: XCTestCase {
         field.typeText("fables")
         robot.settle(upTo: 6)
         robot.record("51-search-results")
+        XCTAssertFalse(
+            // Not "fables": that is in "No Results for “fables”" as well.
+            robot.app.staticTexts.matching(NSPredicate(format: "label CONTAINS[c] 'aesop'")).allElementsBoundByIndex.isEmpty,
+            "the search photographed no result"
+        )
     }
 
     @MainActor
@@ -424,6 +432,102 @@ final class ScreenTourUITests: XCTestCase {
         proRow.tap()
         robot.settle(upTo: 2.5)
         robot.record("87-pro-page-owner")
+    }
+
+    /// Music Assistant (§3.101), over an invented one: neither demo server has
+    /// one, and the developer's names the rooms of their house.
+    @MainActor
+    func test14Speakers() {
+        continueAfterFailure = true
+        let robot = QuietCastRobot(test: self, extraArguments: [
+            "-quietcastShowcase", "-quietcastSpeakers", "-quietcastPro", "owned", "-quietcast.onboardingComplete", "YES"
+        ])
+        robot.app.launch()
+        guard robot.wait(for: robot.tab("Home"), "the tab bar", timeout: 30) else { return }
+        robot.waitForSplash()
+        robot.openTab("Library")
+        robot.selectLibrary(tab: 1)
+        robot.selectLibrary(filter: 0)
+        robot.settle(upTo: 4)
+        robot.tapFirstCover()
+        robot.settle(upTo: 4)
+        guard let play = robot.pagePlayButton() else { return XCTFail("No Play button on the book page") }
+        play.tap()
+        robot.settle(upTo: 4)
+        guard robot.openPlayer() else { return }
+        robot.settle(upTo: 3)
+        robot.record("100-player-with-speakers")
+        robot.assertPlayerFits("spoken")
+        let speaker = robot.app.buttons.matching(identifier: "hifispeaker").firstMatch
+        // At the largest text sizes the player scrolls.
+        for _ in 0..<3 where !(speaker.exists && speaker.isHittable) {
+            // From the line under the progress bar, which keeps a drag begun on
+            // it for itself.
+            robot.app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.71))
+                .press(forDuration: 0.05, thenDragTo: robot.app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.25)))
+            robot.settle(upTo: 2)
+            robot.record("100b-scrolled")
+        }
+        guard robot.tapIfPresent(speaker) else {
+            return XCTFail("No speaker button in the player")
+        }
+        robot.settle(upTo: 3)
+        robot.record("101-speakers")
+        let bedroom = robot.app.buttons.matching(NSPredicate(format: "label CONTAINS 'Bedroom'")).firstMatch
+        guard robot.wait(for: bedroom, "the Bedroom speaker", timeout: 5) else { return }
+        bedroom.tap()
+        let bar = robot.app.buttons.matching(identifier: "playHere").firstMatch
+        XCTAssertTrue(bar.waitForExistence(timeout: 8), "no bar to bring it back with")
+        robot.settle(upTo: 6)
+        robot.record("102-handed-over")
+        // The speaker's own controls (§3.110), from the bar.
+        let controls = robot.app.buttons.matching(identifier: "speakerControls").firstMatch
+        if robot.tapIfPresent(controls) {
+            let volume = robot.app.sliders.matching(identifier: "remoteVolume").firstMatch
+            XCTAssertTrue(volume.waitForExistence(timeout: 8), "no volume slider for a speaker that has a volume")
+            XCTAssertTrue(robot.app.buttons.matching(identifier: "remotePlayPause").firstMatch.exists, "no play or pause for the speaker")
+            XCTAssertTrue(robot.app.buttons.matching(identifier: "remotePlayHere").firstMatch.exists, "no way back in the speaker's controls")
+            robot.settle(upTo: 2)
+            robot.record("102a-speaker-controls")
+            // Done, by where it is: its word is the language's.
+            robot.app.navigationBars.buttons.allElementsBoundByIndex.last { $0.isHittable }?.tap()
+            robot.settle(upTo: 2)
+        } else {
+            XCTFail("The speaker bar does not open the speaker's controls")
+        }
+        robot.app.buttons.matching(identifier: "playHere").firstMatch.tap()
+        let mini = robot.app.descendants(matching: .any).matching(identifier: "miniPlayer").firstMatch
+        XCTAssertTrue(mini.waitForExistence(timeout: 8), "it did not come back to the phone")
+        robot.record("102b-brought-back")
+
+        robot.openTab("Home")
+        guard robot.tapIfPresent(robot.app.navigationBars.buttons.firstMatch) else { return XCTFail("No Settings") }
+        robot.settle(upTo: 2)
+        // Servers is the first row; `test10Settings` walks the rest.
+        robot.app.cells.firstMatch.tap()
+        robot.settle(upTo: 2)
+        robot.record("102c-servers")
+        let books = robot.app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Audiobookshelf'")).firstMatch
+        if robot.tapIfPresent(books) {
+            robot.settle(upTo: 2)
+            robot.record("102d-server-status")
+            // Cancel, at the leading edge; the bar underneath has only Done.
+            robot.app.navigationBars.buttons.allElementsBoundByIndex.first { $0.isHittable && $0.frame.minX < 60 }?.tap()
+            robot.settle(upTo: 2)
+        } else {
+            XCTFail("No Audiobookshelf row")
+        }
+        let row = robot.app.buttons.matching(NSPredicate(format: "label CONTAINS 'Music Assistant'")).firstMatch
+        for _ in 0..<3 where !(row.exists && row.isHittable) { robot.scrollDown() }
+        guard robot.wait(for: row, "the Music Assistant row", timeout: 5) else { return }
+        row.tap()
+        robot.settle(upTo: 2)
+        robot.record("103-music-assistant-connected")
+        robot.scrollDown()
+        robot.app.buttons.matching(NSPredicate(format: "identifier == 'Disconnect' OR label == 'Disconnect'")).firstMatch.tap()
+        robot.settle(upTo: 2)
+        robot.scrollUp()
+        robot.record("104-music-assistant-setup")
     }
 
     @MainActor

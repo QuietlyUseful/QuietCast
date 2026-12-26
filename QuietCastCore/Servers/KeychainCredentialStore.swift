@@ -126,5 +126,10 @@ public struct KeychainCredentialStore: CredentialStoring {
 #if canImport(Security)
 public enum PlatformCredentials {
     public static func store() -> any CredentialStoring { KeychainCredentialStore() }
+    /// Music Assistant's token. Apart from the servers', whose store clears out
+    /// any id that is not a saved server's.
+    public static func speakers() -> any CredentialStoring {
+        KeychainCredentialStore(service: "uk.co.quietlyuseful.quietcast.musicassistant")
+    }
 }
 #endif

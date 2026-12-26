@@ -2,10 +2,11 @@
 
 An iPhone player for the music, audiobooks and podcasts on servers you run
 yourself: **Navidrome** for music, **Audiobookshelf** for audiobooks and
-podcasts. With CarPlay, an Apple Watch remote and Siri. No accounts, no ads, no
-analytics and no third-party code.
+podcasts. With CarPlay, an Apple Watch remote, Siri, and speakers around the
+house through your own Music Assistant. No accounts, no ads, no analytics and
+no third-party code.
 
-This is the source of QuietCast **1.3**, as of 2026-11-17.
+This is the source of QuietCast **1.3.2**, as of 2026-12-26.
 
 ## Why the source is here
 

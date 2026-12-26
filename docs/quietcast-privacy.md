@@ -31,7 +31,7 @@ is ephemeral), and only on that screen. What those hosts learn is what any web
 server learns from a request for a picture: the phone's address and that
 QuietCast asked. **The live privacy page, the in-app Privacy page and Help
 must all say this before 1.3 ships**; the in-app two do (state-of-the-app
-§3.97), the website source does, the live page is the developer's to publish.
+§3.97), the website source does, and the live page has since 2026-12-26.
 
 | Data | Where it lives |
 |---|---|
@@ -42,6 +42,19 @@ must all say this before 1.3 ships**; the in-app two do (state-of-the-app
 | Browse results | On-device cache (Caches), discardable |
 | Settings | `UserDefaults` |
 | Whether Pro was owned at the last check, and free downloads used | `UserDefaults` (`quietcast.pro.lastKnownOwned`, `quietcast.pro.freeDownloadsUsed`). On device only |
+
+**Music Assistant, since 1.3.2 and only if connected** (§3.101): a third server
+the listener runs, at an address they type or accept: `MusicAssistantFinder` browses for
+`_mass._tcp` while its settings page is open. The password is exchanged for a
+token and not kept. It is sent the item's id on their
+own server, the ids queued after it, the position and the speed, when a speaker
+is chosen; it is asked for its list of speakers when the player's sheet or its
+settings page or the Servers page opens, and what the speaker is on while
+something handed over is playing there. With the speaker's controls open
+(§3.110) it is also asked how loud that speaker is, and it is sent a volume, a
+skip or a change of track when the listener makes one. The token has a Keychain service of its own
+(`PlatformCredentials.speakers()`) and goes only to that address. Plain HTTP is
+used only where iOS counts the address as local.
 
 **Positions leave the device**, to Audiobookshelf only, because resuming a book
 on another device is the point of the feature. Music positions do not: Subsonic

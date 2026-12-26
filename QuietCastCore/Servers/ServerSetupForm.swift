@@ -219,6 +219,17 @@ public enum ServerConnectionSummary {
         }
     }
 
+    /// One word for a server's own page, which already names its address.
+    public static func state(of connection: ServerStore.Connection) -> String {
+        switch connection.status {
+        case .idle: CoreStrings.text("Not checked yet")
+        case .connecting: CoreStrings.text("Connecting…")
+        case .connected: CoreStrings.text("Connected")
+        case let .failed(error):
+            error.isAuthenticationFailure ? CoreStrings.text("Sign in again") : CoreStrings.text("Not answering")
+        }
+    }
+
     public static func tone(for connection: ServerStore.Connection?) -> Tone {
         switch connection?.status {
         case .connected: .success

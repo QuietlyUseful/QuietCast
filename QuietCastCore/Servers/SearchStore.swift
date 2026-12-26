@@ -46,6 +46,11 @@ public final class SearchStore {
     /// Every result, flattened. Playback queues from a flat list.
     public private(set) var results: [MediaEntry] = []
     public private(set) var isSearching = false
+    /// Kinds whose server did not answer this query. Their absence from the
+    /// results is not an answer, and "No Results" said it was (§3.100).
+    public private(set) var failedKinds: Set<MediaKind> = []
+    /// How long one server may hold up the others' answers.
+    @ObservationIgnored var searchLimit: Duration = .seconds(12)
     /// Groups the server has another page of (`SearchResults.more`): their
     /// "Load more".
     public private(set) var moreAvailable: Set<SearchLayout.Group> = []
@@ -68,6 +73,9 @@ public final class SearchStore {
 
     @ObservationIgnored private var serversByKind: [MediaKind: any MediaServer] = [:]
     @ObservationIgnored private var task: Task<Void, Never>?
+    /// What was last asked for, as typed: kept so that a change of servers
+    /// can ask it again (`attach`). Not observed; no view reads it.
+    @ObservationIgnored private var askedQuery = ""
     @ObservationIgnored private let defaults: any KeyValueStore
 
     public init(defaults: any KeyValueStore = PlatformDefaults.standard) {
@@ -87,7 +95,8 @@ public final class SearchStore {
         if trimmed.isEmpty { return .idle }
         if trimmed.count < Self.minimumLength { return .tooShort }
         if isSearching { return .searching }
-        return layout.isEmpty ? .nothingFound : .found
+        if layout.isEmpty { return failedKinds.isEmpty ? .nothingFound : .failed }
+        return .found
     }
 
     /// The Library filters an empty Search offers to jump to: each connected
@@ -99,13 +108,18 @@ public final class SearchStore {
     }
 
     public func attach(servers: [MediaKind: any MediaServer]) {
-        let changed = Set(servers.keys) != Set(serversByKind.keys)
-            || servers.contains { serversByKind[$0.key]?.id != $0.value.id }
-        guard changed else { return }
+        // The same objects, not the same ids: see `holdsTheSameServers`.
+        guard !servers.holdsTheSameServers(as: serversByKind) else { return }
         serversByKind = servers
         connectedKinds = Set(servers.keys)
-        // Results from a server that has gone away are not results.
+        // Results from a server that has gone away are not results. But the
+        // words in the field are still the question, and the field does not
+        // change when a server does: asked again, of the servers there are
+        // now. Clearing alone left "No Results" under a query until the
+        // listener typed something.
+        let asked = askedQuery
         clear()
+        if !asked.isEmpty { search(asked) }
     }
 
     /// Reading order for the groups: the same order as the Library tabs, so the
@@ -132,18 +146,21 @@ public final class SearchStore {
     public func search(_ query: String) {
         task?.cancel()
         resetPaging()
+        askedQuery = query
 
         let trimmed = query.trimmingCharacters(in: .whitespacesAndNewlines)
         guard trimmed.count >= Self.minimumLength else {
             sections = []
             results = []
             layout = .empty
+            failedKinds = []
             isSearching = false
             return
         }
 
         isSearching = true
         let targets = serversByKind
+        let limit = searchLimit
 
         task = Task { [weak self] in
             try? await Task.sleep(for: .milliseconds(300))
@@ -151,22 +168,29 @@ public final class SearchStore {
 
             var found: [Section] = []
             var more: Set<SearchLayout.Group> = []
-            await withTaskGroup(of: (MediaKind, SearchResults).self) { group in
+            var failed: Set<MediaKind> = []
+            await withTaskGroup(of: (MediaKind, SearchResults?).self) { group in
                 for (kind, server) in targets {
                     group.addTask {
-                        do {
-                            return (kind, try await server.search(trimmed, scope: .kind(kind)))
-                        } catch {
+                        let answer = await AppServices.answer(within: limit) { () -> Result<SearchResults, any Error> in
+                            do { return .success(try await server.search(trimmed, scope: .kind(kind))) } catch { return .failure(error) }
+                        } ?? .failure(ServerError.network(detail: "timed out"))
+                        switch answer {
+                        case let .success(results):
+                            return (kind, results)
+                        case let .failure(error):
                             // One server failing must not empty the whole
                             // screen — the others still have answers.
                             ServerLog.library.error(
                                 "Search failed for \(kind.rawValue, privacy: .public): \(LogSafe.describe(error), privacy: .public)"
                             )
-                            return (kind, .empty)
+                            return (kind, nil)
                         }
                     }
                 }
-                for await (kind, answer) in group where !answer.entries.isEmpty {
+                for await (kind, answer) in group {
+                    guard let answer else { failed.insert(kind); continue }
+                    guard !answer.entries.isEmpty else { continue }
                     found.append(Section(kind: kind, entries: answer.entries))
                     // Only a group this server's kind fills can be paged here.
                     more.formUnion(answer.more.filter { $0.kind == kind })
@@ -181,6 +205,7 @@ public final class SearchStore {
             answeredQuery = trimmed
             fetchedCounts = Dictionary(grouping: results) { SearchLayout.Group(role: $0.role) }.mapValues(\.count)
             moreAvailable = more
+            failedKinds = failed
             // **Not remembered here.** This runs whenever typing pauses, and
             // real typing pauses between letters: the developer's recents read
             // "Sch", "Schmi", "Schmig" (2026-09-27). A query becomes a recent
@@ -195,10 +220,17 @@ public final class SearchStore {
     public func clear() {
         task?.cancel()
         resetPaging()
+        askedQuery = ""
         sections = []
         results = []
         layout = .empty
+        failedKinds = []
         isSearching = false
+    }
+
+    /// The servers behind `failedKinds`, named once each.
+    public var unansweredServers: [String] {
+        ServerKind.allCases.filter { !failedKinds.isDisjoint(with: $0.providedKinds) }.map(\.displayName)
     }
 
     // MARK: - Load more
@@ -391,6 +423,8 @@ public enum SearchState: Equatable, Sendable {
     /// Fewer than `SearchStore.minimumLength` characters.
     case tooShort
     case searching
+    /// Nothing to show, and a server that did not answer.
+    case failed
     case nothingFound
     case found
 }

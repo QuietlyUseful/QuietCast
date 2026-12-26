@@ -309,7 +309,7 @@ project.targets.each do |target|
     config.build_settings['CLANG_ENABLE_OBJC_WEAK'] = 'YES'
     config.build_settings['CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER'] = 'YES'
     config.build_settings['SWIFT_VERSION'] = '6.0'
-    config.build_settings['MARKETING_VERSION'] = '1.3'
+    config.build_settings['MARKETING_VERSION'] = '1.3.2'
     config.build_settings['CURRENT_PROJECT_VERSION'] = build_number
     config.build_settings['CODE_SIGN_STYLE'] = 'Automatic'
     config.build_settings['GENERATE_INFOPLIST_FILE'] = 'NO'

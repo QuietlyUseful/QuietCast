@@ -31,8 +31,12 @@
 		<key>NSAllowsLocalNetworking</key>
 		<true/>
 	</dict>
+	<key>NSBonjourServices</key>
+	<array>
+		<string>_mass._tcp</string>
+	</array>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>QuietCast needs local network access to reach your Navidrome and Audiobookshelf servers when they are on your home network.</string>
+	<string>QuietCast needs local network access to reach your Navidrome, Audiobookshelf and Music Assistant servers when they are on your home network.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<!-- Required for CarPlay: the car's scene and the phone's window are two

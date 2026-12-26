@@ -146,7 +146,9 @@ struct MiniPlayerBar: View {
                 // In both placements now. The album (or chapter) is what
                 // tells two tracks with the same name apart, and the inline
                 // capsule has the height for a second, smaller line.
-                if let detail = MiniPlayerText.detail(for: item, chapterTitle: controller.currentChapter?.title) {
+                // Why it stopped, while it has: the play button beside it
+                // tries again (§3.99).
+                if let detail = controller.status.failureReason ?? subtitle(for: item) {
                     Text(detail)
                         .font(isInline ? .caption2 : QuietTypography.caption)
                         .foregroundStyle(QuietColours.textSecondary)
@@ -464,6 +466,7 @@ struct MiniPlayerBar: View {
     private func accessibilityLabel(for item: PlaybackItem) -> String {
         var parts = [item.title]
         if let subtitle = subtitle(for: item) { parts.append(subtitle) }
+        if let reason = controller.status.failureReason { parts.append(reason) }
         parts.append(
             controller.status == .loading
                 ? String(localized: "loading")

@@ -4,7 +4,7 @@ import QuietCastCore
 /// Siri/Shortcuts entry points for transport control.
 ///
 /// Anything that starts playback starts with
-/// `AppServices.prepareForBackgroundWork()`, which is safe to call
+/// `AppServices.ready(within:)`, which is safe to call
 /// repeatedly, because Siri can invoke one of these before the app has
 /// launched this session. Pause and the skips do not wait for servers at
 /// all, and Next and Previous only in a process that has never attached them
@@ -12,9 +12,9 @@ import QuietCastCore
 /// servers without attaching them, so a position recorded from a cold Siri
 /// start was never pushed.
 @MainActor
-private func readyServices() async -> AppServices {
+private func readyServices(within limit: Duration) async -> AppServices {
     let services = AppServices.shared
-    await services.prepareForBackgroundWork()
+    await services.ready(within: limit)
     return services
 }
 
@@ -31,7 +31,8 @@ struct PlayIntent: AudioPlaybackIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult {
-        let services = await readyServices()
+        // `resume` waits for a server itself when the audio is not here.
+        let services = await readyServices(within: .seconds(3))
         // `.listenerAsked` is the one trigger that overrules everything:
         // staleness, whether the item is finished, and what another app is
         // doing. Somebody said "play".
@@ -135,7 +136,7 @@ struct PlayMediaIntent: AudioPlaybackIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult {
-        let services = await readyServices()
+        let services = await readyServices(within: .seconds(8))
         guard let entry = MediaLookup.entry(fromIdentifier: item.id) else {
             throw MediaIntentError.notFound
         }

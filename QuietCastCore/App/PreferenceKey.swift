@@ -13,6 +13,7 @@ import Foundation
 /// A key read in one place only stays beside that place.
 public enum PreferenceKey {
     public static let autoDownloadsNewEpisodes = "quietcast.podcasts.autoDownload"
+    public static let keepsNextListen = "quietcast.downloads.keepsNext"
     public static let downloadsAllowCellular = "quietcast.downloads.allowsCellular"
     public static let downloadQuality = "quietcast.downloads.quality"
     public static let downloadStorageLimit = "quietcast.downloads.storageLimit"

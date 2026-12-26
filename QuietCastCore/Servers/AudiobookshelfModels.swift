@@ -9,6 +9,8 @@ import Foundation
 public struct ABSLibraryItem: Decodable, Sendable {
     public let id: String
     public let mediaType: String?
+    /// Which library it is in: not always the one the Library tab shows.
+    public let libraryId: String?
     public let media: Media?
     public let numFiles: Int?
     /// The server's own verdict that the files behind this item have gone.
@@ -53,6 +55,19 @@ public struct ABSLibraryItem: Decodable, Sendable {
         public let authorName: String?
         public let narratorName: String?
         public let seriesName: String?
+        /// Each series the book is in. An expanded item sends a list, and a
+        /// listing filtered by series a single object, which is not needed
+        /// here and must not fail the decode.
+        public let series: Series?
+
+        public struct Series: Decodable, Sendable {
+            public struct Entry: Decodable, Sendable { public let id: String }
+            public let entries: [Entry]
+            public init(from decoder: any Decoder) {
+                let container = try? decoder.singleValueContainer()
+                entries = (try? container?.decode([Entry].self)) ?? []
+            }
+        }
         public let publishedYear: String?
         /// Podcasts use `author` where books use `authorName`.
         public let author: String?

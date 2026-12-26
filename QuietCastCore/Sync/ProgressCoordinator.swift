@@ -50,6 +50,15 @@ public final class ProgressCoordinator {
     /// Positions known locally, for showing progress in the library.
     public private(set) var knownProgress: [MediaID: LocalProgress] = [:]
 
+    /// When positions were last read from or sent to a server, this launch.
+    public private(set) var lastSync: Date?
+
+    /// Places heard here that a server has not been told about yet.
+    public func waitingToSend() async -> Int {
+        await lastRecord?.value
+        return await store.pending().count
+    }
+
     public init(store: ProgressStore = ProgressStore()) {
         self.store = store
     }
@@ -255,11 +264,16 @@ public final class ProgressCoordinator {
             let remote = try await server.fetchProgress(since: nil)
             lastPull = Date()
             lastPullFailure = nil
-            for entry in remote where entry.id != activeItem {
+            var moved: Set<MediaID> = []
+            for entry in remote where takesRemote(entry.id) {
+                if await owesItsOwnPlace(entry.id) { continue }
+                let before = knownProgress[entry.id]
                 if await store.merge(entry) {
                     knownProgress[entry.id] = await store.progress(for: entry.id)
+                    if Self.isAnotherPlace(entry, than: before) { moved.insert(entry.id) }
                 }
             }
+            tellCue(of: moved)
         } catch {
             // Offline is not an error here — the local position still applies.
             lastPullFailure = Date()
@@ -270,6 +284,73 @@ public final class ProgressCoordinator {
     }
 
     // MARK: - Recording
+
+    /// The newest position on its way into the store, which a flush waits for.
+    @ObservationIgnored private var lastRecord: Task<Void, Never>?
+
+    /// Whether the active item is loaded without being listened to: a cue.
+    /// Asked at the moment of each merge, of whoever holds the player.
+    @ObservationIgnored public var activeItemIsOnlyCued: @MainActor () -> Bool = { false }
+
+    /// Whether the active item is loaded and paused: listened to here, but
+    /// not at this moment. `PlaybackController.isPaused`, wired in
+    /// `AppServices`.
+    @ObservationIgnored public var activeItemIsPaused: @MainActor () -> Bool = { false }
+
+    /// The server held another place for the item that is cued or paused,
+    /// and it has been taken: the player is in the wrong place now.
+    @ObservationIgnored public var onCueOutdated: (@MainActor (MediaID) -> Void)?
+
+    /// Whether a server's record for this item may replace the phone's.
+    ///
+    /// **Not for what is playing**: the player is ahead of anything a server
+    /// can say, and a merge would rewind it. **But a cue is not listening**
+    /// (§3.108). The app cues the last book at launch from its own record,
+    /// before any server is attached, and every pull after that left the
+    /// loaded item out: a place reached on another device never arrived,
+    /// Play started from the old one, and the first position reported wrote
+    /// the old place over the newer one on the server.
+    ///
+    /// **Nor is a pause** (the developer's decision, 2026-12-26, §3.109): a
+    /// book paused on the phone and left loaded, then listened to on
+    /// another device, carried on from the phone's old place for the same
+    /// reason. See `owesItsOwnPlace` and `isAnotherPlace` for what keeps
+    /// that from moving a listener who has gone nowhere.
+    private func takesRemote(_ id: MediaID) -> Bool {
+        id != activeItem || activeItemIsOnlyCued() || activeItemIsPaused()
+    }
+
+    /// Whether the phone holds a place for the paused item that no server
+    /// has been sent. Then the phone knows better, whatever the dates say:
+    /// the server stamps a record when it arrives, by its own clock, so an
+    /// older place can carry a later date than the one the listener paused
+    /// at a moment ago with no signal. Only for what was listened to here;
+    /// a cue has reported nothing and owes nothing.
+    private func owesItsOwnPlace(_ id: MediaID) async -> Bool {
+        guard id == activeItem, activeItemIsPaused(), !activeItemIsOnlyCued() else { return false }
+        return await store.pending().contains { $0.id == id }
+    }
+
+    /// Whether the server's record is somewhere other than the phone's was.
+    ///
+    /// **The server's echo of the phone's own pause is not another place.**
+    /// It comes back with the same position and a later date, is merged as
+    /// newer, and would move the player to `ResumePolicy.startPosition` of
+    /// it: the same place less the rewind for however long ago that was. A
+    /// listener who paused for lunch would be put back thirty seconds by
+    /// the next pull.
+    static func isAnotherPlace(_ remote: RemoteProgress, than local: LocalProgress?) -> Bool {
+        guard let local else { return true }
+        return local.isFinished != remote.isFinished || abs(local.position - remote.position) >= 1
+    }
+
+    /// Says so when what a pull moved is the item now cued or paused. Asked
+    /// at the end of the pull, not at each merge: the cue may have been
+    /// made, from the older record, while the answer was on its way.
+    private func tellCue(of moved: Set<MediaID>) {
+        guard let activeItem, moved.contains(activeItem), activeItemIsOnlyCued() || activeItemIsPaused() else { return }
+        onCueOutdated?(activeItem)
+    }
 
     public func beginPlayback(of id: MediaID) {
         if let previous = activeItem, previous != id { endListening(to: previous) }
@@ -300,7 +381,7 @@ public final class ProgressCoordinator {
     public func record(_ id: MediaID, position: TimeInterval, duration: TimeInterval) {
         guard id.kind.resumesPosition else { return }
 
-        Task {
+        lastRecord = Task {
             await store.record(
                 id,
                 position: position,
@@ -401,6 +482,8 @@ public final class ProgressCoordinator {
         // arms a new timer rather than assuming the one it is riding on will
         // still pick it up.
         flushDeadline = nil
+        // So that a flush asked for straight after a position sends that one.
+        await lastRecord?.value
 
         let owed = await store.pending()
         guard !owed.isEmpty else { return }
@@ -424,6 +507,7 @@ public final class ProgressCoordinator {
 
         if !pushed.isEmpty {
             await store.markPushed(pushed)
+            lastSync = Date()
             ServerLog.library.info("Pushed \(pushed.count, privacy: .public) progress update(s)")
         }
 
@@ -530,6 +614,7 @@ public final class ProgressCoordinator {
         //
         // That ran at launch, on every foreground, and on every CarPlay
         // connection — the paths that were already too slow.
+        var moved: Set<MediaID> = []
         var seen: Set<UUID> = []
         let sources = serversByKind
             .filter { syncs($0.key) }
@@ -550,8 +635,13 @@ public final class ProgressCoordinator {
                 let remote = try await server.fetchProgress(since: nil)
                 fetched += remote.count
                 succeeded = true
-                for entry in remote where entry.id != activeItem {
-                    await store.merge(entry)
+                for entry in remote where takesRemote(entry.id) {
+                    if await owesItsOwnPlace(entry.id) { continue }
+                    // `knownProgress` is not replaced until the loop is over,
+                    // so this is the phone's record as the pull found it.
+                    if await store.merge(entry), Self.isAnotherPlace(entry, than: knownProgress[entry.id]) {
+                        moved.insert(entry.id)
+                    }
                     updated[entry.id] = await store.progress(for: entry.id)
                 }
             } catch {
@@ -564,11 +654,16 @@ public final class ProgressCoordinator {
         }
 
         knownProgress = updated
+        // After `knownProgress`, which is where its new place is read from.
+        tellCue(of: moved)
         // Only once a server actually answered. Stamping it up front — or after
         // a round where every server failed — meant a pull that was cancelled
         // silenced the next thirty seconds of attempts, which is precisely how
         // Home came up empty and stayed empty until someone pulled to refresh.
-        if succeeded { lastPull = Date() }
+        if succeeded {
+            lastPull = Date()
+            lastSync = lastPull
+        }
         ServerLog.library.info(
             "Progress pull: \(fetched, privacy: .public) fetched, \(self.knownProgress.count, privacy: .public) known"
         )

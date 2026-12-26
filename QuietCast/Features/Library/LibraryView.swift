@@ -163,7 +163,7 @@ struct LibraryView: View {
             // Keyed on which kinds are actually connected, so this re-runs as
             // servers come online or drop out. Keying on `connections.count`
             // meant it fired once at launch, before anything had connected.
-            .task(id: servers.connectedKinds) {
+            .task(id: servers.attachment) {
                 // Unplayed hides what has been listened to, and positions belong
                 // to the coordinator rather than the browse store.
                 store.isFinished = { [progress] id in
@@ -715,7 +715,7 @@ struct LibraryView: View {
                 }
             }
 
-            if store.isLoadingMore {
+            if store.isLoadingMore || store.hasPagingFailed {
                 pagingFooter
                     .listRowBackground(Color.clear)
                     .listRowSeparator(.hidden)
@@ -746,6 +746,17 @@ struct LibraryView: View {
             .padding(.vertical, 16)
             .accessibilityElement(children: .combine)
             .accessibilityLabel("Loading more")
+        } else if store.hasPagingFailed {
+            HStack(spacing: 12) {
+                Text("Couldn't load more")
+                    .font(QuietTypography.caption)
+                    .foregroundStyle(QuietColours.textSecondary)
+                Button("Try again") { Task { await store.loadMore() } }
+                    .buttonStyle(.glass)
+                    .font(QuietTypography.itemSubtitle.weight(.semibold))
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 12)
         }
     }
 

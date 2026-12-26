@@ -145,6 +145,19 @@ public enum PinnedURLSession {
         }
     }
 
+    /// Whether the server refuses `url` as it stands, credential included.
+    ///
+    /// Two bytes are asked for. A server that ignores the range and sends the
+    /// whole file is cut off at the limit, which throws, and is an answer: it
+    /// was not refusing. So is no answer at all, since nothing can be signed
+    /// afresh without one.
+    static func refuses(_ url: URL) async -> Bool {
+        var request = URLRequest(url: url, timeoutInterval: 10)
+        request.setValue("bytes=0-1", forHTTPHeaderField: "Range")
+        guard let (_, response) = try? await shared.data(for: request, limit: 4096) else { return false }
+        return [401, 403].contains((response as? HTTPURLResponse)?.statusCode ?? 0)
+    }
+
     /// The most a cover may be. Covers are asked for at 600 pixels, a few
     /// hundred kilobytes; a server that ignores the size and sends the
     /// original is still nowhere near this.

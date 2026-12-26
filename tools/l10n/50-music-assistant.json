@@ -1,0 +1,392 @@
+{
+  "Access token": {
+    "ar": "رمز الوصول",
+    "de": "Zugriffstoken",
+    "es": "Token de acceso",
+    "fr": "Jeton d’accès",
+    "it": "Token di accesso",
+    "nl": "Toegangstoken",
+    "pt-BR": "Token de acesso",
+    "tr": "Erişim belirteci"
+  },
+  "AirPlay and Bluetooth": {
+    "ar": "AirPlay وBluetooth",
+    "de": "AirPlay und Bluetooth",
+    "es": "AirPlay y Bluetooth",
+    "fr": "AirPlay et Bluetooth",
+    "it": "AirPlay e Bluetooth",
+    "nl": "AirPlay en Bluetooth",
+    "pt-BR": "AirPlay e Bluetooth",
+    "tr": "AirPlay ve Bluetooth"
+  },
+  "Carry on listening on a speaker. Music Assistant is a free, self-hosted server that plays to speakers around your home. Connect it, and the player can send what you are listening to there, from the same place.": {
+    "ar": "تابع الاستماع على مكبر صوت. Music Assistant خادم مجاني تستضيفه بنفسك ويشغّل الصوت على مكبرات الصوت في منزلك. اربطه ليتمكن المشغّل من إرسال ما تستمع إليه إليها، من الموضع نفسه.",
+    "de": "Höre auf einem Lautsprecher weiter. Music Assistant ist ein kostenloser, selbst gehosteter Server, der auf Lautsprechern in deinem Zuhause abspielt. Verbinde ihn, und der Player kann das, was du gerade hörst, an derselben Stelle dorthin senden.",
+    "es": "Sigue escuchando en un altavoz. Music Assistant es un servidor gratuito y autoalojado que reproduce en los altavoces de tu casa. Conéctalo y el reproductor podrá enviar allí lo que escuchas, desde el mismo punto.",
+    "fr": "Continuez l’écoute sur une enceinte. Music Assistant est un serveur gratuit et auto-hébergé qui diffuse sur les enceintes de votre domicile. Connectez-le, et le lecteur pourra y envoyer ce que vous écoutez, au même endroit.",
+    "it": "Continua l’ascolto su un altoparlante. Music Assistant è un server gratuito e self-hosted che riproduce sugli altoparlanti di casa. Collegalo e il lettore potrà inviare lì ciò che ascolti, dallo stesso punto.",
+    "nl": "Luister verder op een speaker. Music Assistant is een gratis server die je zelf host en die afspeelt op speakers in huis. Verbind hem, en de speler kan wat je luistert daarheen sturen, vanaf hetzelfde punt.",
+    "pt-BR": "Continue ouvindo em uma caixa de som. O Music Assistant é um servidor gratuito e auto-hospedado que toca nas caixas de som da sua casa. Conecte-o, e o player poderá enviar para lá o que você está ouvindo, do mesmo ponto.",
+    "tr": "Dinlemeye bir hoparlörde devam edin. Music Assistant, evinizdeki hoparlörlerde çalan, kendi barındırdığınız ücretsiz bir sunucudur. Bağladığınızda oynatıcı, dinlediğinizi aynı yerden oraya gönderebilir."
+  },
+  "Carrying on, on a speaker": {
+    "ar": "المتابعة على مكبر صوت",
+    "de": "Auf einem Lautsprecher weiterhören",
+    "es": "Seguir en un altavoz",
+    "fr": "Continuer sur une enceinte",
+    "it": "Continuare su un altoparlante",
+    "nl": "Verder luisteren op een speaker",
+    "pt-BR": "Continuar em uma caixa de som",
+    "tr": "Hoparlörde devam etmek"
+  },
+  "A speaker is missing, or will not play": {
+    "ar": "مكبر صوت مفقود أو لا يعمل",
+    "de": "Ein Lautsprecher fehlt oder spielt nicht",
+    "es": "Falta un altavoz o no reproduce",
+    "fr": "Une enceinte manque ou ne lit rien",
+    "it": "Un altoparlante manca o non riproduce",
+    "nl": "Een speaker ontbreekt of speelt niet af",
+    "pt-BR": "Uma caixa de som não aparece ou não toca",
+    "tr": "Bir hoparlör görünmüyor veya çalmıyor"
+  },
+  "Disconnect": {
+    "ar": "قطع الاتصال",
+    "de": "Trennen",
+    "es": "Desconectar",
+    "fr": "Déconnecter",
+    "it": "Scollega",
+    "nl": "Verbinding verbreken",
+    "pt-BR": "Desconectar",
+    "tr": "Bağlantıyı kes"
+  },
+  "Music Assistant": {
+    "ar": "Music Assistant",
+    "de": "Music Assistant",
+    "es": "Music Assistant",
+    "fr": "Music Assistant",
+    "it": "Music Assistant",
+    "nl": "Music Assistant",
+    "pt-BR": "Music Assistant",
+    "tr": "Music Assistant"
+  },
+  "No speakers are available in Music Assistant.": {
+    "ar": "لا توجد مكبرات صوت متاحة في Music Assistant.",
+    "de": "In Music Assistant sind keine Lautsprecher verfügbar.",
+    "es": "No hay altavoces disponibles en Music Assistant.",
+    "fr": "Aucune enceinte n’est disponible dans Music Assistant.",
+    "it": "Nessun altoparlante disponibile in Music Assistant.",
+    "nl": "Er zijn geen speakers beschikbaar in Music Assistant.",
+    "pt-BR": "Nenhuma caixa de som disponível no Music Assistant.",
+    "tr": "Music Assistant’ta kullanılabilir hoparlör yok."
+  },
+  "Play on": {
+    "ar": "التشغيل على",
+    "de": "Wiedergabe auf",
+    "es": "Reproducir en",
+    "fr": "Lire sur",
+    "it": "Riproduci su",
+    "nl": "Afspelen op",
+    "pt-BR": "Tocar em",
+    "tr": "Şurada çal"
+  },
+  "Play on a speaker": {
+    "ar": "التشغيل على مكبر صوت",
+    "de": "Auf einem Lautsprecher abspielen",
+    "es": "Reproducir en un altavoz",
+    "fr": "Lire sur une enceinte",
+    "it": "Riproduci su un altoparlante",
+    "nl": "Afspelen op een speaker",
+    "pt-BR": "Tocar em uma caixa de som",
+    "tr": "Hoparlörde çal"
+  },
+  "Playback carries on from the same place on the speaker, and stops on this iPhone.": {
+    "ar": "يتابع التشغيل من الموضع نفسه على مكبر الصوت، ويتوقف على هذا الـ iPhone.",
+    "de": "Die Wiedergabe läuft an derselben Stelle auf dem Lautsprecher weiter und stoppt auf diesem iPhone.",
+    "es": "La reproducción sigue desde el mismo punto en el altavoz y se detiene en este iPhone.",
+    "fr": "La lecture continue au même endroit sur l’enceinte et s’arrête sur cet iPhone.",
+    "it": "La riproduzione continua dallo stesso punto sull’altoparlante e si ferma su questo iPhone.",
+    "nl": "Het afspelen gaat vanaf hetzelfde punt verder op de speaker en stopt op deze iPhone.",
+    "pt-BR": "A reprodução continua do mesmo ponto na caixa de som e para neste iPhone.",
+    "tr": "Çalma aynı yerden hoparlörde devam eder ve bu iPhone’da durur."
+  },
+  "Playing %@": {
+    "ar": "يشغّل %@",
+    "de": "Spielt %@",
+    "es": "Reproduciendo %@",
+    "fr": "Lecture de %@",
+    "it": "In riproduzione: %@",
+    "nl": "Speelt %@ af",
+    "pt-BR": "Tocando %@",
+    "tr": "Çalıyor: %@"
+  },
+  "Playing on %@": {
+    "ar": "يعمل على %@",
+    "de": "Wiedergabe auf %@",
+    "es": "Reproduciendo en %@",
+    "fr": "Lecture sur %@",
+    "it": "In riproduzione su %@",
+    "nl": "Speelt af op %@",
+    "pt-BR": "Tocando em %@",
+    "tr": "Çaldığı yer: %@"
+  },
+  "Playing something else": {
+    "ar": "يشغّل شيئًا آخر",
+    "de": "Spielt etwas anderes",
+    "es": "Reproduciendo otra cosa",
+    "fr": "Lit autre chose",
+    "it": "Sta riproducendo altro",
+    "nl": "Speelt iets anders af",
+    "pt-BR": "Tocando outra coisa",
+    "tr": "Başka bir şey çalıyor"
+  },
+  "Speakers": {
+    "ar": "مكبرات الصوت",
+    "de": "Lautsprecher",
+    "es": "Altavoces",
+    "fr": "Enceintes",
+    "it": "Altoparlanti",
+    "nl": "Speakers",
+    "pt-BR": "Caixas de som",
+    "tr": "Hoparlörler"
+  },
+  "This iPhone": {
+    "ar": "هذا الـ iPhone",
+    "de": "Dieses iPhone",
+    "es": "Este iPhone",
+    "fr": "Cet iPhone",
+    "it": "Questo iPhone",
+    "nl": "Deze iPhone",
+    "pt-BR": "Este iPhone",
+    "tr": "Bu iPhone"
+  },
+  "While something is playing, open the player and tap the speaker button to choose where it carries on.": {
+    "ar": "أثناء التشغيل، افتح المشغّل واضغط على زر مكبر الصوت لاختيار مكان المتابعة.",
+    "de": "Öffne während der Wiedergabe den Player und tippe auf die Lautsprechertaste, um zu wählen, wo es weitergeht.",
+    "es": "Mientras suena algo, abre el reproductor y toca el botón del altavoz para elegir dónde continúa.",
+    "fr": "Pendant la lecture, ouvrez le lecteur et touchez le bouton de l’enceinte pour choisir où elle continue.",
+    "it": "Durante la riproduzione apri il lettore e tocca il pulsante dell’altoparlante per scegliere dove continuare.",
+    "nl": "Open tijdens het afspelen de speler en tik op de speakerknop om te kiezen waar het verdergaat.",
+    "pt-BR": "Com algo tocando, abra o player e toque no botão da caixa de som para escolher onde continuar.",
+    "tr": "Bir şey çalarken oynatıcıyı açın ve nerede devam edeceğini seçmek için hoparlör düğmesine dokunun."
+  },
+  "Enter Music Assistant's address, such as http://192.168.1.10:8095.": {
+    "ar": "أدخل عنوان Music Assistant، مثل http://192.168.1.10:8095.",
+    "de": "Gib die Adresse von Music Assistant ein, zum Beispiel http://192.168.1.10:8095.",
+    "es": "Introduce la dirección de Music Assistant, como http://192.168.1.10:8095.",
+    "fr": "Saisissez l’adresse de Music Assistant, par exemple http://192.168.1.10:8095.",
+    "it": "Inserisci l’indirizzo di Music Assistant, ad esempio http://192.168.1.10:8095.",
+    "nl": "Voer het adres van Music Assistant in, bijvoorbeeld http://192.168.1.10:8095.",
+    "pt-BR": "Digite o endereço do Music Assistant, como http://192.168.1.10:8095.",
+    "tr": "Music Assistant adresini girin, örneğin http://192.168.1.10:8095."
+  },
+  "Music Assistant can't be reached. Check that it is running and that you are on the same network.": {
+    "ar": "تعذّر الوصول إلى Music Assistant. تأكد من أنه يعمل ومن أنك على الشبكة نفسها.",
+    "de": "Music Assistant ist nicht erreichbar. Prüfe, ob es läuft und ob du im selben Netzwerk bist.",
+    "es": "No se puede acceder a Music Assistant. Comprueba que esté en marcha y que estés en la misma red.",
+    "fr": "Music Assistant est injoignable. Vérifiez qu’il est en marche et que vous êtes sur le même réseau.",
+    "it": "Impossibile raggiungere Music Assistant. Verifica che sia in esecuzione e di essere sulla stessa rete.",
+    "nl": "Music Assistant is niet bereikbaar. Controleer of het actief is en of je op hetzelfde netwerk zit.",
+    "pt-BR": "Não foi possível acessar o Music Assistant. Verifique se ele está em execução e se você está na mesma rede.",
+    "tr": "Music Assistant’a ulaşılamıyor. Çalıştığından ve aynı ağda olduğunuzdan emin olun."
+  },
+  "Music Assistant can't find %@. Check that it is connected to the same server as QuietCast.": {
+    "ar": "لا يستطيع Music Assistant العثور على %@. تأكد من أنه متصل بالخادم نفسه الذي يستخدمه QuietCast.",
+    "de": "Music Assistant kann %@ nicht finden. Prüfe, ob es mit demselben Server verbunden ist wie QuietCast.",
+    "es": "Music Assistant no encuentra %@. Comprueba que esté conectado al mismo servidor que QuietCast.",
+    "fr": "Music Assistant ne trouve pas %@. Vérifiez qu’il est connecté au même serveur que QuietCast.",
+    "it": "Music Assistant non trova %@. Verifica che sia collegato allo stesso server di QuietCast.",
+    "nl": "Music Assistant kan %@ niet vinden. Controleer of het met dezelfde server is verbonden als QuietCast.",
+    "pt-BR": "O Music Assistant não encontrou %@. Verifique se ele está conectado ao mesmo servidor que o QuietCast.",
+    "tr": "Music Assistant şunu bulamıyor: %@. QuietCast ile aynı sunucuya bağlı olduğundan emin olun."
+  },
+  "Music Assistant couldn't play this on that speaker.": {
+    "ar": "تعذّر على Music Assistant تشغيل هذا على مكبر الصوت ذاك.",
+    "de": "Music Assistant konnte das auf diesem Lautsprecher nicht abspielen.",
+    "es": "Music Assistant no ha podido reproducir esto en ese altavoz.",
+    "fr": "Music Assistant n’a pas pu lire ceci sur cette enceinte.",
+    "it": "Music Assistant non è riuscito a riprodurlo su quell’altoparlante.",
+    "nl": "Music Assistant kon dit niet afspelen op die speaker.",
+    "pt-BR": "O Music Assistant não conseguiu tocar isto nessa caixa de som.",
+    "tr": "Music Assistant bunu o hoparlörde çalamadı."
+  },
+  "Music Assistant isn't connected to %@. Add it there as a music source first.": {
+    "ar": "‏Music Assistant غير متصل بـ %@. أضفه هناك كمصدر موسيقى أولًا.",
+    "de": "Music Assistant ist nicht mit %@ verbunden. Füge es dort zuerst als Musikquelle hinzu.",
+    "es": "Music Assistant no está conectado a %@. Añádelo allí primero como fuente de música.",
+    "fr": "Music Assistant n’est pas connecté à %@. Ajoutez-le d’abord là-bas comme source de musique.",
+    "it": "Music Assistant non è collegato a %@. Aggiungilo prima lì come sorgente musicale.",
+    "nl": "Music Assistant is niet verbonden met %@. Voeg het daar eerst toe als muziekbron.",
+    "pt-BR": "O Music Assistant não está conectado ao %@. Adicione-o lá primeiro como fonte de música.",
+    "tr": "Music Assistant şuna bağlı değil: %@. Önce orada müzik kaynağı olarak ekleyin."
+  },
+  "That address answered, but not as Music Assistant. Check the address and the port, which is usually 8095.": {
+    "ar": "استجاب ذلك العنوان، لكن ليس بصفته Music Assistant. تحقق من العنوان والمنفذ، وهو عادةً 8095.",
+    "de": "Unter dieser Adresse antwortet etwas anderes als Music Assistant. Prüfe die Adresse und den Port, meist 8095.",
+    "es": "Esa dirección ha respondido, pero no es Music Assistant. Comprueba la dirección y el puerto, que suele ser 8095.",
+    "fr": "Cette adresse a répondu, mais ce n’est pas Music Assistant. Vérifiez l’adresse et le port, généralement 8095.",
+    "it": "Quell’indirizzo ha risposto, ma non è Music Assistant. Controlla l’indirizzo e la porta, di solito 8095.",
+    "nl": "Dat adres antwoordde, maar niet als Music Assistant. Controleer het adres en de poort, meestal 8095.",
+    "pt-BR": "Esse endereço respondeu, mas não é o Music Assistant. Verifique o endereço e a porta, que costuma ser 8095.",
+    "tr": "Bu adres yanıt verdi ama Music Assistant değil. Adresi ve genellikle 8095 olan bağlantı noktasını kontrol edin."
+  },
+  "The speaker didn't answer in time. It may still start.": {
+    "ar": "لم يستجب مكبر الصوت في الوقت المناسب. قد يبدأ التشغيل مع ذلك.",
+    "de": "Der Lautsprecher hat nicht rechtzeitig geantwortet. Er startet vielleicht noch.",
+    "es": "El altavoz no ha respondido a tiempo. Puede que aún empiece.",
+    "fr": "L’enceinte n’a pas répondu à temps. Elle peut encore démarrer.",
+    "it": "L’altoparlante non ha risposto in tempo. Potrebbe ancora partire.",
+    "nl": "De speaker reageerde niet op tijd. Misschien begint hij nog.",
+    "pt-BR": "A caixa de som não respondeu a tempo. Ela ainda pode começar.",
+    "tr": "Hoparlör zamanında yanıt vermedi. Yine de başlayabilir."
+  },
+  "There is nothing playing to send.": {
+    "ar": "لا يوجد شيء قيد التشغيل لإرساله.",
+    "de": "Es läuft nichts, das gesendet werden könnte.",
+    "es": "No hay nada en reproducción que enviar.",
+    "fr": "Aucune lecture en cours à envoyer.",
+    "it": "Non c’è nulla in riproduzione da inviare.",
+    "nl": "Er speelt niets af om te versturen.",
+    "pt-BR": "Não há nada tocando para enviar.",
+    "tr": "Gönderilecek, çalan bir şey yok."
+  },
+  "Found on your network": {
+    "ar": "عُثر عليه في شبكتك",
+    "de": "In deinem Netzwerk gefunden",
+    "es": "Encontrado en tu red",
+    "fr": "Trouvé sur votre réseau",
+    "it": "Trovato sulla tua rete",
+    "nl": "Gevonden op je netwerk",
+    "pt-BR": "Encontrado na sua rede",
+    "tr": "Ağınızda bulundu"
+  },
+  "On %@": {
+    "ar": "على %@",
+    "de": "Auf %@",
+    "es": "En %@",
+    "fr": "Sur %@",
+    "it": "Su %@",
+    "nl": "Op %@",
+    "pt-BR": "Em %@",
+    "tr": "Cihaz: %@"
+  },
+  "Play here": {
+    "ar": "شغّل هنا",
+    "de": "Hier abspielen",
+    "es": "Reproducir aquí",
+    "fr": "Lire ici",
+    "it": "Riproduci qui",
+    "nl": "Hier afspelen",
+    "pt-BR": "Tocar aqui",
+    "tr": "Burada çal"
+  },
+  "Stop on %@": {
+    "ar": "إيقاف على %@",
+    "de": "Auf %@ stoppen",
+    "es": "Detener en %@",
+    "fr": "Arrêter sur %@",
+    "it": "Interrompi su %@",
+    "nl": "Stoppen op %@",
+    "pt-BR": "Parar em %@",
+    "tr": "Durdur: %@"
+  },
+  "Sign in again": {
+    "ar": "سجّل الدخول مجددًا",
+    "de": "Erneut anmelden",
+    "es": "Inicia sesión de nuevo",
+    "fr": "Reconnectez-vous",
+    "it": "Accedi di nuovo",
+    "nl": "Log opnieuw in",
+    "pt-BR": "Entre novamente",
+    "tr": "Yeniden giriş yapın"
+  },
+  "Optional. Carry on listening on a speaker around your home, through your own Music Assistant.": {
+    "ar": "اختياري. تابع الاستماع على مكبر صوت في منزلك عبر Music Assistant الخاص بك.",
+    "de": "Optional. Höre über dein eigenes Music Assistant auf einem Lautsprecher zu Hause weiter.",
+    "es": "Opcional. Sigue escuchando en un altavoz de tu casa mediante tu propio Music Assistant.",
+    "fr": "Facultatif. Continuez l’écoute sur une enceinte de votre domicile, grâce à votre propre Music Assistant.",
+    "it": "Facoltativo. Continua l’ascolto su un altoparlante di casa tramite il tuo Music Assistant.",
+    "nl": "Optioneel. Luister verder op een speaker in huis via je eigen Music Assistant.",
+    "pt-BR": "Opcional. Continue ouvindo em uma caixa de som da sua casa pelo seu próprio Music Assistant.",
+    "tr": "İsteğe bağlı. Kendi Music Assistant’ınız aracılığıyla evinizdeki bir hoparlörde dinlemeye devam edin."
+  },
+  "For anyone who signs in to Music Assistant with Home Assistant. In Music Assistant, open Settings, then Profile, then Security, and create a long-lived access token.": {
+    "ar": "لمن يسجّل الدخول إلى Music Assistant باستخدام Home Assistant. في Music Assistant، افتح Settings ثم Profile ثم Security، وأنشئ رمز وصول طويل الأمد.",
+    "de": "Für alle, die sich bei Music Assistant mit Home Assistant anmelden. Öffne in Music Assistant „Settings“, dann „Profile“, dann „Security“, und erstelle ein langlebiges Zugriffstoken.",
+    "es": "Para quienes inician sesión en Music Assistant con Home Assistant. En Music Assistant, abre Settings, Profile y Security, y crea un token de acceso de larga duración.",
+    "fr": "Pour les personnes qui se connectent à Music Assistant avec Home Assistant. Dans Music Assistant, ouvrez Settings, puis Profile, puis Security, et créez un jeton d’accès de longue durée.",
+    "it": "Per chi accede a Music Assistant con Home Assistant. In Music Assistant apri Settings, poi Profile, poi Security, e crea un token di accesso di lunga durata.",
+    "nl": "Voor wie bij Music Assistant inlogt met Home Assistant. Open in Music Assistant Settings, dan Profile, dan Security, en maak een langdurig toegangstoken aan.",
+    "pt-BR": "Para quem entra no Music Assistant com o Home Assistant. No Music Assistant, abra Settings, Profile e Security, e crie um token de acesso de longa duração.",
+    "tr": "Music Assistant’a Home Assistant ile giriş yapanlar için. Music Assistant’ta Settings, Profile, Security bölümünü açıp uzun ömürlü bir erişim belirteci oluşturun."
+  },
+  "Music Assistant plays from your servers itself, so it needs them too. In its Settings, under Music sources, add OpenSubsonic for Navidrome, and Audiobookshelf.": {
+    "ar": "يشغّل Music Assistant من خوادمك مباشرة، لذا يحتاج إليها أيضًا. في Settings ضمن Music sources، أضف OpenSubsonic من أجل Navidrome، وAudiobookshelf.",
+    "de": "Music Assistant spielt selbst von deinen Servern ab und braucht sie daher auch. Füge dort unter „Settings“, „Music sources“ OpenSubsonic für Navidrome sowie Audiobookshelf hinzu.",
+    "es": "Music Assistant reproduce directamente desde tus servidores, así que también los necesita. En Settings, Music sources, añade OpenSubsonic para Navidrome, y Audiobookshelf.",
+    "fr": "Music Assistant lit lui-même depuis vos serveurs : il en a donc besoin aussi. Dans Settings, Music sources, ajoutez OpenSubsonic pour Navidrome, et Audiobookshelf.",
+    "it": "Music Assistant riproduce direttamente dai tuoi server, quindi servono anche lì. In Settings, Music sources, aggiungi OpenSubsonic per Navidrome, e Audiobookshelf.",
+    "nl": "Music Assistant speelt zelf af vanaf je servers en heeft ze dus ook nodig. Voeg daar onder Settings, Music sources OpenSubsonic voor Navidrome toe, en Audiobookshelf.",
+    "pt-BR": "O Music Assistant toca direto dos seus servidores, então também precisa deles. Em Settings, Music sources, adicione OpenSubsonic para o Navidrome, e Audiobookshelf.",
+    "tr": "Music Assistant doğrudan sunucularınızdan çalar, bu yüzden onlara da ihtiyacı vardır. Settings, Music sources altında Navidrome için OpenSubsonic’i ve Audiobookshelf’i ekleyin."
+  },
+  "The username and password you use for Music Assistant. QuietCast exchanges the password for a token and stores only the token.": {
+    "ar": "اسم المستخدم وكلمة المرور اللذان تستخدمهما في Music Assistant. يستبدل QuietCast كلمة المرور برمز ولا يخزّن سوى الرمز.",
+    "de": "Der Benutzername und das Passwort, die du für Music Assistant verwendest. QuietCast tauscht das Passwort gegen ein Token und speichert nur das Token.",
+    "es": "El usuario y la contraseña que usas en Music Assistant. QuietCast cambia la contraseña por un token y guarda solo el token.",
+    "fr": "Le nom d’utilisateur et le mot de passe que vous utilisez pour Music Assistant. QuietCast échange le mot de passe contre un jeton et ne conserve que le jeton.",
+    "it": "Il nome utente e la password che usi per Music Assistant. QuietCast scambia la password con un token e conserva solo il token.",
+    "nl": "De gebruikersnaam en het wachtwoord die je voor Music Assistant gebruikt. QuietCast wisselt het wachtwoord in voor een token en bewaart alleen het token.",
+    "pt-BR": "O usuário e a senha que você usa no Music Assistant. O QuietCast troca a senha por um token e guarda só o token.",
+    "tr": "Music Assistant için kullandığınız kullanıcı adı ve parola. QuietCast parolayı bir belirteçle değiştirir ve yalnızca belirteci saklar."
+  },
+  "Music Assistant didn't accept the sign-in. Connect it again in Settings → Servers.": {
+    "ar": "لم يقبل Music Assistant تسجيل الدخول. اربطه مجددًا من الإعدادات ← الخوادم.",
+    "de": "Music Assistant hat die Anmeldung nicht akzeptiert. Verbinde es unter Einstellungen → Server erneut.",
+    "es": "Music Assistant no ha aceptado el inicio de sesión. Vuelve a conectarlo en Ajustes → Servidores.",
+    "fr": "Music Assistant n’a pas accepté la connexion. Reconnectez-le dans Réglages → Serveurs.",
+    "it": "Music Assistant non ha accettato l’accesso. Ricollegalo in Impostazioni → Server.",
+    "nl": "Music Assistant accepteerde de aanmelding niet. Verbind hem opnieuw in Instellingen → Servers.",
+    "pt-BR": "O Music Assistant não aceitou o acesso. Conecte-o de novo em Ajustes → Servidores.",
+    "tr": "Music Assistant girişi kabul etmedi. Ayarlar → Sunucular’da yeniden bağlayın."
+  },
+  "That username or password wasn't accepted. If you sign in to Music Assistant with Home Assistant, use an access token instead.": {
+    "ar": "لم يُقبل اسم المستخدم أو كلمة المرور. إذا كنت تسجّل الدخول إلى Music Assistant باستخدام Home Assistant، فاستخدم رمز وصول بدلًا من ذلك.",
+    "de": "Benutzername oder Passwort wurden nicht akzeptiert. Wenn du dich bei Music Assistant mit Home Assistant anmeldest, verwende stattdessen ein Zugriffstoken.",
+    "es": "No se ha aceptado el usuario o la contraseña. Si inicias sesión en Music Assistant con Home Assistant, usa un token de acceso.",
+    "fr": "Ce nom d’utilisateur ou ce mot de passe n’a pas été accepté. Si vous vous connectez à Music Assistant avec Home Assistant, utilisez plutôt un jeton d’accès.",
+    "it": "Nome utente o password non accettati. Se accedi a Music Assistant con Home Assistant, usa invece un token di accesso.",
+    "nl": "Die gebruikersnaam of dat wachtwoord werd niet geaccepteerd. Log je bij Music Assistant in met Home Assistant, gebruik dan een toegangstoken.",
+    "pt-BR": "Esse usuário ou essa senha não foi aceito. Se você entra no Music Assistant com o Home Assistant, use um token de acesso.",
+    "tr": "Kullanıcı adı veya parola kabul edilmedi. Music Assistant’a Home Assistant ile giriş yapıyorsanız bunun yerine erişim belirteci kullanın."
+  },
+  "If you connect Music Assistant and choose a speaker, QuietCast tells your Music Assistant server which item to play and from where, and it fetches the audio from your own servers. Your password is exchanged for a token, which is kept in the device Keychain and sent only to that server. QuietCast looks for Music Assistant on your network only while its settings page is open.": {
+    "ar": "إذا ربطت Music Assistant واخترت مكبر صوت، يخبر QuietCast خادم Music Assistant الخاص بك بالعنصر المطلوب تشغيله وموضعه، فيجلب الصوت من خوادمك. تُستبدل كلمة مرورك برمز يُحفظ في سلسلة مفاتيح الجهاز ولا يُرسل إلا إلى ذلك الخادم. لا يبحث QuietCast عن Music Assistant في شبكتك إلا أثناء فتح صفحة إعداداته.",
+    "de": "Wenn du Music Assistant verbindest und einen Lautsprecher wählst, teilt QuietCast deinem Music-Assistant-Server mit, welcher Titel ab welcher Stelle gespielt werden soll, und dieser holt den Ton von deinen eigenen Servern. Dein Passwort wird gegen ein Token getauscht, das im Schlüsselbund des Geräts liegt und nur an diesen Server gesendet wird. QuietCast sucht in deinem Netzwerk nur nach Music Assistant, solange dessen Einstellungsseite geöffnet ist.",
+    "es": "Si conectas Music Assistant y eliges un altavoz, QuietCast le dice a tu servidor de Music Assistant qué reproducir y desde dónde, y este obtiene el audio de tus propios servidores. Tu contraseña se cambia por un token, que se guarda en el llavero del dispositivo y solo se envía a ese servidor. QuietCast busca Music Assistant en tu red solo mientras su página de ajustes está abierta.",
+    "fr": "Si vous connectez Music Assistant et choisissez une enceinte, QuietCast indique à votre serveur Music Assistant quoi lire et à partir d’où, et celui-ci récupère l’audio sur vos propres serveurs. Votre mot de passe est échangé contre un jeton, conservé dans le trousseau de l’appareil et envoyé uniquement à ce serveur. QuietCast ne recherche Music Assistant sur votre réseau que lorsque sa page de réglages est ouverte.",
+    "it": "Se colleghi Music Assistant e scegli un altoparlante, QuietCast comunica al tuo server Music Assistant cosa riprodurre e da quale punto, e questo recupera l’audio dai tuoi server. La password viene scambiata con un token, conservato nel portachiavi del dispositivo e inviato solo a quel server. QuietCast cerca Music Assistant sulla tua rete solo mentre la sua pagina di impostazioni è aperta.",
+    "nl": "Als je Music Assistant verbindt en een speaker kiest, vertelt QuietCast je Music Assistant-server wat er moet worden afgespeeld en vanaf waar, en die haalt de audio van je eigen servers. Je wachtwoord wordt ingewisseld voor een token, dat in de sleutelhanger van het apparaat staat en alleen naar die server gaat. QuietCast zoekt alleen naar Music Assistant op je netwerk zolang de instellingenpagina ervan open is.",
+    "pt-BR": "Se você conectar o Music Assistant e escolher uma caixa de som, o QuietCast informa ao seu servidor Music Assistant o que tocar e de onde, e ele busca o áudio nos seus próprios servidores. A sua senha é trocada por um token, que fica nas Chaves do aparelho e só é enviado a esse servidor. O QuietCast só procura o Music Assistant na sua rede enquanto a página de ajustes dele está aberta.",
+    "tr": "Music Assistant’ı bağlayıp bir hoparlör seçerseniz QuietCast, Music Assistant sunucunuza neyin nereden çalınacağını bildirir; o da sesi kendi sunucularınızdan alır. Parolanız, aygıtın Anahtar Zinciri’nde tutulan ve yalnızca o sunucuya gönderilen bir belirteçle değiştirilir. QuietCast, Music Assistant’ı ağınızda yalnızca ayar sayfası açıkken arar."
+  },
+  "QuietCast can hand what you are listening to over to a speaker through Music Assistant, a free server you run yourself. In Music Assistant, add the same Navidrome and Audiobookshelf servers as music sources. In QuietCast, open Settings → Servers → Music Assistant. It is usually found for you; sign in with your Music Assistant username and password. Then, while something is playing, open the player, tap the speaker button and choose a speaker. It carries on from the same place, and stops on this iPhone. To bring it back, tap Play here at the bottom of the screen.": {
+    "ar": "يستطيع QuietCast نقل ما تستمع إليه إلى مكبر صوت عبر Music Assistant، وهو خادم مجاني تشغّله بنفسك. في Music Assistant، أضف خادمي Navidrome وAudiobookshelf نفسيهما كمصادر موسيقى. في QuietCast، افتح الإعدادات ← الخوادم ← Music Assistant. يُعثر عليه عادةً تلقائيًا؛ سجّل الدخول باسم المستخدم وكلمة المرور الخاصين بـ Music Assistant. بعد ذلك، أثناء التشغيل، افتح المشغّل واضغط على زر مكبر الصوت واختر مكبرًا. يتابع التشغيل من الموضع نفسه ويتوقف على هذا الـ iPhone. لإعادته، اضغط على «شغّل هنا» أسفل الشاشة.",
+    "de": "QuietCast kann das, was du hörst, über Music Assistant an einen Lautsprecher übergeben, einen kostenlosen Server, den du selbst betreibst. Füge in Music Assistant dieselben Navidrome- und Audiobookshelf-Server als Musikquellen hinzu. Öffne in QuietCast Einstellungen → Server → Music Assistant. Es wird meist automatisch gefunden; melde dich mit deinem Benutzernamen und Passwort für Music Assistant an. Öffne dann während der Wiedergabe den Player, tippe auf die Lautsprechertaste und wähle einen Lautsprecher. Es geht an derselben Stelle weiter und stoppt auf diesem iPhone. Um es zurückzuholen, tippe unten auf dem Bildschirm auf „Hier abspielen“.",
+    "es": "QuietCast puede pasar lo que escuchas a un altavoz mediante Music Assistant, un servidor gratuito que gestionas tú. En Music Assistant, añade los mismos servidores de Navidrome y Audiobookshelf como fuentes de música. En QuietCast, abre Ajustes → Servidores → Music Assistant. Normalmente se encuentra solo; inicia sesión con tu usuario y contraseña de Music Assistant. Después, mientras suena algo, abre el reproductor, toca el botón del altavoz y elige uno. Sigue desde el mismo punto y se detiene en este iPhone. Para traerlo de vuelta, toca Reproducir aquí en la parte inferior de la pantalla.",
+    "fr": "QuietCast peut transférer ce que vous écoutez vers une enceinte grâce à Music Assistant, un serveur gratuit que vous hébergez vous-même. Dans Music Assistant, ajoutez les mêmes serveurs Navidrome et Audiobookshelf comme sources de musique. Dans QuietCast, ouvrez Réglages → Serveurs → Music Assistant. Il est généralement trouvé pour vous ; connectez-vous avec votre nom d’utilisateur et votre mot de passe Music Assistant. Ensuite, pendant la lecture, ouvrez le lecteur, touchez le bouton de l’enceinte et choisissez-en une. La lecture continue au même endroit et s’arrête sur cet iPhone. Pour la récupérer, touchez Lire ici en bas de l’écran.",
+    "it": "QuietCast può passare ciò che ascolti a un altoparlante tramite Music Assistant, un server gratuito che gestisci tu. In Music Assistant aggiungi gli stessi server Navidrome e Audiobookshelf come sorgenti musicali. In QuietCast apri Impostazioni → Server → Music Assistant. Di solito viene trovato da solo; accedi con il nome utente e la password di Music Assistant. Poi, durante la riproduzione, apri il lettore, tocca il pulsante dell’altoparlante e scegline uno. Continua dallo stesso punto e si ferma su questo iPhone. Per riportarla qui, tocca Riproduci qui in fondo allo schermo.",
+    "nl": "QuietCast kan wat je luistert overdragen aan een speaker via Music Assistant, een gratis server die je zelf beheert. Voeg in Music Assistant dezelfde Navidrome- en Audiobookshelf-servers toe als muziekbronnen. Open in QuietCast Instellingen → Servers → Music Assistant. Hij wordt meestal vanzelf gevonden; log in met je gebruikersnaam en wachtwoord van Music Assistant. Open daarna tijdens het afspelen de speler, tik op de speakerknop en kies een speaker. Het gaat verder vanaf hetzelfde punt en stopt op deze iPhone. Tik onder aan het scherm op Hier afspelen om het terug te halen.",
+    "pt-BR": "O QuietCast pode passar o que você está ouvindo para uma caixa de som pelo Music Assistant, um servidor gratuito que você mesmo mantém. No Music Assistant, adicione os mesmos servidores Navidrome e Audiobookshelf como fontes de música. No QuietCast, abra Ajustes → Servidores → Music Assistant. Normalmente ele é encontrado sozinho; entre com o seu usuário e a sua senha do Music Assistant. Depois, com algo tocando, abra o player, toque no botão da caixa de som e escolha uma. Continua do mesmo ponto e para neste iPhone. Para trazer de volta, toque em Tocar aqui na parte de baixo da tela.",
+    "tr": "QuietCast, dinlediğinizi kendi çalıştırdığınız ücretsiz bir sunucu olan Music Assistant aracılığıyla bir hoparlöre aktarabilir. Music Assistant’ta aynı Navidrome ve Audiobookshelf sunucularını müzik kaynağı olarak ekleyin. QuietCast’te Ayarlar → Sunucular → Music Assistant’ı açın. Genellikle kendiliğinden bulunur; Music Assistant kullanıcı adınız ve parolanızla giriş yapın. Sonra bir şey çalarken oynatıcıyı açın, hoparlör düğmesine dokunun ve bir hoparlör seçin. Aynı yerden devam eder ve bu iPhone’da durur. Geri almak için ekranın altındaki Burada çal’a dokunun."
+  },
+  "QuietCast shows the speakers Music Assistant has. One listed as Offline is switched off or not reachable from Music Assistant, so check it there first. If QuietCast says an item can't be found, Music Assistant is connected to a different server, or has not finished reading your library. If you sign in to Music Assistant with Home Assistant, choose Access token when you connect, and create one in Music Assistant under Settings, Profile, Security.": {
+    "ar": "يعرض QuietCast مكبرات الصوت الموجودة في Music Assistant. المكبر المدرج على أنه غير متصل يكون مطفأً أو لا يستطيع Music Assistant الوصول إليه، فتحقق منه هناك أولًا. إذا قال QuietCast إنه تعذّر العثور على عنصر، فإن Music Assistant متصل بخادم مختلف أو لم ينتهِ من قراءة مكتبتك. إذا كنت تسجّل الدخول إلى Music Assistant باستخدام Home Assistant، فاختر رمز الوصول عند الاتصال، وأنشئ رمزًا في Music Assistant من Settings ثم Profile ثم Security.",
+    "de": "QuietCast zeigt die Lautsprecher, die Music Assistant hat. Ist einer als offline aufgeführt, ist er ausgeschaltet oder für Music Assistant nicht erreichbar; prüfe ihn zuerst dort. Sagt QuietCast, dass ein Titel nicht gefunden wird, ist Music Assistant mit einem anderen Server verbunden oder hat deine Mediathek noch nicht fertig eingelesen. Wenn du dich bei Music Assistant mit Home Assistant anmeldest, wähle beim Verbinden „Zugriffstoken“ und erstelle eines in Music Assistant unter „Settings“, „Profile“, „Security“.",
+    "es": "QuietCast muestra los altavoces que tiene Music Assistant. Si uno aparece sin conexión, está apagado o Music Assistant no llega a él, así que compruébalo allí primero. Si QuietCast dice que no encuentra algo, Music Assistant está conectado a otro servidor o no ha terminado de leer tu biblioteca. Si inicias sesión en Music Assistant con Home Assistant, elige Token de acceso al conectar y crea uno en Music Assistant, en Settings, Profile, Security.",
+    "fr": "QuietCast affiche les enceintes de Music Assistant. Si l’une est indiquée hors ligne, elle est éteinte ou inaccessible pour Music Assistant : vérifiez d’abord là-bas. Si QuietCast indique qu’un élément est introuvable, Music Assistant est connecté à un autre serveur ou n’a pas fini de lire votre bibliothèque. Si vous vous connectez à Music Assistant avec Home Assistant, choisissez Jeton d’accès lors de la connexion et créez-en un dans Music Assistant, sous Settings, Profile, Security.",
+    "it": "QuietCast mostra gli altoparlanti di Music Assistant. Se uno risulta offline, è spento o non raggiungibile da Music Assistant: controllalo prima lì. Se QuietCast dice che un elemento non si trova, Music Assistant è collegato a un altro server o non ha finito di leggere la libreria. Se accedi a Music Assistant con Home Assistant, scegli Token di accesso quando ti colleghi e creane uno in Music Assistant in Settings, Profile, Security.",
+    "nl": "QuietCast toont de speakers die Music Assistant heeft. Staat er een als offline, dan is hij uitgeschakeld of niet bereikbaar voor Music Assistant; controleer dat daar eerst. Zegt QuietCast dat iets niet te vinden is, dan is Music Assistant met een andere server verbonden of nog niet klaar met het lezen van je bibliotheek. Log je bij Music Assistant in met Home Assistant, kies dan Toegangstoken bij het verbinden en maak er een aan in Music Assistant onder Settings, Profile, Security.",
+    "pt-BR": "O QuietCast mostra as caixas de som que o Music Assistant tem. Se uma aparece offline, ela está desligada ou fora do alcance do Music Assistant; verifique lá primeiro. Se o QuietCast disser que não encontrou um item, o Music Assistant está conectado a outro servidor ou ainda não terminou de ler a sua biblioteca. Se você entra no Music Assistant com o Home Assistant, escolha Token de acesso ao conectar e crie um no Music Assistant em Settings, Profile, Security.",
+    "tr": "QuietCast, Music Assistant’taki hoparlörleri gösterir. Çevrimdışı görünen bir hoparlör kapalıdır veya Music Assistant ona ulaşamıyordur; önce oradan kontrol edin. QuietCast bir öğenin bulunamadığını söylüyorsa Music Assistant başka bir sunucuya bağlıdır ya da kitaplığınızı okumayı bitirmemiştir. Music Assistant’a Home Assistant ile giriş yapıyorsanız bağlanırken Erişim belirteci’ni seçin ve Music Assistant’ta Settings, Profile, Security altında bir tane oluşturun."
+  }
+}

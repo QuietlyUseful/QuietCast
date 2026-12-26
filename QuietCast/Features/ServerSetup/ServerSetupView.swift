@@ -19,7 +19,22 @@ struct ServerSetupView: View {
     /// tap that exists only because the screen was built list-first.
     var initialKind: ServerKind?
 
-    @State private var editing: ServerKind?
+    /// Optional: the list works without it, as a preview or a test has it.
+    @Environment(SpeakerStore.self) private var speakers: SpeakerStore?
+
+    @State private var editing: Page?
+
+    /// One sheet, over an enum: two `.sheet`s on one view keep only one.
+    private enum Page: Identifiable {
+        case server(ServerKind), musicAssistant
+
+        var id: String {
+            switch self {
+            case let .server(kind): kind.rawValue
+            case .musicAssistant: "musicAssistant"
+            }
+        }
+    }
 
     var body: some View {
         NavigationStack {
@@ -27,7 +42,7 @@ struct ServerSetupView: View {
                 Section {
                     ForEach(ServerKind.allCases, id: \.self) { kind in
                         Button {
-                            editing = kind
+                            editing = .server(kind)
                         } label: {
                             ServerRow(kind: kind, connection: servers.connection(kind: kind))
                         }
@@ -35,6 +50,27 @@ struct ServerSetupView: View {
                     }
                 } footer: {
                     Text("QuietCast plays music from Navidrome, and audiobooks and podcasts from Audiobookshelf. You can connect either on its own.")
+                }
+                if let speakers {
+                    Section {
+                        Button { editing = .musicAssistant } label: {
+                            let isRefused = speakers.problem == .tokenRefused
+                            ConnectionRow(
+                                name: "Music Assistant",
+                                symbol: "hifispeaker",
+                                accent: QuietColours.accent,
+                                status: isRefused ? String(localized: "Sign in again")
+                                    : speakers.isConnected ? String(localized: "Connected") : String(localized: "Not connected"),
+                                statusColour: isRefused ? QuietColours.destructive
+                                    : speakers.isConnected ? QuietColours.success : QuietColours.textSecondary
+                            )
+                        }
+                        .buttonStyle(.plain)
+                    } header: {
+                        Text("Speakers")
+                    } footer: {
+                        Text("Optional. Carry on listening on a speaker around your home, through your own Music Assistant.")
+                    }
                 }
             }
             .navigationTitle("Servers")
@@ -44,16 +80,22 @@ struct ServerSetupView: View {
                     Button("Done") { dismiss() }
                 }
             }
-            .sheet(item: $editing) { kind in
-                ServerConnectionView(kind: kind)
-                    .environment(servers)
+            .task { await speakers?.refresh() }
+            .sheet(item: $editing) { page in
+                switch page {
+                case let .server(kind):
+                    ServerConnectionView(kind: kind)
+                        .environment(servers)
+                case .musicAssistant:
+                    MusicAssistantView()
+                }
             }
             // `onAppear` rather than an initial `@State` value, because the
             // sheet has to be presented *after* this view exists — setting it
             // up front presents nothing.
             .onAppear {
                 guard let initialKind, editing == nil else { return }
-                editing = initialKind
+                editing = .server(initialKind)
             }
         }
     }
@@ -68,18 +110,45 @@ private struct ServerRow: View {
     let connection: ServerStore.Connection?
 
     var body: some View {
+        ConnectionRow(
+            name: kind.displayName,
+            symbol: kind == .navidrome ? "music.note" : "books.vertical",
+            accent: kind == .navidrome ? QuietAccent.music.colour : QuietAccent.audiobook.colour,
+            // What the row says: Core's, which Android's list says too.
+            status: ServerConnectionSummary.text(for: connection),
+            statusColour: statusColour
+        )
+    }
+
+    private var statusColour: Color {
+        switch ServerConnectionSummary.tone(for: connection) {
+        case .success: QuietColours.success
+        case .failure: QuietColours.destructive
+        case .neutral: QuietColours.textSecondary
+        }
+    }
+}
+
+private struct ConnectionRow: View {
+    let name: String
+    let symbol: String
+    let accent: Color
+    let status: String
+    let statusColour: Color
+
+    var body: some View {
         HStack(spacing: 14) {
-            Image(systemName: kind == .navidrome ? "music.note" : "books.vertical")
+            Image(systemName: symbol)
                 .font(.system(size: 17, weight: .semibold))
                 .foregroundStyle(accent)
                 .frame(width: 34, height: 34)
                 .background(accent.opacity(0.15), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
 
             VStack(alignment: .leading, spacing: 2) {
-                Text(kind.displayName)
+                Text(name)
                     .font(QuietTypography.itemTitle)
                     .foregroundStyle(QuietColours.textPrimary)
-                Text(statusText)
+                Text(status)
                     .font(QuietTypography.itemSubtitle)
                     .foregroundStyle(statusColour)
                     .lineLimit(2)
@@ -94,16 +163,73 @@ private struct ServerRow: View {
         .padding(.vertical, 4)
         .quietTappableRow()
         .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(kind.displayName). \(statusText)")
+        .accessibilityLabel("\(name). \(status)")
         .accessibilityHint("Opens connection settings.")
     }
+}
 
-    private var accent: Color {
-        kind == .navidrome ? QuietAccent.music.colour : QuietAccent.audiobook.colour
+/// Whether a server is answering, when places were last synced, and a way to
+/// ask again now (§3.104).
+private struct ServerStatusSection: View {
+    @Environment(ServerStore.self) private var servers
+    @Environment(ProgressCoordinator.self) private var progress: ProgressCoordinator?
+    let connection: ServerStore.Connection
+    @State private var isChecking = false
+    @State private var waiting = 0
+
+    private var syncs: Bool { connection.descriptor.kind == .audiobookshelf }
+
+    var body: some View {
+        Section {
+            LabeledContent("Connection") {
+                Text(ServerConnectionSummary.state(of: connection))
+                    .foregroundStyle(statusColour)
+            }
+            if let version = connection.capabilities?.serverVersion {
+                LabeledContent("Version", value: version)
+            }
+            if syncs, let progress {
+                LabeledContent("Last synced") {
+                    if let date = progress.lastSync {
+                        // Not counted in seconds, which would stand still.
+                        if date.timeIntervalSinceNow > -60 {
+                            Text("Just now")
+                        } else {
+                            Text(date.relativeDescription)
+                        }
+                    } else {
+                        Text("Not yet")
+                    }
+                }
+                if waiting > 0 { LabeledContent("Places waiting to be sent", value: waiting.formatted()) }
+            }
+            Button {
+                Task { await check() }
+            } label: {
+                if isChecking {
+                    HStack(spacing: 8) {
+                        ProgressView()
+                        Text("Checking…")
+                    }
+                } else {
+                    Text("Check now")
+                }
+            }
+            .disabled(isChecking)
+        } header: {
+            Text("Status")
+        } footer: {
+            if case let .failed(error) = connection.status { Text(ServerErrorText.message(for: error)) }
+        }
+        .task {
+            // What is playing always has a place on its way. Sent first, so
+            // what is left to count is what will not go.
+            guard syncs, let progress else { return }
+            if !connection.status.isConnected { waiting = await progress.waitingToSend() }
+            await progress.flush()
+            waiting = await progress.waitingToSend()
+        }
     }
-
-    /// What the row says: Core's, which Android's list says too.
-    private var statusText: String { ServerConnectionSummary.text(for: connection) }
 
     private var statusColour: Color {
         switch ServerConnectionSummary.tone(for: connection) {
@@ -111,6 +237,14 @@ private struct ServerRow: View {
         case .failure: QuietColours.destructive
         case .neutral: QuietColours.textSecondary
         }
+    }
+
+    private func check() async {
+        isChecking = true
+        defer { isChecking = false }
+        await servers.reconnect(id: connection.id)
+        if syncs { await progress?.refreshAll(force: true) }
+        waiting = await progress?.waitingToSend() ?? 0
     }
 }
 
@@ -161,6 +295,11 @@ private struct ServerConnectionView: View {
     var body: some View {
         NavigationStack {
             Form {
+                // First: whoever opens a server they already have is asking
+                // whether it works.
+                if let existingConnection {
+                    ServerStatusSection(connection: existingConnection)
+                }
                 Section {
                     TextField("Address", text: $form.address, prompt: Text(form.placeholderAddress))
                         .textContentType(.URL)
@@ -439,6 +578,8 @@ private struct ServerConnectionView: View {
         if let descriptor = existingConnection?.descriptor {
             form = ServerSetupForm(kind: kind, existing: descriptor)
         }
+        // Not over a server that is working: the keyboard would cover it.
+        guard existingConnection?.status.isConnected != true else { return }
         focus = form.address.isEmpty ? .address : .password
     }
 

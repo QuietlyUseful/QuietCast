@@ -38,7 +38,7 @@ struct MediaItemQuery: EntityStringQuery {
     @MainActor
     func entities(matching string: String) async throws -> [MediaItemEntity] {
         let services = AppServices.shared
-        await services.prepareForBackgroundWork()
+        await services.ready(within: .seconds(8))
         let found = await MediaLookup.find(
             string,
             servers: services.servers.serversByKind,

@@ -25,6 +25,8 @@ public final class MusicLibraryStore {
     public private(set) var entries: [MediaEntry] = []
     public private(set) var state: LoadState = .idle
     public private(set) var hasMore = false
+    /// The last page asked for did not arrive, and there is one to ask for.
+    public private(set) var hasPagingFailed = false
 
     /// How far into the *server's* list the pages loaded so far reach.
     ///
@@ -305,9 +307,10 @@ public final class MusicLibraryStore {
     }
 
     public func attach(servers: [MediaKind: any MediaServer]) {
-        let changed = Set(servers.keys) != Set(serversByKind.keys)
-            || servers.contains { serversByKind[$0.key]?.id != $0.value.id }
-        guard changed else { return }
+        // The same objects, not the same ids: see `holdsTheSameServers`. A
+        // server signed in to again is a new object, and everything loaded or
+        // loading belongs to the old one's sign-in.
+        guard !servers.holdsTheSameServers(as: serversByKind) else { return }
         // **Logged because this discards a loaded library**, and a device log
         // showing two full fetches of the same 248KB artist index per visit
         // cannot say whether the second was a refresh or a set of servers that
@@ -409,6 +412,7 @@ public final class MusicLibraryStore {
         entries = []
         loadedCount = 0
         hasMore = false
+        hasPagingFailed = false
         state = .idle
 
         // Replaces any in-flight load rather than racing it. Tapping quickly
@@ -493,6 +497,7 @@ public final class MusicLibraryStore {
             entries = page.entries
             loadedCount = page.consumedCount
             hasMore = page.hasMore
+            hasPagingFailed = false
             state = .loaded
             await cache.store(page, forKey: key)
             // `force` is in the line because it is the difference between the
@@ -528,6 +533,7 @@ public final class MusicLibraryStore {
     public func loadMore() async {
         guard let server, hasMore, state == .loaded, !isLoadingMore else { return }
         isLoadingMore = true
+        hasPagingFailed = false
         defer { isLoadingMore = false }
 
         let requested = filter
@@ -549,8 +555,12 @@ public final class MusicLibraryStore {
             loadedCount += page.consumedCount
             hasMore = page.hasMore
         } catch {
-            // A failed page must not discard what is already on screen.
-            hasMore = false
+            // A failed page must not discard what is already on screen, **nor
+            // end the list**: `hasMore = false` here made one dropped request
+            // the end of the library until a pull to refresh (§3.100). The
+            // last row coming back on screen, or the button, asks again.
+            guard !Task.isCancelled, filter == requested else { return }
+            hasPagingFailed = true
             ServerLog.library.error(
                 "Paging failed: \(LogSafe.describe(error), privacy: .public)"
             )

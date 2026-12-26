@@ -65,7 +65,7 @@ struct HelpSettingsView: View {
                 )
                 HelpDisclosureRow(
                     title: "What is free, and what QuietCast Pro adds",
-                    detail: "Connecting your servers and streaming everything on them is free, for good: on your iPhone, the Lock Screen, AirPlay and Apple Watch, with search, the queue, lyrics, bookmarks, the sleep timer and Siri. QuietCast Pro is bought once, with no subscription, and adds three things: downloads without limit, new podcast episodes downloaded automatically, and browsing your whole library from CarPlay. Your first three downloads are free, so you can check it works with your own server before paying. Nothing already downloaded is ever locked. Pro belongs to your Apple Account: on a new iPhone, Settings → QuietCast Pro → Restore purchase brings it back."
+                    detail: "Connecting your servers and streaming everything on them is free, for good: on your iPhone, the Lock Screen, AirPlay and Apple Watch, with search, the queue, lyrics, bookmarks, the sleep timer and Siri. QuietCast Pro is bought once, with no subscription, and adds three things: downloads without limit, new podcast episodes and what you are due to hear next downloaded automatically, and browsing your whole library from CarPlay. Your first three downloads are free, so you can check it works with your own server before paying. Nothing already downloaded is ever locked. Pro belongs to your Apple Account: on a new iPhone, Settings → QuietCast Pro → Restore purchase brings it back."
                 )
                 HelpDisclosureRow(
                     title: "Downloads and offline listening",
@@ -86,6 +86,14 @@ struct HelpSettingsView: View {
                 HelpDisclosureRow(
                     title: "Getting back to an album you were part way through",
                     detail: "Home's Continue listening keeps one card per kind — an album, an audiobook and a podcast can all be waiting there at once, and starting one does not lose the others. Tapping a card restores the whole queue at the position you left it, rather than starting that one track on its own. Because Navidrome stores nothing, the album's place is kept on this device only."
+                )
+                HelpDisclosureRow(
+                    title: "Carrying on, on a speaker",
+                    detail: "QuietCast can hand what you are listening to over to a speaker through Music Assistant, a free server you run yourself. In Music Assistant, add the same Navidrome and Audiobookshelf servers as music sources. In QuietCast, open Settings → Servers → Music Assistant. It is usually found for you; sign in with your Music Assistant username and password. Then, while something is playing, open the player, tap the speaker button and choose a speaker. It carries on from the same place, and stops on this iPhone. To bring it back, tap Play here at the bottom of the screen."
+                )
+                HelpDisclosureRow(
+                    title: "Changing a speaker's volume",
+                    detail: "While a speaker is playing what you handed to it, tap its name in the bar at the bottom of the screen. You can pause, skip, change the speaker's volume, bring it back to this iPhone or stop it. A speaker whose volume Music Assistant cannot set shows no volume slider."
                 )
                 HelpDisclosureRow(
                     title: "Listening on an Apple Watch",
@@ -123,6 +131,10 @@ struct HelpSettingsView: View {
                 HelpDisclosureRow(
                     title: "Your server is behind a proxy or a sign-in gateway",
                     detail: "QuietCast signs in to Navidrome and Audiobookshelf themselves. It cannot get past a sign-in page or password prompt that a reverse proxy, or an access gateway such as Authelia, Authentik or Cloudflare Access, puts in front of them, and when one of those refuses, QuietCast says so rather than calling it a wrong password. Let QuietCast's paths through without it (/rest for Navidrome; /api, /login and /auth for Audiobookshelf), or connect by an address that skips it, such as the server's address on your home network. QuietCast cannot send custom headers or client certificates."
+                )
+                HelpDisclosureRow(
+                    title: "A speaker is missing, or will not play",
+                    detail: "QuietCast shows the speakers Music Assistant has. One listed as Offline is switched off or not reachable from Music Assistant, so check it there first. If QuietCast says an item can't be found, Music Assistant is connected to a different server, or has not finished reading your library. If you sign in to Music Assistant with Home Assistant, choose Access token when you connect, and create one in Music Assistant under Settings, Profile, Security."
                 )
                 HelpDisclosureRow(
                     title: "A download will not play",

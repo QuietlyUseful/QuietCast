@@ -36,8 +36,12 @@ final class NotificationResponder: NSObject, UNUserNotificationCenterDelegate {
     ) async {
         // Read here, off the main actor, because `userInfo` is not `Sendable`;
         // only the resulting `MediaEntry` crosses over.
-        guard response.actionIdentifier == UNNotificationDefaultActionIdentifier,
-              let show = EpisodeNotificationRoute.show(from: response.notification.request.content.userInfo)
+        guard response.actionIdentifier == UNNotificationDefaultActionIdentifier else { return }
+        if let kind = SignInNotifier.kind(from: response.notification.request.content.userInfo) {
+            await MainActor.run { AppRouter.shared.route(to: .signIn(kind)) }
+            return
+        }
+        guard let show = EpisodeNotificationRoute.show(from: response.notification.request.content.userInfo)
         else { return }
         await MainActor.run { AppRouter.shared.open(show) }
     }

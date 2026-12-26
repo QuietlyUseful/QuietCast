@@ -53,7 +53,7 @@ struct ListeningControlsSettingsView: View {
                 // Both limits are stated because both are the difference between
                 // a feature and an annoyance, and neither is visible from the
                 // switch itself.
-                Text("Connecting to CarPlay or a Bluetooth car stereo picks up whatever you were last listening to — a book or episode at the position you left, an album or playlist at the track. It never interrupts audio that is already playing, and if you have not listened for a while it loads what you were on without starting it.")
+                Text("Connecting to CarPlay or a Bluetooth car stereo picks up whatever you were last listening to — a book or episode at the position you left, an album or playlist at the track. It never interrupts audio that is already playing. CarPlay carries on however long it has been; after twelve hours, a Bluetooth stereo loads what you were on without starting it.")
             }
         }
         .quietSettingsScreen(title: "Listening")

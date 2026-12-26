@@ -167,7 +167,19 @@ actor NavidromeServer: MediaServer {
     }
 
     private func get<T: Decodable & Sendable>(_ path: String, query: [URLQueryItem] = []) async throws -> T {
-        try await http.decode(T.self, from: URLRequest(url: url(path, query: query)))
+        do {
+            return try await http.decode(T.self, from: URLRequest(url: url(path, query: query)))
+        } catch ServerError.credentialsRejected {
+            // Nothing to renew: a Subsonic sign-in is the password itself.
+            signInRefused?(.credentialsRejected)
+            throw ServerError.credentialsRejected
+        }
+    }
+
+    private var signInRefused: (@Sendable (ServerError) -> Void)?
+
+    func onSignInRefused(_ handler: @escaping @Sendable (ServerError) -> Void) {
+        signInRefused = handler
     }
 
     // MARK: - Browse

@@ -5,7 +5,7 @@
 **Everything that makes a decision lives in `QuietCastCore`. The app target
 holds views.** A view asks Core what to show and tells Core what was tapped. So
 almost all of the app's behaviour can be tested without a simulator screen or a
-view, and it is: about 1,500 tests, most of them against Core.
+view, and it is: more than 1,600 tests, most of them against Core.
 
 ## Layout
 

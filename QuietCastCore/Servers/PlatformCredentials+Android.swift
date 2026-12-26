@@ -15,6 +15,10 @@ public enum PlatformCredentials {
         installed.withLock { $0 } ?? InMemoryCredentialStore()
     }
 
+    /// Music Assistant's token. In memory: Android has no screen for it yet,
+    /// and needs a sealed file of its own before it does.
+    public static func speakers() -> any CredentialStoring { InMemoryCredentialStore() }
+
     private static let installed = Mutex<(any CredentialStoring)?>(nil)
 }
 #endif

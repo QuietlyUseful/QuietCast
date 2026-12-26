@@ -517,6 +517,22 @@ extension ServerError: CustomStringConvertible {
 /// Two adapters implement it — Subsonic/OpenSubsonic for Navidrome, the native
 /// REST API for Audiobookshelf. Nothing above this protocol should ever branch
 /// on which server it is talking to; it branches on `capabilities` instead.
+public extension Dictionary where Key == MediaKind, Value == any MediaServer {
+    /// Whether `other` is the very same server objects, for the same kinds.
+    ///
+    /// **By object, never by `id`.** A server's id is its descriptor's, which
+    /// is the *library's* identity and is kept on purpose when the listener
+    /// signs in again (§3.53); the object is the *session*, and signing in
+    /// again makes a new one. Library and Search compared ids, so after "Sign
+    /// in again" they went on asking the object that held the dead sign-in
+    /// until the app was restarted (audit of 1.3, F2).
+    func holdsTheSameServers(as other: [MediaKind: any MediaServer]) -> Bool {
+        count == other.count && allSatisfy { kind, server in
+            other[kind].map { ObjectIdentifier($0) == ObjectIdentifier(server) } ?? false
+        }
+    }
+}
+
 public protocol MediaServer: Actor {
     nonisolated var descriptor: ServerDescriptor { get }
     var capabilities: ServerCapabilities { get async }
@@ -532,6 +548,11 @@ public protocol MediaServer: Actor {
     /// should be discarded at that point rather than stored for a session it can
     /// no longer be used to establish.
     var persistableCredential: ServerCredential { get async throws }
+
+    /// Asks to be told when the server stops accepting the saved sign-in, for
+    /// good: after any renewal has been tried and refused too. Only then can
+    /// a screen say so while the app is open (§3.99).
+    func onSignInRefused(_ handler: @escaping @Sendable (ServerError) -> Void)
 
     func libraries() async throws -> [RemoteLibrary]
     func browse(_ request: BrowseRequest) async throws -> BrowsePage
@@ -563,6 +584,10 @@ public protocol MediaServer: Actor {
     /// be nowhere in a recently-added list, so its title and artwork have to be
     /// fetched directly.
     func entry(for id: MediaID) async throws -> MediaEntry
+
+    /// What comes after this one, nearest first: the rest of a book's series,
+    /// or the episodes a show published after it. Default: nothing.
+    func following(_ id: MediaID) async throws -> [MediaEntry]
 
     /// Resolves from an entry a browse already returned.
     ///
@@ -748,6 +773,10 @@ public protocol MediaServer: Actor {
 public extension MediaServer {
     nonisolated var id: UUID { descriptor.id }
     nonisolated var kind: ServerKind { descriptor.kind }
+
+    func onSignInRefused(_ handler: @escaping @Sendable (ServerError) -> Void) {}
+
+    func following(_ id: MediaID) async throws -> [MediaEntry] { [] }
 
     /// A server that answers a search whole has no next page.
     func search(_ query: String, more group: SearchLayout.Group, offset: Int) async throws -> SearchResults {

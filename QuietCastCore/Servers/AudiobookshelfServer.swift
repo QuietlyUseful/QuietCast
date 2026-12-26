@@ -78,6 +78,16 @@ actor AudiobookshelfServer: MediaServer {
                 // Expected: access tokens are short-lived. Renew rather than
                 // making the user sign in again.
                 try await renewAccessToken(refusing: access)
+                // **And ask again who this is.** `verify` is what learns the
+                // account, and it has just been refused; a renewal answers
+                // with tokens and nothing asked `/api/me` afterwards. So on
+                // any server that withholds the long-lived token (3.0), an
+                // admin who opened the app more than an hour after last using
+                // it was not an admin for that launch: no Add a podcast, no
+                // Remove (audit of 1.3, F4). It also proves the new token
+                // works, which is what this function is for.
+                guard let renewed = currentToken else { throw ServerError.credentialsRejected }
+                try await verify(token: renewed)
             }
         case let .password(password):
             let response = try await login(password: password)
@@ -99,6 +109,9 @@ actor AudiobookshelfServer: MediaServer {
     ///
     /// Two shapes. Older servers return a long-lived `user.token`. Servers from
     /// 2.26 return a short-lived `user.accessToken` alongside a refresh token.
+    ///
+    /// **From 3.0 (December 2026) the short-lived pair is all there is**: the
+    /// long-lived token was removed, and one issued before is refused (§3.99).
     ///
     /// The long-lived token is preferred when offered, because it needs no
     /// renewal machinery. An earlier version preferred `accessToken` and stored
@@ -199,10 +212,38 @@ actor AudiobookshelfServer: MediaServer {
         if let renewal {
             return try await renewal.value
         }
-        let task = Task { try await self.refreshAccessToken() }
+        let task = Task {
+            do {
+                try await self.refreshAccessToken()
+            } catch let error as ServerError where error.isAuthenticationFailure {
+                await self.reportIfSignInRefused()
+                throw error
+            }
+        }
         renewal = task
         defer { renewal = nil }
         try await task.value
+    }
+
+    private var signInRefused: (@Sendable (ServerError) -> Void)?
+
+    func onSignInRefused(_ handler: @escaping @Sendable (ServerError) -> Void) {
+        signInRefused = handler
+    }
+
+    /// Says the sign-in has gone, once the token itself is refused too.
+    ///
+    /// Asked first because a 403 starts a renewal as well, and an account
+    /// that is merely not allowed something may hold a token that works
+    /// beside a refresh token that has run out.
+    private func reportIfSignInRefused() async {
+        guard let signInRefused else { return }
+        do {
+            guard let token = currentToken else { throw ServerError.credentialsRejected }
+            try await verify(token: token)
+        } catch let error as ServerError where error.isAuthenticationFailure {
+            signInRefused(.credentialsRejected)
+        } catch {}
     }
 
     /// Exchanges the refresh token for a new access token. Only ever called
@@ -502,6 +543,7 @@ actor AudiobookshelfServer: MediaServer {
             if let count = await itemCount(of: library) { counts[library.id] = count }
         }
         librariesByKind = Self.preferredLibraries(from: all, counts: counts)
+        knownLibraries = all
         return all
     }
 
@@ -519,6 +561,8 @@ actor AudiobookshelfServer: MediaServer {
 
     /// Cached so browse does not have to ask which library holds books each time.
     private var librariesByKind: [MediaKind: RemoteLibrary] = [:]
+    /// All of them, in the server's order, for search.
+    private var knownLibraries: [RemoteLibrary] = []
 
     func browse(_ request: BrowseRequest) async throws -> BrowsePage {
         switch request.target {
@@ -1005,6 +1049,29 @@ actor AudiobookshelfServer: MediaServer {
         )
     }
 
+    func following(_ id: MediaID) async throws -> [MediaEntry] {
+        let item = try await libraryItem(id: id.remoteID)
+        if id.kind == .podcast {
+            // Newest first, so what came after it is what is above it.
+            let episodes = Self.episodeEntries(of: item, itemID: id.remoteID, serverID: descriptor.id)
+            guard let place = episodes.firstIndex(where: { $0.id == id }) else { return [] }
+            return episodes[..<place].reversed()
+        }
+        // The first series: a book in two is read in the one it is filed under.
+        guard let series = item.media?.metadata?.series?.entries.first else { return [] }
+        let library: String
+        if let own = item.libraryId { library = own } else {
+            guard let preferred = try await self.library(for: .audiobook) else { return [] }
+            library = preferred.id
+        }
+        let books = try await browseSeriesBooks(
+            libraryID: library, seriesID: series.id,
+            request: BrowseRequest(target: .seriesBooks(id: series.id), limit: 200)
+        ).entries
+        guard let place = books.firstIndex(where: { $0.id == id }) else { return [] }
+        return Array(books[(place + 1)...])
+    }
+
     private func entry(for item: ABSLibraryItem, kind: MediaKind) -> MediaEntry {
         let id = MediaID(serverID: descriptor.id, kind: kind, remoteID: item.id)
         return MediaEntry(
@@ -1031,32 +1098,52 @@ actor AudiobookshelfServer: MediaServer {
         // libraries itself, a `GET /api/libraries` per kind per keystroke
         // (developer's log, 2026-09-27).
         let kinds: [MediaKind] = if case let .kind(kind) = scope { [kind] } else { [.audiobook, .podcast] }
-        var libraries: [RemoteLibrary] = []
-        for kind in kinds {
-            if let library = try await library(for: kind) { libraries.append(library) }
-        }
+        // **Every library of the kind**, not the one the Library tab shows
+        // (`preferredLibraries`): a book in a second library was "No
+        // Results", on the public demo server for one (§3.100).
+        if librariesByKind.isEmpty { try await refreshLibraries() }
+        let libraries = knownLibraries.filter { kinds.contains($0.kind) }
 
+        // Together, and in the server's order. **A library that does not
+        // answer is an error unless another did**: skipped, as it was, a
+        // failed search was the same as an empty one.
+        let answers = await withTaskGroup(of: (Int, Result<ABSSearchResponse, any Error>).self) { group in
+            for (index, library) in libraries.enumerated() {
+                group.addTask {
+                    do { return (index, .success(try await self.search(trimmed, inLibrary: library.id))) } catch { return (index, .failure(error)) }
+                }
+            }
+            var all: [(Int, Result<ABSSearchResponse, any Error>)] = []
+            for await answer in group { all.append(answer) }
+            return all.sorted { $0.0 < $1.0 }
+        }
         var entries: [MediaEntry] = []
-        for library in libraries {
-
-            let url = try http.url(
-                path: "api/libraries/\(library.id)/search",
-                query: [
-                    URLQueryItem(name: "q", value: trimmed),
-                    URLQueryItem(name: "limit", value: "25")
-                ]
-            )
-            guard let response = try? await perform(ABSSearchResponse.self, {
-                URLRequest(url: url)
-            }) else { continue }
-
-            // Same filter as browse. Search has no paging to keep honest, so
-            // there is no `consumedCount` to carry here.
-            entries += response.libraryItems
-                .filter { $0.hasPlayableAudio(kind: library.kind) }
-                .map { entry(for: $0, kind: library.kind) }
+        var answered = false
+        var failure: (any Error)?
+        for (index, answer) in answers {
+            switch answer {
+            case let .success(response):
+                answered = true
+                let library = libraries[index]
+                // Same filter as browse. Search has no paging to keep honest,
+                // so there is no `consumedCount` to carry here.
+                entries += response.libraryItems
+                    .filter { $0.hasPlayableAudio(kind: library.kind) }
+                    .map { entry(for: $0, kind: library.kind) }
+            case let .failure(error):
+                failure = failure ?? error
+            }
         }
+        if !answered, let failure { throw failure }
         return SearchResults(entries: entries)
+    }
+
+    private func search(_ query: String, inLibrary id: String) async throws -> ABSSearchResponse {
+        let url = try http.url(
+            path: "api/libraries/\(id)/search",
+            query: [URLQueryItem(name: "q", value: query), URLQueryItem(name: "limit", value: "25")]
+        )
+        return try await perform(ABSSearchResponse.self) { URLRequest(url: url) }
     }
 
     // MARK: - Playback
