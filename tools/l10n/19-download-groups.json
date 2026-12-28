@@ -1,6 +1,5 @@
 {
   "%lld of %lld tracks downloaded": {
-    "ar": "نُزّل %lld من %lld مقطعًا",
     "de": "%lld von %lld Titeln geladen",
     "es": "%lld de %lld pistas descargadas",
     "fr": "%lld pistes sur %lld téléchargées",
@@ -10,7 +9,6 @@
     "tr": "%lld/%lld parça indirildi"
   },
   "%lld of %lld episodes downloaded": {
-    "ar": "نُزّلت %lld من %lld حلقة",
     "de": "%lld von %lld Folgen geladen",
     "es": "%lld de %lld episodios descargados",
     "fr": "%lld épisodes sur %lld téléchargés",

@@ -1,0 +1,38 @@
+{
+  "%@ didn't respond. It's a Tailscale address, so check that Tailscale is connected on this device.": {
+    "de": "%@ hat nicht geantwortet. Das ist eine Tailscale-Adresse: Prüfe, ob Tailscale auf diesem Gerät verbunden ist.",
+    "es": "%@ no respondió. Es una dirección de Tailscale, así que comprueba que Tailscale está conectado en este dispositivo.",
+    "fr": "%@ n’a pas répondu. C’est une adresse Tailscale : vérifiez que Tailscale est connecté sur cet appareil.",
+    "it": "%@ non ha risposto. È un indirizzo Tailscale: controlla che Tailscale sia connesso su questo dispositivo.",
+    "nl": "%@ reageerde niet. Het is een Tailscale-adres: controleer of Tailscale op dit apparaat verbonden is.",
+    "pt-BR": "%@ não respondeu. É um endereço do Tailscale, então verifique se o Tailscale está conectado neste dispositivo.",
+    "tr": "%@ yanıt vermedi. Bu bir Tailscale adresi; Tailscale’in bu cihazda bağlı olduğunu kontrol edin."
+  },
+  "On your home network iOS allows it, and it is usually fine. Over Tailscale it is allowed too, because Tailscale encrypts everything between your devices. Anywhere else it would send your password and everything you listen to unencrypted, so iOS refuses to connect that way: use https://. QuietCast tells you which of these an address is as you type it.": {
+    "de": "In deinem Heimnetz lässt iOS es zu, und meist ist das in Ordnung. Über Tailscale ist es ebenfalls erlaubt, weil Tailscale alles zwischen deinen Geräten verschlüsselt. Überall sonst würden dein Passwort und alles, was du hörst, unverschlüsselt übertragen, deshalb verweigert iOS eine solche Verbindung: Verwende https://. QuietCast zeigt dir schon beim Tippen, was davon auf eine Adresse zutrifft.",
+    "es": "En tu red doméstica iOS lo permite y no suele haber problema. Por Tailscale también se permite, porque Tailscale cifra todo entre tus dispositivos. En cualquier otro lugar enviaría tu contraseña y todo lo que escuchas sin cifrar, así que iOS se niega a conectar así: usa https://. QuietCast te dice cuál de estos casos es una dirección mientras la escribes.",
+    "fr": "Sur votre réseau domestique, iOS l’autorise et c’est généralement sans risque. Par Tailscale, c’est autorisé aussi, car Tailscale chiffre tout entre vos appareils. Partout ailleurs, votre mot de passe et tout ce que vous écoutez circuleraient sans chiffrement, donc iOS refuse de se connecter ainsi : utilisez https://. QuietCast vous indique dans quel cas se trouve une adresse pendant que vous la tapez.",
+    "it": "Sulla tua rete di casa iOS lo consente e di solito va bene. Anche con Tailscale è consentito, perché Tailscale cifra tutto tra i tuoi dispositivi. Altrove invierebbe la tua password e tutto ciò che ascolti senza cifratura, quindi iOS rifiuta di connettersi così: usa https://. QuietCast ti dice in quale di questi casi si trova un indirizzo mentre lo scrivi.",
+    "nl": "Op je thuisnetwerk staat iOS het toe en is het meestal prima. Via Tailscale mag het ook, omdat Tailscale alles tussen je apparaten versleutelt. Overal anders zouden je wachtwoord en alles wat je beluistert onversleuteld gaan, dus weigert iOS zo te verbinden: gebruik https://. QuietCast vertelt je al tijdens het typen welke van deze een adres is.",
+    "pt-BR": "Na sua rede de casa o iOS permite, e costuma não ter problema. Pelo Tailscale também é permitido, porque o Tailscale criptografa tudo entre os seus dispositivos. Em qualquer outro lugar, sua senha e tudo o que você ouve seriam enviados sem criptografia, então o iOS se recusa a conectar assim: use https://. O QuietCast mostra qual desses casos é um endereço enquanto você digita.",
+    "tr": "Ev ağınızda iOS buna izin verir ve genellikle sorun olmaz. Tailscale üzerinden de izin verilir, çünkü Tailscale cihazlarınız arasındaki her şeyi şifreler. Başka her yerde parolanız ve dinlediğiniz her şey şifrelenmeden gönderilirdi, bu yüzden iOS bu şekilde bağlanmayı reddeder: https:// kullanın. QuietCast, bir adresin bunlardan hangisi olduğunu siz yazarken söyler."
+  },
+  "Reaching your server over Tailscale": {
+    "de": "Deinen Server über Tailscale erreichen",
+    "es": "Llegar a tu servidor por Tailscale",
+    "fr": "Joindre votre serveur par Tailscale",
+    "it": "Raggiungere il server con Tailscale",
+    "nl": "Je server bereiken via Tailscale",
+    "pt-BR": "Acessar seu servidor pelo Tailscale",
+    "tr": "Sunucunuza Tailscale üzerinden ulaşma"
+  },
+  "Type the server's Tailscale address or name, such as http://100.101.102.103:4533 or http://nas.example.ts.net:4533, with http:// in front if the server has no certificate. Tailscale has to be connected on this device, or the address will not answer. If you also use a local address at home, make the Tailscale one the main address and put the local one in At home.": {
+    "de": "Gib die Tailscale-Adresse oder den Tailscale-Namen des Servers ein, etwa http://100.101.102.103:4533 oder http://nas.example.ts.net:4533, mit http:// davor, wenn der Server kein Zertifikat hat. Tailscale muss auf diesem Gerät verbunden sein, sonst antwortet die Adresse nicht. Wenn du zu Hause auch eine lokale Adresse nutzt, mach die Tailscale-Adresse zur Hauptadresse und trag die lokale unter „Zu Hause“ ein.",
+    "es": "Escribe la dirección o el nombre de Tailscale del servidor, por ejemplo http://100.101.102.103:4533 o http://nas.example.ts.net:4533, con http:// delante si el servidor no tiene certificado. Tailscale tiene que estar conectado en este dispositivo o la dirección no responderá. Si en casa usas también una dirección local, pon la de Tailscale como dirección principal y la local en «En casa».",
+    "fr": "Saisissez l’adresse ou le nom Tailscale du serveur, par exemple http://100.101.102.103:4533 ou http://nas.example.ts.net:4533, précédé de http:// si le serveur n’a pas de certificat. Tailscale doit être connecté sur cet appareil, sinon l’adresse ne répondra pas. Si vous utilisez aussi une adresse locale chez vous, mettez l’adresse Tailscale en adresse principale et l’adresse locale dans « À la maison ».",
+    "it": "Scrivi l’indirizzo o il nome Tailscale del server, ad esempio http://100.101.102.103:4533 o http://nas.example.ts.net:4533, con http:// davanti se il server non ha un certificato. Tailscale deve essere connesso su questo dispositivo, altrimenti l’indirizzo non risponde. Se a casa usi anche un indirizzo locale, metti quello di Tailscale come indirizzo principale e quello locale in “A casa”.",
+    "nl": "Typ het Tailscale-adres of de Tailscale-naam van de server, bijvoorbeeld http://100.101.102.103:4533 of http://nas.example.ts.net:4533, met http:// ervoor als de server geen certificaat heeft. Tailscale moet op dit apparaat verbonden zijn, anders reageert het adres niet. Gebruik je thuis ook een lokaal adres, maak dan het Tailscale-adres het hoofdadres en zet het lokale bij ‘Thuis’.",
+    "pt-BR": "Digite o endereço ou o nome do servidor no Tailscale, por exemplo http://100.101.102.103:4533 ou http://nas.example.ts.net:4533, com http:// na frente se o servidor não tiver certificado. O Tailscale precisa estar conectado neste dispositivo, senão o endereço não responde. Se em casa você também usa um endereço local, deixe o do Tailscale como endereço principal e coloque o local em “Em casa”.",
+    "tr": "Sunucunun Tailscale adresini veya adını yazın; örneğin http://100.101.102.103:4533 ya da http://nas.example.ts.net:4533. Sunucunun sertifikası yoksa başına http:// ekleyin. Tailscale bu cihazda bağlı olmalıdır, yoksa adres yanıt vermez. Evde yerel bir adres de kullanıyorsanız Tailscale adresini ana adres yapın, yerel olanı “Evde” alanına yazın."
+  }
+}

@@ -257,6 +257,32 @@ public struct Timeline: Hashable, Codable, Sendable {
 
     /// Moves a part onto its fallback source, for when the current one will not
     /// play. Returns `nil` when there is nothing to fall back to.
+    /// The same timeline with every stream's address passed through `move`,
+    /// which answers `nil` for one that stays where it is. Files on disk are
+    /// not touched; the stream a downloaded part falls back to is.
+    ///
+    /// For a server that has moved between its addresses (`ServerRoute`):
+    /// what is playing was resolved at the one it has just left.
+    ///
+    /// - Parameter kept: a part left exactly as it is, for a stream that is
+    ///   playing and has no need to be loaded again.
+    public func rebased(keepingPart kept: Int? = nil, _ move: (URL) -> URL?) -> Timeline {
+        func moved(_ source: SourceRef?) -> SourceRef? {
+            guard case let .remote(url)? = source, let new = move(url) else { return source }
+            return .remote(new)
+        }
+        return Timeline(parts: parts.map { part in
+            guard part.index != kept else { return part }
+            return Part(
+                index: part.index,
+                startOffset: part.startOffset,
+                duration: part.duration,
+                source: moved(part.source) ?? part.source,
+                fallback: moved(part.fallback)
+            )
+        })
+    }
+
     public func fallingBack(atIndex index: Int) -> Timeline? {
         guard let part = part(at: index), let fallback = part.fallback else { return nil }
         return replacingSource(atIndex: index, with: fallback)

@@ -24,7 +24,10 @@ struct ListeningControlsSettingsView: View {
             } header: {
                 Text("Playback")
             } footer: {
-                Text("What a new book, album or episode starts at. Change the speed while something is playing to set it just for that item.")
+                // Says which things keep a speed of their own, because music
+                // does not (`SpeedMemory`): "set it just for that item" was
+                // false for an album, which starts at this one every time.
+                Text("What everything starts at. Change the speed while a book or an episode is playing and it is kept for that book, or for that show.")
             }
 
             Section {

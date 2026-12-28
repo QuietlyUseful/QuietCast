@@ -8,11 +8,14 @@ import QuietCastCore
 /// through the book am I, and how long until this chapter ends — the second is
 /// what you actually check before deciding whether to keep listening.
 ///
-/// So there are two progress readouts. A thin book-level bar at the top with
-/// elapsed, percentage and remaining; and below the artwork a chapter scrubber
-/// carrying the chapter name, with its own elapsed and remaining. Only the
-/// chapter one is draggable, because that is the scale at which seeking by hand
-/// is useful; the book bar is an indicator.
+/// So there are two readouts, on one control. The scrubber spans the chapter,
+/// with its own elapsed and remaining, because that is the scale at which
+/// seeking by hand is useful; and between its two times is the book's own
+/// place, "30% · 5h 10m left", which is context and not a control.
+///
+/// The same five bands under the cover as the music player (1.4, the quiet
+/// player): titles, one line of status, the scrubber, the transport, and at
+/// most four actions, the last of them More.
 struct SpokenPlayerView: View {
     @Environment(DownloadManager.self) private var downloads
     @Environment(ListeningSettings.self) private var listening
@@ -26,8 +29,6 @@ struct SpokenPlayerView: View {
     /// `QuietCoverStack`.
     var fitting: CGFloat
     var spacing: CGFloat = 22
-    /// Raised by `PlayerView`, which outlives this view.
-    var chooseSpeaker: () -> Void = {}
 
     @State private var scrubPosition: Double?
     @State private var confirmingRemoveDownload = false
@@ -40,10 +41,11 @@ struct SpokenPlayerView: View {
 
     /// Core's (`PlayerBookmarks`), which Android's player keeps too.
     @State private var marks = PlayerBookmarks(services: AppServices.shared)
-    /// A short line under the scrubber when a bookmark could not be saved or
-    /// removed. The app's toast is drawn by the root view, underneath this
-    /// sheet, so it cannot be seen from here.
+    /// A short line under the scrubber when a bookmark was made, or could not
+    /// be saved or removed. The app's toast is drawn by the root view,
+    /// underneath this sheet, so it cannot be seen from here.
     @State private var bookmarkNotice: String?
+    @State private var bookmarkNoticeIsFailure = false
     @State private var bookmarkNoticeTask: Task<Void, Never>?
 
     private enum PlayerSheet: String, Identifiable {
@@ -86,25 +88,12 @@ struct SpokenPlayerView: View {
             }
         }
         .task(id: controller.item?.id) { await marks.load() }
-        .confirmationDialog(
-            "Remove this download?",
-            isPresented: $confirmingRemoveDownload,
-            titleVisibility: .visible
-        ) {
-            Button("Remove download", role: .destructive) {
-                guard let item = controller.item else { return }
-                QuietHaptics.removal.play()
-                Task { await downloads.remove(item.id) }
-            }
-            Button("Cancel", role: .cancel) {}
-        } message: {
-            Text("The audio file is deleted from this device. It stays on your server.")
-        }
+        .confirmsRemovingDownload(isPresented: $confirmingRemoveDownload, of: controller)
     }
 
     /// Everything under the cover, measured as one piece by `QuietCoverStack`.
     private var controlsStack: some View {
-        VStack(spacing: spacing) {
+        PlayerBandStack(spacing: spacing, budget: PlayerBandStack.budget(fitting: fitting, spacing: spacing)) {
             if let item = controller.item {
                 // Book titles are the longest in the app — a subtitle and a
                 // series name are routine. See the note in `PlayerView`: this
@@ -120,58 +109,41 @@ struct SpokenPlayerView: View {
                 // same risk if it is ever moved into a row that does have
                 // siblings, and one mechanism used everywhere is safer than
                 // trusting each call site to remember why.
-                PlayerTitles(item: item, links: PlayerLinks(current: controller.queue.current, item: item))
+                PlayerTitles(item: item, links: links)
+                    .playerBand("player.titles")
 
-                PlayerInfoLine(item: item)
+                // The chapter's name is here, as words. It was a glass chip
+                // on a row of its own: content drawn as a control.
+                PlayerInfoLine(item: item, chapter: chapterRange.title)
+                    .playerBand("player.status")
             }
 
-            chapterName
-            chapterScrubber
-            seekUndo
-            bookmarkNoticeLine
-            bookProgress
+            VStack(spacing: QuietMetrics.Spacing.row) {
+                chapterScrubber
+                seekUndo
+                bookmarkNoticeLine
+            }
+            .playerBand("player.scrubber")
+
             transport
-            // Not through CarPlay, where the car sets the volume and the system
-            // slider hides itself (`PlaybackController.phoneSetsVolume`).
-            if controller.phoneSetsVolume {
-                QuietVolumeSlider(tint: accent.colour)
-            }
-            controlRow
+                .playerBand("player.transport")
+
+            // The volume slider that was here is in the Output sheet, and
+            // Output is in the bar (`PlayerView.outputButton`).
+            PlayerActionsBand(
+                controller: controller,
+                actions: actions,
+                accent: accent.colour,
+                download: download,
+                isFinished: isFinished,
+                bookmarkCount: marks.bookmarks.count,
+                links: links,
+                perform: perform
+            )
         }
     }
 
-    // MARK: - Book level
-
-    /// The whole-book position, as one quiet line under the chapter scrubber.
-    ///
-    /// This was the loudest thing on the screen: a bar, then elapsed, then
-    /// **"58.7%"** in accent colour, then remaining — three readouts across the
-    /// full width, with the colour drawn to the least actionable of them. How far
-    /// through the book you are is context, not a control; how long is left in
-    /// the chapter is the thing people check, and that is now the line above.
-    ///
-    /// No bar of its own any more, either. The chapter scrubber immediately
-    /// above already reads as a progress bar, and having two — a draggable
-    /// one for the chapter and a plain, static one for the book right under
-    /// it — read as one control that had stopped working rather than two
-    /// answering different questions. The words already say which is which.
-    private var bookProgress: some View {
-        // The words are Core's (`PlayerDisplay`), Android's too.
-        HStack(spacing: 6) {
-            Text(PlayerDisplay.percentThrough(controller.progress))
-            Text(verbatim: "·")
-            Text(PlayerDisplay.timeLeft(itemTime: controller.itemTime, duration: controller.duration))
-        }
-        .font(QuietTypography.caption)
-        .foregroundStyle(QuietColours.textSecondary)
-        .lineLimit(1)
-        .minimumScaleFactor(0.8)
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel("Book progress")
-        .accessibilityValue(
-            PlayerDisplay.progressDescription(progress: controller.progress, itemTime: controller.itemTime, duration: controller.duration)
-        )
-    }
+    private var links: PlayerLinks { PlayerLinks(current: controller.queue.current, item: controller.item) }
 
     private var artwork: some View {
         QuietArtwork(
@@ -185,25 +157,6 @@ struct SpokenPlayerView: View {
         )
         .shadow(color: .black.opacity(0.28), radius: 22, y: 12)
         .accessibilityHidden(true)
-    }
-
-    /// The chapter name, as its own line.
-    ///
-    /// It used to be printed *inside* the scrubber track, which made a draggable
-    /// control look like a button with a caption — and at an accessibility text
-    /// size the name overflowed the track at both ends and collided with the
-    /// fill. It sits on the glass chip the music player uses for the same job.
-    @ViewBuilder
-    private var chapterName: some View {
-        if let title = chapterRange.title {
-            Text(title)
-                .font(QuietTypography.caption)
-                .foregroundStyle(QuietColours.textSecondary)
-                .lineLimit(1)
-                .padding(.horizontal, 12)
-                .padding(.vertical, 5)
-                .quietGlassControl(interactive: false)
-        }
     }
 
     // MARK: - Chapter level
@@ -227,13 +180,26 @@ struct SpokenPlayerView: View {
         let range = chapterRange
         let span = max(range.end - range.start, 1)
         let withinChapter = min(max(0, controller.itemTime - range.start), span)
+        // The book's own place, only while the scrubber spans a chapter.
+        // Over a whole item the two said one thing twice: "100% through ·
+        // 0:00:00 left" under "-0:00" (H5).
+        let window = controller.item?.scrubWindow(at: controller.itemTime, duration: controller.duration)
+        let showsBook = PlayerDisplay.showsBookProgress(window: window)
 
-        // No `label:` — the chapter name is its own line above. This is now the
-        // identical control the music player draws, thumb and all.
+        // No `label:` — the chapter name is on the status line above. This is
+        // the identical control the music player draws, thumb and all.
         return QuietScrubber(
             position: withinChapter,
             span: span,
-            accent: accent.colour
+            accent: accent.colour,
+            // The words are Core's (`PlayerDisplay`).
+            detail: showsBook
+                ? PlayerDisplay.bookProgressShort(progress: controller.progress, itemTime: controller.itemTime, duration: controller.duration)
+                : nil,
+            detailLabel: Text("Book progress"),
+            detailValue: PlayerDisplay.progressDescription(
+                progress: controller.progress, itemTime: controller.itemTime, duration: controller.duration
+            )
         ) { target in
             controller.seek(to: range.start + target, from: .scrubber)
         }
@@ -264,34 +230,8 @@ struct SpokenPlayerView: View {
                 controller.skip(by: -listening.skipBackSeconds)
             }
 
-            // The same button the music player draws: the kind's accent as a
-            // filled disc, white glyph, 72pt. It was a black-on-background disc
-            // at 78pt here and neutral glass over there, so the single most
-            // important control on each screen looked like two different
-            // controls — and the music one had almost no contrast at all.
-            Button {
-                QuietHaptics.toggle.play()
-                controller.togglePlayPause()
-            } label: {
-                ZStack {
-                    if controller.status == .loading {
-                        ProgressView()
-                            .controlSize(.large)
-                            .tint(.white)
-                    } else {
-                        Image(systemName: controller.isPlaying ? "pause.fill" : "play.fill")
-                            .font(.system(size: 30, weight: .medium))
-                            .contentTransition(.symbolEffect(.replace))
-                    }
-                }
-                .foregroundStyle(.white)
-                .frame(width: 72, height: 72)
-                .background(accent.colour, in: Circle())
-                .contentShape(Circle())
-            }
-            .buttonStyle(.quietPress)
-            .shadow(color: accent.colour.opacity(0.35), radius: 12, y: 5)
-            .accessibilityLabel(controller.isPlaying ? "Pause" : "Play")
+            // The same button the music player draws (`PlayerPlayButton`).
+            PlayerPlayButton(controller: controller, accent: accent.colour)
 
             iconButton(
                 ListeningSettings.forwardSymbol(listening.skipForwardSeconds),
@@ -329,149 +269,46 @@ struct SpokenPlayerView: View {
 
     // MARK: - Actions
 
-    /// One row of small circular controls — the same row the music player has.
-    ///
-    /// This was **seven** identical full-width white slabs in a 2 × 3 grid plus a
-    /// full-width download: a settings form stapled under a player, competing
-    /// with the transport for weight and pushing the cover into the middle of the
-    /// screen. Music now uses a single row of glass circles, and there was never
-    /// a reason for the two to differ.
-    ///
-    /// `ViewThatFits` rather than a fixed count: a book carries two controls a
-    /// podcast does not, and at an accessibility text size nothing fits in one
-    /// row. It tries one row, then two, rather than truncating or clipping.
-    private var controlRow: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: 10) { controls }
-            VStack(spacing: 10) {
-                HStack(spacing: 10) { primaryControls }
-                HStack(spacing: 10) { secondaryControls }
-            }
-        }
+    /// What is under the transport and what is behind More: Core's answer
+    /// (`PlayerActions`), from what this book or episode has and what its
+    /// server keeps.
+    private var actions: PlayerActions {
+        PlayerActions(
+            kind: controller.item?.kind ?? .audiobook,
+            storesFavourites: false,
+            hasChapters: !(controller.item?.chapters.isEmpty ?? true),
+            offersBookmarks: supportsBookmarks,
+            hasLyrics: false,
+            offersAddToPlaylist: false
+        )
     }
 
-    @ViewBuilder
-    private var controls: some View {
-        primaryControls
-        secondaryControls
-    }
-
-    @ViewBuilder
-    private var primaryControls: some View {
-        PlayerAction.icon(
-            "list.bullet",
-            label: chaptersTitle,
-            isActive: false,
-            accent: accent.colour
-        ) {
-            activeSheet = .chapters
+    /// What each of this player's actions does, from the row or from More's
+    /// menu.
+    private func perform(_ action: PlayerActions.Action) {
+        switch action {
+        case .chapters: activeSheet = .chapters
+        case .speed: activeSheet = .speed
+        case .sleep: activeSheet = .sleep
+        case .download:
+            download.act(
+                on: controller.item,
+                in: downloads,
+                confirmRemoval: { confirmingRemoveDownload = true },
+                needsPro: { activeSheet = .pro }
+            )
+        case .addBookmark: addBookmark()
+        // **The list had no visible way to it.** It was behind a long press
+        // on the button that makes a bookmark, with Mark played: a gesture
+        // nothing on the screen suggested.
+        case .bookmarks: activeSheet = .bookmarks
+        case .markPlayed:
+            QuietHaptics.toggle.play()
+            controller.markFinished(!isFinished)
+        case .favourite, .addToPlaylist, .lyrics, .more:
+            // A song's, in `PlayerView`.
+            break
         }
-        .disabled(controller.item?.chapters.isEmpty ?? true)
-
-        PlayerAction.icon(
-            "gauge.with.dots.needle.50percent",
-            label: "Playback speed",
-            value: controller.speed == .x1 ? nil : controller.speed.label,
-            isActive: controller.speed != .x1,
-            accent: accent.colour
-        ) {
-            activeSheet = .speed
-        }
-
-        PlayerAction.icon(
-            "moon",
-            label: "Sleep timer",
-            value: controller.sleepTimer == nil ? nil : sleepTitle,
-            isActive: controller.sleepTimer != nil,
-            accent: accent.colour
-        ) {
-            activeSheet = .sleep
-        }
-    }
-
-    @ViewBuilder
-    private var secondaryControls: some View {
-        // Bookmarking stays one tap. It is the action an audiobook listener
-        // reaches for most, and Apple Books keeps it at the top level too.
-        if supportsBookmarks {
-            PlayerAction.icon(
-                marks.bookmarks.isEmpty ? "bookmark" : "bookmark.fill",
-                label: "Bookmark",
-                value: marks.bookmarks.isEmpty ? nil : "\(marks.bookmarks.count)",
-                isActive: !marks.bookmarks.isEmpty,
-                accent: accent.colour
-            ) {
-                addBookmark()
-            }
-            // The list, without a second control for it. A button that existed
-            // only to say "No bookmarks" is gone; the ones that exist are behind
-            // a long press on the button that makes them.
-            .contextMenu {
-                if !marks.bookmarks.isEmpty {
-                    Button {
-                        activeSheet = .bookmarks
-                    } label: {
-                        Label("\(marks.bookmarks.count) bookmarks", systemImage: "bookmark.fill")
-                    }
-                }
-                Button {
-                    QuietHaptics.toggle.play()
-                    controller.markFinished(!isFinished)
-                } label: {
-                    Label(
-                        isFinished ? "Mark unplayed" : "Mark played",
-                        systemImage: isFinished ? "arrow.counterclockwise.circle" : "checkmark.circle"
-                    )
-                }
-            }
-        } else {
-            // A podcast has no bookmarks, so "played" takes the slot rather than
-            // leaving a gap where a control used to be.
-            PlayerAction.icon(
-                isFinished ? "arrow.counterclockwise.circle" : "checkmark.circle",
-                label: isFinished ? "Mark unplayed" : "Mark played",
-                isActive: isFinished,
-                accent: accent.colour
-            ) {
-                QuietHaptics.toggle.play()
-                controller.markFinished(!isFinished)
-            }
-        }
-
-        PlayerAction.icon(
-            download.symbol,
-            label: "Download",
-            value: download.rowValue,
-            isActive: isDownloaded,
-            accent: accent.colour
-        ) {
-            guard let item = controller.item else { return }
-            if isDownloaded {
-                // Was a one-tap delete behind a button reading "Downloaded",
-                // which describes a state rather than what the tap does. A
-                // mis-tap here throws away a file the user may be offline and
-                // relying on.
-                confirmingRemoveDownload = true
-            } else {
-                Task {
-                    switch await downloads.download(item) {
-                    case .needsPro: activeSheet = .pro
-                    default: QuietHaptics.toggle.play()
-                    }
-                }
-            }
-        }
-        .accessibilityHint(download.accessibilityHint)
-
-        // Output routing, which neither player had. A book is the thing most
-        // likely to be moved to a speaker at the end of a walk.
-        PlayerOutputButton(accent: accent.colour, choose: chooseSpeaker)
-    }
-
-    /// Says when there are none, rather than leaving a disabled button with no
-    /// explanation for why it will not open.
-    private var chaptersTitle: LocalizedStringResource {
-        (controller.item?.chapters.isEmpty ?? true) ? "No chapters" : "Chapters"
     }
 
     /// Near enough the end counts as played **by the server's own rule**,
@@ -489,13 +326,6 @@ struct SpokenPlayerView: View {
         PlayerDownloadState(manifest: controller.item.flatMap { downloads.manifest(for: $0.id) })
     }
 
-    private var isDownloaded: Bool { download.isDownloaded }
-
-    /// Core's (`PlayerDisplay`), which Android's player shows too.
-    private var sleepTitle: String {
-        PlayerDisplay.sleepTitle(remaining: controller.sleepRemaining, timer: controller.sleepTimer, item: controller.item)
-    }
-
 
     // MARK: - Sheets
 
@@ -503,11 +333,13 @@ struct SpokenPlayerView: View {
 
     private var supportsBookmarks: Bool { marks.isOffered }
 
-    /// Says briefly that a bookmark change did not reach the server.
-    private func noteBookmarkFailure(_ message: String) {
-        QuietHaptics.failure.play()
+    /// Says briefly what became of a bookmark: made, or not saved.
+    private func noteBookmark(_ message: String, isFailure: Bool) {
         bookmarkNoticeTask?.cancel()
-        withAnimation(.easeInOut(duration: 0.2)) { bookmarkNotice = message }
+        withAnimation(.easeInOut(duration: 0.2)) {
+            bookmarkNoticeIsFailure = isFailure
+            bookmarkNotice = message
+        }
         bookmarkNoticeTask = Task {
             try? await Task.sleep(for: .seconds(3))
             guard !Task.isCancelled else { return }
@@ -515,14 +347,20 @@ struct SpokenPlayerView: View {
         }
     }
 
+    private func noteBookmarkFailure(_ message: String) {
+        QuietHaptics.failure.play()
+        noteBookmark(message, isFailure: true)
+    }
+
     @ViewBuilder
     private var bookmarkNoticeLine: some View {
         if let bookmarkNotice {
-            Label(bookmarkNotice, systemImage: "exclamationmark.circle.fill")
+            Label(bookmarkNotice, systemImage: bookmarkNoticeIsFailure ? "exclamationmark.circle.fill" : "checkmark.circle.fill")
                 .font(QuietTypography.caption.weight(.semibold))
                 .foregroundStyle(QuietColours.textSecondary)
                 .transition(.opacity)
                 .accessibilityAddTraits(.isStaticText)
+                .accessibilityIdentifier("player.bookmarkNotice")
         }
     }
 
@@ -532,6 +370,9 @@ struct SpokenPlayerView: View {
                 noteBookmarkFailure(failure)
             } else {
                 QuietHaptics.success.play()
+                // Said, since the button that showed it filled is now an
+                // item in a menu that has closed.
+                noteBookmark(String(localized: "Bookmark added"), isFailure: false)
             }
         }
     }
@@ -559,14 +400,14 @@ struct SpokenPlayerView: View {
                             Text("Your server didn't answer.")
                         } actions: {
                             Button("Try again") { Task { await marks.load() } }
-                                .buttonStyle(.glassProminent)
+                                .quietEmptyStateAction()
                         }
                         .listRowBackground(Color.clear)
                     } else {
                         ContentUnavailableView {
                             Label("No bookmarks yet", systemImage: "bookmark")
                         } description: {
-                            Text("Tap Bookmark in the player to mark where you are.")
+                            Text("Choose Add bookmark under More in the player to mark where you are.")
                         }
                         .listRowBackground(Color.clear)
                     }

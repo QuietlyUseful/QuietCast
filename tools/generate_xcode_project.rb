@@ -44,7 +44,7 @@ project.root_object.attributes['LastSwiftUpdateCheck'] = '2660'
 # holds the Americanisations, which is the half that was actually missing:
 # "Favourite" and "Personalise" read as typos to most of the English-speaking
 # App Store.
-LOCALISATIONS = %w[en-GB en-US ar de es fr it nl pt-BR tr].freeze
+LOCALISATIONS = %w[en-GB en-US de es fr it nl pt-BR tr].freeze
 project.root_object.known_regions = %w[en Base] + LOCALISATIONS
 
 main_group = project.main_group
@@ -309,7 +309,7 @@ project.targets.each do |target|
     config.build_settings['CLANG_ENABLE_OBJC_WEAK'] = 'YES'
     config.build_settings['CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER'] = 'YES'
     config.build_settings['SWIFT_VERSION'] = '6.0'
-    config.build_settings['MARKETING_VERSION'] = '1.3.2'
+    config.build_settings['MARKETING_VERSION'] = '1.4'
     config.build_settings['CURRENT_PROJECT_VERSION'] = build_number
     config.build_settings['CODE_SIGN_STYLE'] = 'Automatic'
     config.build_settings['GENERATE_INFOPLIST_FILE'] = 'NO'

@@ -247,11 +247,151 @@ struct QuietCastRobot {
     func word(_ english: String) -> String { english }
 
     /// Music, Audiobooks or Podcasts, by position.
+    ///
+    /// **Not until all three are there.** A tab is offered as its server
+    /// connects, so for the first moments of a launch the control can hold
+    /// two, and position 1 is then Podcasts: the tour's "book" stop
+    /// photographed a podcast, and passed (the baseline of 2026-12-28).
     func selectLibrary(tab index: Int) {
-        let segment = app.segmentedControls.firstMatch.buttons.element(boundBy: index)
+        let control = app.segmentedControls.firstMatch
+        guard control.appears(within: 8) else { return }
+        // 25 seconds: the demo Audiobookshelf server was still connecting
+        // at 12, and a dark lane failed "not on Audiobooks" (2026-12-28).
+        let deadline = Date().addingTimeInterval(25)
+        while control.buttons.count < 3, Date() < deadline { pause(0.4) }
+        let segment = control.buttons.element(boundBy: index)
         guard segment.appears(within: 8) else { return }
         segment.tap()
         pause(1.2)
+    }
+
+    /// Whether the Library is showing the tab at `index`.
+    func isShowingLibrary(tab index: Int) -> Bool {
+        let control = app.segmentedControls.firstMatch
+        return control.buttons.count == 3 && control.buttons.element(boundBy: index).isSelected
+    }
+
+    // MARK: - The player's actions (1.4)
+
+    /// The row of at most four actions under the transport.
+    var playerActions: XCUIElement { app.otherElements["player.actions"] }
+
+    /// One of the row's controls, by its symbol.
+    func playerAction(_ identifier: String) -> XCUIElement {
+        playerActions.buttons.matching(identifier: identifier).firstMatch
+    }
+
+    /// Opens More, the last of the row. At the largest text sizes the
+    /// player scrolls, so it is brought on to the screen first.
+    @discardableResult
+    func openPlayerMore(file: StaticString = #filePath, line: UInt = #line) -> Bool {
+        let more = app.buttons["player.more"]
+        guard more.appears(within: 5) else {
+            XCTFail("The player has no More", file: file, line: line)
+            return false
+        }
+        for _ in 0..<3 where !more.isHittable {
+            // From the titles, which keep no drag for themselves.
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.62))
+                .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.25)))
+            pause(1)
+        }
+        guard more.isHittable else {
+            XCTFail("More could not be brought on to the screen", file: file, line: line)
+            return false
+        }
+        more.tap()
+        pause(1)
+        return true
+    }
+
+    /// An item of More's menu, by its identifier (`more.speed`, and so on).
+    /// **By its symbol, not its identifier.** An item of a menu reaches a
+    /// test with no identifier, whatever the view gave it; the image in it
+    /// keeps its symbol's name, which is the same in every language
+    /// (measured 2026-12-28: every `more.` identifier came back empty).
+    func moreItem(_ identifier: String) -> XCUIElement {
+        let symbols = Self.moreSymbols[identifier] ?? [identifier]
+        let items = app.collectionViews.firstMatch.buttons
+        // The menu is still opening when it is first asked about.
+        for attempt in 0..<6 {
+            for symbol in symbols {
+                let item = items.containing(.image, identifier: symbol).firstMatch
+                if item.exists { return item }
+            }
+            // At an accessibility text size the system draws a menu with
+            // no images at all (seen in the large tour, 2026-12-28), and
+            // then the only thing left to go by is the item's words.
+            if Self.isLargeText, Self.isEnglish {
+                for words in Self.moreWords[identifier] ?? [] {
+                    let item = items.matching(NSPredicate(format: "label BEGINSWITH %@", words)).firstMatch
+                    if item.exists { return item }
+                }
+            }
+            if attempt < 5 { pause(0.5) }
+        }
+        return items.containing(.image, identifier: symbols[0]).firstMatch
+    }
+
+    /// Whether `moreItem` can find anything: not in another language at an
+    /// accessibility text size, where a menu's items have neither an
+    /// identifier nor an image. A test asks before asserting on one.
+    static var canFindMoreItems: Bool { !isLargeText || isEnglish }
+
+    private static let moreWords: [String: [String]] = [
+        "more.speed": ["Speed"],
+        "more.addToPlaylist": ["Add to playlist"],
+        "more.lyrics": ["Lyrics"],
+        "more.download": ["Download", "Remove download"],
+        "more.addBookmark": ["Add bookmark"],
+        "more.bookmarks": ["Bookmarks"],
+        "more.markPlayed": ["Mark played", "Mark unplayed"]
+    ]
+
+    /// The symbols `PlayerActionsBand` gives each of More's items; an item
+    /// with two states has two, and a symbol may come back under the name
+    /// the system now gives it.
+    private static let moreSymbols: [String: [String]] = [
+        "more.speed": ["gauge.with.dots.needle.50percent"],
+        "more.addToPlaylist": ["text.badge.plus"],
+        "more.lyrics": ["quote.bubble"],
+        "more.download": ["arrow.down.circle", "trash"],
+        "more.addBookmark": ["bookmark"],
+        "more.bookmarks": ["list.bullet.page", "list.bullet.rectangle.portrait"],
+        "more.markPlayed": ["checkmark.circle", "arrow.counterclockwise.circle"]
+    ]
+
+    /// What a test can see of an open menu: each button's identifier, label
+    /// and the identifiers of the images in it, beside the pictures.
+    func noteMenu(_ name: String) {
+        guard let directory = Self.shotDirectory else { return }
+        var lines: [String] = []
+        for button in app.collectionViews.buttons.allElementsBoundByIndex where button.exists {
+            let images = button.images.allElementsBoundByIndex.map(\.identifier).joined(separator: ",")
+            lines.append("[\(button.identifier)] \(button.label) images=\(images)")
+        }
+        try? lines.joined(separator: "\n").write(
+            to: directory.appendingPathComponent("\(name).menu.txt"), atomically: true, encoding: .utf8
+        )
+    }
+
+    /// Puts More's menu away without choosing from it.
+    func closeMenu() {
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.09)).tap()
+        pause(1)
+    }
+
+    /// Opens the Output sheet from the player's bar.
+    @discardableResult
+    func openOutput(file: StaticString = #filePath, line: UInt = #line) -> Bool {
+        let output = app.buttons["player.output"]
+        guard output.appears(within: 5), output.isHittable else {
+            XCTFail("The player's bar has no Output", file: file, line: line)
+            return false
+        }
+        output.tap()
+        pause(1.5)
+        return true
     }
 
     /// The row of filter chips under the Library's tabs: the one short,
@@ -284,6 +424,17 @@ struct QuietCastRobot {
     /// The first cover in the Library's grid (or the first row of its list):
     /// just under the filter chips.
     func tapFirstCover(column: Int = 0) {
+        firstCover(column: column).tap()
+    }
+
+    /// A long press on that cover, for its menu: in a grid the menu is the
+    /// only way to those actions and nothing on screen says it is there.
+    func pressFirstCover(column: Int = 0) {
+        firstCover(column: column).press(forDuration: 1.2)
+        pause(1.0)
+    }
+
+    private func firstCover(column: Int) -> XCUICoordinate {
         // From the window's own origin, not the screen's: on an iPad the
         // iPhone app's window sits part way across the screen, and a tap
         // measured from the corner landed beside it (pre-submission
@@ -295,9 +446,8 @@ struct QuietCastRobot {
         // album in Arabic as in English.
         let fromLeft = Self.isRightToLeft ? 1 - column : column
         let x = window.minX + (fromLeft == 0 ? width * 0.27 : width * 0.73)
-        app.coordinate(withNormalizedOffset: .zero)
+        return app.coordinate(withNormalizedOffset: .zero)
             .withOffset(CGVector(dx: x, dy: top + 96))
-            .tap()
     }
 
     /// The page's own Play button, as opposed to the mini player's: both
@@ -398,27 +548,105 @@ struct QuietCastRobot {
         pause(1.2)
     }
 
-    /// Whether the whole player is on screen without scrolling.
+    /// Whether the player is the five bands it is meant to be, every control
+    /// in it can be used, and, where the design says so, the whole of it is
+    /// on screen without scrolling (1.4, the quiet player).
     ///
-    /// The row of round controls is the last thing in both players. If its
-    /// foot is past the bottom safe area, part of the player is hidden until
-    /// the listener scrolls, which a now-playing screen should never need on
-    /// an ordinary phone at an ordinary text size.
-    func assertPlayerFits(_ which: String, file: StaticString = #filePath, line: UInt = #line) {
-        let lastRow = app.buttons.matching(identifier: "moon").firstMatch
-        guard lastRow.appears(within: 5) else {
-            XCTFail("The \(which) player has no sleep timer control to measure", file: file, line: line)
+    /// **It never counts rows.** A band is a kind of thing (titles, status,
+    /// scrubber, transport, actions), and the actions may be one row or two:
+    /// two rows that stay readable at a large text size are right.
+    ///
+    /// - At every size: the five bands exist; the actions are at most four
+    ///   and end in More; nothing is left over from the busier player; each
+    ///   control of the transport and the actions is at least 44 points each
+    ///   way; none overlaps another.
+    /// - At ordinary sizes: one row of actions, ending above the home
+    ///   indicator, nothing scrolling.
+    /// - At accessibility sizes: fitting is asserted on a 6.3 inch phone in
+    ///   English, where the book player ran 41 points off the screen (915 of
+    ///   874). Anywhere smaller or wordier, scrolling is recorded, not failed.
+    func assertPlayerIsUsable(_ which: String, file: StaticString = #filePath, line: UInt = #line) {
+        let actions = playerActions
+        guard actions.appears(within: 5) else {
+            XCTFail("The \(which) player has no row of actions to measure", file: file, line: line)
             return
         }
         let screen = app.windows.firstMatch.frame
-        let foot = lastRow.frame.maxY
+        var notes: [String] = []
+
+        // Structure.
+        let bands = ["player.titles", "player.status", "player.scrubber", "player.transport", "player.actions"]
+        for band in bands {
+            XCTAssertTrue(app.otherElements[band].exists, "The \(which) player has no \(band)", file: file, line: line)
+        }
+        // A menu is two buttons to a test, one inside the other in the same
+        // frame, and only the outer has the identifier: the first at each
+        // frame is the control (measured 2026-12-28, "5 actions").
+        var seen: [CGRect] = []
+        let actionButtons = actions.buttons.allElementsBoundByIndex.filter(\.exists).filter { button in
+            let frame = button.frame
+            if seen.contains(where: { $0.insetBy(dx: -1, dy: -1).contains(frame) }) { return false }
+            seen.append(frame)
+            return true
+        }
+        XCTAssertLessThanOrEqual(actionButtons.count, 4, "The \(which) player has \(actionButtons.count) actions", file: file, line: line)
+        XCTAssertGreaterThanOrEqual(actionButtons.count, 2, "The \(which) player's actions were not found", file: file, line: line)
+        XCTAssertEqual(actionButtons.last?.identifier, "player.more", "The \(which) player's last action is not More", file: file, line: line)
+        XCTAssertTrue(app.buttons["player.output"].exists, "The \(which) player's bar has no Output", file: file, line: line)
+        XCTAssertFalse(
+            app.navigationBars.buttons.matching(identifier: "ellipsis").firstMatch.exists,
+            "The \(which) player's bar still has its own More", file: file, line: line
+        )
+        XCTAssertFalse(app.buttons["player.chapter"].exists, "The chapter's name is still drawn as a control", file: file, line: line)
+
+        // Usable.
+        let transport = app.otherElements["player.transport"].buttons.allElementsBoundByIndex.filter(\.exists)
+        let controls = transport + actionButtons
+        for control in controls {
+            let frame = control.frame
+            if frame.width < 43.5 || frame.height < 43.5 {
+                XCTFail(
+                    "\(control.identifier) in the \(which) player is \(Int(frame.width)) by \(Int(frame.height)) points",
+                    file: file, line: line
+                )
+            }
+        }
+        for (index, one) in controls.enumerated() {
+            for other in controls.dropFirst(index + 1)
+            where one.frame.insetBy(dx: 0.5, dy: 0.5).intersects(other.frame.insetBy(dx: 0.5, dy: 0.5)) {
+                XCTFail("\(one.identifier) and \(other.identifier) overlap in the \(which) player", file: file, line: line)
+            }
+        }
+
+        // Fits. The word under each round control is hidden from
+        // accessibility, which has the control's label, so it is not in the
+        // frame: 4pt of gap and a line of the smallest type. At an
+        // accessibility size the word is inside the control.
+        let rows = Set(actionButtons.map { Int($0.frame.minY.rounded()) }).count
+        let lowest = actionButtons.map(\.frame.maxY).max() ?? 0
+        let foot = lowest + (Self.isLargeText ? 0 : 18)
         // The home indicator's strip, which content should stay clear of. A
         // phone with a home button (the iPhone SE, 667pt) has no indicator,
         // and there the row only has to be on the screen with some air under
         // it: holding it to 30pt called a player that fitted a failure.
         let hasHomeButton = screen.height <= 700
         let limit = screen.maxY - (hasHomeButton ? 8 : 30)
-        let report = "\(which) player: last control ends at \(Int(foot)) of \(Int(screen.maxY))pt"
+        let fits = foot <= limit
+        notes.append("\(which) player: last control ends at \(Int(foot)) of \(Int(screen.maxY))pt")
+        notes.append("actions: \(actionButtons.count) in \(rows) row(s)")
+        for button in actionButtons {
+            let frame = button.frame
+            notes.append("  [\(button.identifier)] \(button.label): \(Int(frame.minX)),\(Int(frame.minY)) \(Int(frame.width))x\(Int(frame.height))")
+        }
+        notes.append(fits ? "fits without scrolling" : "scrolls")
+        // On the screen and not under anything, when it is meant to be.
+        if fits {
+            for control in controls where control.isEnabled && !control.isHittable {
+                XCTFail("\(control.identifier) in the \(which) player cannot be tapped", file: file, line: line)
+            }
+        }
+
+        let report = notes.joined(separator: "\n")
         let attachment = XCTAttachment(string: report)
         attachment.name = "player-fit-\(which)"
         attachment.lifetime = .keepAlways
@@ -430,14 +658,21 @@ struct QuietCastRobot {
                 encoding: .utf8
             )
         }
-        // Measured and written down either way; only asserted where the
-        // design says a player must fit without scrolling.
-        guard !Self.isLargeText else { return }
-        XCTAssertLessThanOrEqual(
-            foot, limit,
-            "The \(which) player does not fit: its last control ends at \(Int(foot))pt on a \(Int(screen.maxY))pt screen",
-            file: file, line: line
-        )
+
+        if !Self.isLargeText {
+            XCTAssertEqual(rows, 1, "The \(which) player's actions take \(rows) rows at an ordinary text size", file: file, line: line)
+            XCTAssertTrue(
+                fits,
+                "The \(which) player does not fit: its last control ends at \(Int(foot))pt on a \(Int(screen.maxY))pt screen",
+                file: file, line: line
+            )
+        } else if screen.height >= 874, Self.language.hasPrefix("en") {
+            XCTAssertTrue(
+                fits,
+                "The \(which) player does not fit at a large text size: its last control ends at \(Int(foot))pt on a \(Int(screen.maxY))pt screen",
+                file: file, line: line
+            )
+        }
     }
 
     // MARK: - Photographs

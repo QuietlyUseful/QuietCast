@@ -283,6 +283,9 @@ struct RootView: View {
                 // and each of those used to ask the server for every position,
                 // walk every download manifest and restart the watchdog.
                 guard isReturningFromBackground else { return }
+                // The phone may have changed network while it was away: a
+                // server with two addresses is asked which one answers.
+                AppServices.shared.servers.networkChanged()
                 isReturningFromBackground = false
                 // A server that could not be reached when the app was last
                 // on screen is tried again now, not at the end of a backoff.
@@ -304,7 +307,7 @@ struct RootView: View {
                 // as well as below because the app switcher makes the scene
                 // inactive, and an app swiped away from it may never be told
                 // it went to the background.
-                BackgroundTime.run(named: "Progress flush") { await progress.flush() }
+                BackgroundTime.run(named: "Progress flush") { await progress.flushBeforeSuspension() }
                 // Here rather than at `.background`: a transfer started once
                 // the app is in the background is one iOS may hold until the
                 // phone is charging. See `DownloadManager.handOverQueue()`.
@@ -315,7 +318,7 @@ struct RootView: View {
                 // recorded seconds ago is not stranded until the next launch.
                 // With an assertion, because a round trip is longer than the
                 // moment iOS allows before suspending an app playing nothing.
-                BackgroundTime.run(named: "Progress flush") { await progress.flush() }
+                BackgroundTime.run(named: "Progress flush") { await progress.flushBeforeSuspension() }
                 // A submitted request is consumed when it fires, so this is what
                 // keeps the chain going across launches. Cheap, and idempotent.
                 PodcastBackgroundRefresh.scheduleIfWanted(by: AppServices.shared)
@@ -341,6 +344,7 @@ struct RootView: View {
         TabView(selection: $selectedTab) {
             Tab("Home", systemImage: "house", value: MainTab.home) {
                 HomeView(openSettings: { sheet = .settings })
+                    .quietToastHost()
             }
             // `square.stack` reads as a solid blob once the tab bar swaps in the
             // filled variant; a grid stays legible at tab size and matches the
@@ -353,6 +357,7 @@ struct RootView: View {
                 // see the property declarations above for what three other
                 // approaches failed here first.
                 LibraryView(path: $libraryPath)
+                    .quietToastHost()
             }
             // Its own destination rather than a field inside Library, which is
             // where it used to be — three rows of chrome down a tab you had to
@@ -364,12 +369,14 @@ struct RootView: View {
             // opt out of both.
             Tab(value: MainTab.search, role: .search) {
                 SearchView()
+                    .quietToastHost()
             }
             // `arrow.down.circle` renders as a filled disc at tab size, beside an
             // outlined house and a flat grid — three different optical weights in
             // one bar. The bare arrow matches them.
             Tab("Downloads", systemImage: "arrow.down.to.line", value: MainTab.downloads) {
                 OfflineDownloadsView()
+                    .quietToastHost()
             }
         }
         .environment(libraryStore)
@@ -402,21 +409,17 @@ struct RootView: View {
                 // accessory slot is a system-managed container.
                 .matchedTransitionSource(id: PlayerTransition.id, in: playerTransition)
         }
-        // A `safeAreaInset`, not an `.overlay(alignment: .bottom)`.
+        // The toast is drawn inside each tab (`quietToastHost`), not here.
         //
-        // The overlay put the toast 12pt from the bottom of the *window* —
-        // which is exactly where the tab bar is, and where the mini player is
-        // when something is playing. A confirmation that appears underneath the
-        // chrome it is confirming something about is not a confirmation.
-        // `safeAreaInset` places it above whatever the tab view is currently
-        // reserving, so it clears both, and follows the tab bar as it minimises.
-        .safeAreaInset(edge: .bottom, spacing: 0) {
-            if let toast = router.toast {
-                QuietToast(message: toast, isFailure: router.toastIsFailure)
-                    .padding(.bottom, 10)
-                    .transition(.move(edge: .bottom).combined(with: .opacity))
-            }
-        }
+        // It was a `safeAreaInset` on the tab view, on the reasoning that the
+        // inset sits above whatever the tab view reserves. It does not: the
+        // tab bar and the mini player are drawn by the tab view *inside* its
+        // own bounds, so from out here the bottom of the safe area is the
+        // home indicator, and "Deleted QC tour" was drawn across the middle
+        // of the tab bar, over the Library and Downloads icons (seen in the
+        // tour's picture of it, 2026-12-27). A tab's own content is what the
+        // system tells about the bar and the accessory above it, so that is
+        // where the toast is placed, and it follows the bar as it minimises.
         // One sheet over a route enum. This was five chained
         // `.sheet(isPresented:)` modifiers — the pattern this project's own
         // notes record being bitten by, where only one survives.
@@ -503,6 +506,50 @@ struct RootView: View {
         // pushed the last time it was open.
         libraryPath = NavigationPath()
     }
+}
+
+/// Draws the app's toast at the foot of a tab's content, clear of the tab
+/// bar and the mini player. See the note where the tabs are built.
+private struct QuietToastHost: ViewModifier {
+    @Environment(AppRouter.self) private var router
+
+    /// How far the foot of this tab's content is below the top of the mini
+    /// player: what the toast has to be lifted by to clear it. The tab's own
+    /// safe area ends at the tab bar and knows nothing of the accessory.
+    static func lift(contentBottom: CGFloat, miniPlayerTop: CGFloat?) -> CGFloat {
+        guard let miniPlayerTop, miniPlayerTop < contentBottom else { return 0 }
+        // The capsule's own edge is a little above its content's.
+        return contentBottom - miniPlayerTop + 10
+    }
+
+    func body(content: Content) -> some View {
+        // An overlay, which is laid out inside the safe area the tab view
+        // gives its content, and not a `safeAreaInset`, which would move the
+        // foot of every list up and down as a toast came and went.
+        content.overlay {
+            GeometryReader { proxy in
+                let lift = Self.lift(
+                    contentBottom: proxy.frame(in: .global).maxY,
+                    miniPlayerTop: router.miniPlayerTop
+                )
+                VStack(spacing: 0) {
+                    Spacer(minLength: 0)
+                    if let toast = router.toast {
+                        QuietToast(message: toast, isFailure: router.toastIsFailure)
+                            .padding(.horizontal, QuietMetrics.screenInset)
+                            .padding(.bottom, 10 + lift)
+                            .transition(.move(edge: .bottom).combined(with: .opacity))
+                    }
+                }
+                .frame(maxWidth: .infinity)
+            }
+            .allowsHitTesting(false)
+        }
+    }
+}
+
+private extension View {
+    func quietToastHost() -> some View { modifier(QuietToastHost()) }
 }
 
 private struct QuietToast: View {

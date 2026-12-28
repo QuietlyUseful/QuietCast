@@ -6,8 +6,7 @@
     "it": "%@ Non è gestita da QuietCast e potrebbe non essere disponibile.",
     "nl": "%@ Die wordt niet door QuietCast beheerd en is mogelijk niet beschikbaar.",
     "pt-BR": "%@ Ela não é mantida pelo QuietCast e pode estar indisponível.",
-    "tr": "%@ QuietCast tarafından işletilmez ve kullanılamıyor olabilir.",
-    "ar": "%@ لا يديرها QuietCast وقد لا تكون متاحة."
+    "tr": "%@ QuietCast tarafından işletilmez ve kullanılamıyor olabilir."
   },
   "Navidrome's public demo library, run by the Navidrome project.": {
     "de": "Die öffentliche Demo-Mediathek von Navidrome, betrieben vom Navidrome-Projekt.",
@@ -16,8 +15,7 @@
     "it": "La libreria demo pubblica di Navidrome, gestita dal progetto Navidrome.",
     "nl": "De openbare demobibliotheek van Navidrome, beheerd door het Navidrome-project.",
     "pt-BR": "A biblioteca pública de demonstração do Navidrome, mantida pelo projeto Navidrome.",
-    "tr": "Navidrome projesinin işlettiği, Navidrome’un herkese açık demo kitaplığı.",
-    "ar": "مكتبة Navidrome التجريبية العامة، يديرها مشروع Navidrome."
+    "tr": "Navidrome projesinin işlettiği, Navidrome’un herkese açık demo kitaplığı."
   },
   "A public Audiobookshelf demo carrying public-domain books.": {
     "de": "Eine öffentliche Audiobookshelf-Demo mit gemeinfreien Büchern.",
@@ -26,8 +24,7 @@
     "it": "Una demo pubblica di Audiobookshelf con libri di pubblico dominio.",
     "nl": "Een openbare Audiobookshelf-demo met boeken uit het publieke domein.",
     "pt-BR": "Uma demonstração pública do Audiobookshelf com livros em domínio público.",
-    "tr": "Kamu malı kitaplar içeren, herkese açık bir Audiobookshelf demosu.",
-    "ar": "نسخة تجريبية عامة من Audiobookshelf تضم كتبًا من الملك العام."
+    "tr": "Kamu malı kitaplar içeren, herkese açık bir Audiobookshelf demosu."
   },
   "%@ surround": {
     "de": "%@ Surround",
@@ -36,8 +33,7 @@
     "it": "Surround %@",
     "nl": "%@ surround",
     "pt-BR": "Surround %@",
-    "tr": "%@ surround",
-    "ar": "صوت محيطي %@"
+    "tr": "%@ surround"
   },
   "%lld albums": {
     "en": {
@@ -71,13 +67,6 @@
     "tr": {
       "one": "%lld albüm",
       "other": "%lld albüm"
-    },
-    "ar": {
-      "one": "ألبوم واحد",
-      "two": "ألبومان",
-      "few": "%lld ألبومات",
-      "many": "%lld ألبومًا",
-      "other": "%lld ألبوم"
     }
   },
   "%lld chapters": {
@@ -112,13 +101,6 @@
     "tr": {
       "one": "%lld bölüm",
       "other": "%lld bölüm"
-    },
-    "ar": {
-      "one": "فصل واحد",
-      "two": "فصلان",
-      "few": "%lld فصول",
-      "many": "%lld فصلًا",
-      "other": "%lld فصل"
     }
   },
   "%lld episodes": {
@@ -153,13 +135,6 @@
     "tr": {
       "one": "%lld bölüm",
       "other": "%lld bölüm"
-    },
-    "ar": {
-      "one": "حلقة واحدة",
-      "two": "حلقتان",
-      "few": "%lld حلقات",
-      "many": "%lld حلقة",
-      "other": "%lld حلقة"
     }
   },
   "%lld tracks": {
@@ -194,13 +169,6 @@
     "tr": {
       "one": "%lld parça",
       "other": "%lld parça"
-    },
-    "ar": {
-      "one": "مقطع واحد",
-      "two": "مقطعان",
-      "few": "%lld مقاطع",
-      "many": "%lld مقطعًا",
-      "other": "%lld مقطعًا"
     }
   },
   "%lld items · %@": {
@@ -235,13 +203,6 @@
     "tr": {
       "one": "%lld öğe · %@",
       "other": "%lld öğe · %@"
-    },
-    "ar": {
-      "one": "عنصر واحد · %@",
-      "two": "عنصران · %@",
-      "few": "%lld عناصر · %@",
-      "many": "%lld عنصرًا · %@",
-      "other": "%lld عنصرًا · %@"
     }
   },
   "%lld items · %@ of %@": {
@@ -276,13 +237,6 @@
     "tr": {
       "one": "%lld öğe · %@ / %@",
       "other": "%lld öğe · %@ / %@"
-    },
-    "ar": {
-      "one": "عنصر واحد · %@ من %@",
-      "two": "عنصران · %@ من %@",
-      "few": "%lld عناصر · %@ من %@",
-      "many": "%lld عنصرًا · %@ من %@",
-      "other": "%lld عنصرًا · %@ من %@"
     }
   },
   "%lld offline": {
@@ -292,8 +246,7 @@
     "it": "%lld offline",
     "nl": "%lld offline",
     "pt-BR": "%lld off-line",
-    "tr": "%lld çevrimdışı",
-    "ar": "%lld دون اتصال"
+    "tr": "%lld çevrimdışı"
   },
   "%lld percent listened": {
     "de": "%lld Prozent gehört",
@@ -302,8 +255,7 @@
     "it": "%lld per cento ascoltato",
     "nl": "%lld procent beluisterd",
     "pt-BR": "%lld por cento ouvido",
-    "tr": "yüzde %lld dinlendi",
-    "ar": "تم الاستماع إلى %lld بالمئة"
+    "tr": "yüzde %lld dinlendi"
   },
   "%lldh %lldm": {
     "de": "%lld Std. %lld Min.",
@@ -312,8 +264,7 @@
     "it": "%lld h %lld min",
     "nl": "%lld u %lld min",
     "pt-BR": "%lld h %lld min",
-    "tr": "%lld sa %lld dk",
-    "ar": "%lld س %lld د"
+    "tr": "%lld sa %lld dk"
   },
   "Close": {
     "de": "Schließen",
@@ -322,8 +273,7 @@
     "it": "Chiudi",
     "nl": "Sluit",
     "pt-BR": "Fechar",
-    "tr": "Kapat",
-    "ar": "إغلاق"
+    "tr": "Kapat"
   },
   "Continue listening": {
     "de": "Weiterhören",
@@ -332,8 +282,7 @@
     "it": "Continua ad ascoltare",
     "nl": "Verder luisteren",
     "pt-BR": "Continuar ouvindo",
-    "tr": "Dinlemeye devam et",
-    "ar": "متابعة الاستماع"
+    "tr": "Dinlemeye devam et"
   },
   "Download all": {
     "de": "Alle laden",
@@ -342,8 +291,7 @@
     "it": "Scarica tutto",
     "nl": "Download alles",
     "pt-BR": "Baixar tudo",
-    "tr": "Tümünü indir",
-    "ar": "تنزيل الكل"
+    "tr": "Tümünü indir"
   },
   "Downloaded music": {
     "de": "Geladene Musik",
@@ -352,8 +300,7 @@
     "it": "Musica scaricata",
     "nl": "Gedownloade muziek",
     "pt-BR": "Músicas baixadas",
-    "tr": "İndirilen müzikler",
-    "ar": "الموسيقى المنزّلة"
+    "tr": "İndirilen müzikler"
   },
   "Downloaded audiobooks": {
     "de": "Geladene Hörbücher",
@@ -362,8 +309,7 @@
     "it": "Audiolibri scaricati",
     "nl": "Gedownloade luisterboeken",
     "pt-BR": "Audiolivros baixados",
-    "tr": "İndirilen sesli kitaplar",
-    "ar": "الكتب الصوتية المنزّلة"
+    "tr": "İndirilen sesli kitaplar"
   },
   "Downloaded episodes": {
     "de": "Geladene Folgen",
@@ -372,8 +318,7 @@
     "it": "Episodi scaricati",
     "nl": "Gedownloade afleveringen",
     "pt-BR": "Episódios baixados",
-    "tr": "İndirilen bölümler",
-    "ar": "الحلقات المنزّلة"
+    "tr": "İndirilen bölümler"
   },
   "Downloads this for offline listening.": {
     "de": "Lädt dies zum Offline-Hören.",
@@ -382,8 +327,7 @@
     "it": "Scarica questo elemento per ascoltarlo offline.",
     "nl": "Downloadt dit om offline te luisteren.",
     "pt-BR": "Baixa isto para ouvir off-line.",
-    "tr": "Bunu çevrimdışı dinlemek için indirir.",
-    "ar": "ينزّل هذا للاستماع دون اتصال."
+    "tr": "Bunu çevrimdışı dinlemek için indirir."
   },
   "Removes this download.": {
     "de": "Entfernt diesen Download.",
@@ -392,8 +336,7 @@
     "it": "Rimuove questo download.",
     "nl": "Verwijdert deze download.",
     "pt-BR": "Remove este download.",
-    "tr": "Bu indirmeyi kaldırır.",
-    "ar": "يزيل هذا التنزيل."
+    "tr": "Bu indirmeyi kaldırır."
   },
   "Opens %@.": {
     "de": "Öffnet %@.",
@@ -402,8 +345,7 @@
     "it": "Apre %@.",
     "nl": "Opent %@.",
     "pt-BR": "Abre %@.",
-    "tr": "%@ öğesini açar.",
-    "ar": "يفتح %@."
+    "tr": "%@ öğesini açar."
   },
   "Plays %@.": {
     "de": "Spielt %@.",
@@ -412,8 +354,7 @@
     "it": "Riproduce %@.",
     "nl": "Speelt %@ af.",
     "pt-BR": "Reproduz %@.",
-    "tr": "%@ öğesini çalar.",
-    "ar": "يشغّل %@."
+    "tr": "%@ öğesini çalar."
   },
   "Now playing, %@": {
     "de": "Aktuelle Wiedergabe, %@",
@@ -422,8 +363,7 @@
     "it": "In riproduzione, %@",
     "nl": "Speelt nu af, %@",
     "pt-BR": "Tocando agora, %@",
-    "tr": "Şimdi çalıyor, %@",
-    "ar": "قيد التشغيل الآن، %@"
+    "tr": "Şimdi çalıyor, %@"
   },
   "Nothing selected": {
     "de": "Nichts ausgewählt",
@@ -432,8 +372,7 @@
     "it": "Nessuna selezione",
     "nl": "Niets geselecteerd",
     "pt-BR": "Nada selecionado",
-    "tr": "Hiçbir şey seçilmedi",
-    "ar": "لم يُحدَّد شيء"
+    "tr": "Hiçbir şey seçilmedi"
   },
   "loading": {
     "de": "lädt",
@@ -442,8 +381,7 @@
     "it": "caricamento",
     "nl": "laden",
     "pt-BR": "carregando",
-    "tr": "yükleniyor",
-    "ar": "جارٍ التحميل"
+    "tr": "yükleniyor"
   },
   "playing": {
     "de": "läuft",
@@ -452,8 +390,7 @@
     "it": "in riproduzione",
     "nl": "speelt af",
     "pt-BR": "reproduzindo",
-    "tr": "çalıyor",
-    "ar": "قيد التشغيل"
+    "tr": "çalıyor"
   },
   "paused": {
     "de": "pausiert",
@@ -462,8 +399,7 @@
     "it": "in pausa",
     "nl": "gepauzeerd",
     "pt-BR": "em pausa",
-    "tr": "duraklatıldı",
-    "ar": "متوقف مؤقتًا"
+    "tr": "duraklatıldı"
   },
   "This track": {
     "de": "Dieser Titel",
@@ -472,8 +408,7 @@
     "it": "Questo brano",
     "nl": "Dit nummer",
     "pt-BR": "Esta faixa",
-    "tr": "Bu parça",
-    "ar": "هذا المقطع"
+    "tr": "Bu parça"
   },
   "Whole queue": {
     "de": "Ganze Warteschlange",
@@ -482,8 +417,7 @@
     "it": "Tutta la coda",
     "nl": "Hele wachtrij",
     "pt-BR": "A fila inteira",
-    "tr": "Tüm sıra",
-    "ar": "القائمة كاملة"
+    "tr": "Tüm sıra"
   },
   "Your libraries": {
     "de": "Deine Mediatheken",
@@ -492,8 +426,7 @@
     "it": "Le tue librerie",
     "nl": "Je bibliotheken",
     "pt-BR": "Suas bibliotecas",
-    "tr": "Kitaplıklarınız",
-    "ar": "مكتباتك"
+    "tr": "Kitaplıklarınız"
   },
   "That server": {
     "de": "Dieser Server",
@@ -502,8 +435,7 @@
     "it": "Quel server",
     "nl": "Die server",
     "pt-BR": "Esse servidor",
-    "tr": "Bu sunucu",
-    "ar": "ذلك الخادم"
+    "tr": "Bu sunucu"
   },
   "That doesn't look like a valid address.": {
     "de": "Das sieht nicht nach einer gültigen Adresse aus.",
@@ -512,8 +444,7 @@
     "it": "Non sembra un indirizzo valido.",
     "nl": "Dat lijkt geen geldig adres.",
     "pt-BR": "Isso não parece um endereço válido.",
-    "tr": "Bu geçerli bir adrese benzemiyor.",
-    "ar": "لا يبدو هذا عنوانًا صالحًا."
+    "tr": "Bu geçerli bir adrese benzemiyor."
   },
   "Your Navidrome address, with the port if it isn't the default. Plain host names are treated as https.": {
     "de": "Deine Navidrome-Adresse, mit Port, falls er nicht der Standard ist. Einfache Hostnamen werden als https behandelt.",
@@ -522,8 +453,7 @@
     "it": "L’indirizzo del tuo Navidrome, con la porta se non è quella predefinita. I nomi host senza altro vengono trattati come https.",
     "nl": "Het adres van je Navidrome, met de poort als die niet de standaard is. Kale hostnamen worden als https behandeld.",
     "pt-BR": "O endereço do seu Navidrome, com a porta se não for a padrão. Nomes de host simples são tratados como https.",
-    "tr": "Navidrome adresiniz; varsayılan değilse bağlantı noktasıyla birlikte. Yalın ana makine adları https olarak kabul edilir.",
-    "ar": "عنوان Navidrome الخاص بك، مع المنفذ إن لم يكن الافتراضي. تُعامَل أسماء المضيف المجردة على أنها https."
+    "tr": "Navidrome adresiniz; varsayılan değilse bağlantı noktasıyla birlikte. Yalın ana makine adları https olarak kabul edilir."
   },
   "Your Navidrome address, with the port if it isn't the default. Create a key in Navidrome under Settings → Personal → API Keys. A key can be revoked without changing your password, and your password never leaves your server.": {
     "de": "Deine Navidrome-Adresse, mit Port, falls er nicht der Standard ist. Erstelle in Navidrome unter Settings → Personal → API Keys einen Schlüssel. Ein Schlüssel lässt sich widerrufen, ohne dein Passwort zu ändern, und dein Passwort verlässt deinen Server nie.",
@@ -532,8 +462,7 @@
     "it": "L’indirizzo del tuo Navidrome, con la porta se non è quella predefinita. Crea una chiave in Navidrome, in Settings → Personal → API Keys. Una chiave si può revocare senza cambiare la password, e la password non lascia mai il tuo server.",
     "nl": "Het adres van je Navidrome, met de poort als die niet de standaard is. Maak in Navidrome een sleutel aan onder Settings → Personal → API Keys. Een sleutel kun je intrekken zonder je wachtwoord te wijzigen, en je wachtwoord verlaat je server nooit.",
     "pt-BR": "O endereço do seu Navidrome, com a porta se não for a padrão. Crie uma chave no Navidrome em Settings → Personal → API Keys. Uma chave pode ser revogada sem mudar sua senha, e sua senha nunca sai do seu servidor.",
-    "tr": "Navidrome adresiniz; varsayılan değilse bağlantı noktasıyla birlikte. Navidrome’da Settings → Personal → API Keys altında bir anahtar oluşturun. Anahtar, parolanızı değiştirmeden iptal edilebilir ve parolanız sunucunuzdan asla çıkmaz.",
-    "ar": "عنوان Navidrome الخاص بك، مع المنفذ إن لم يكن الافتراضي. أنشئ مفتاحًا في Navidrome من Settings ← Personal ← API Keys. يمكن إبطال المفتاح دون تغيير كلمة السر، وكلمة السر لا تغادر خادمك أبدًا."
+    "tr": "Navidrome adresiniz; varsayılan değilse bağlantı noktasıyla birlikte. Navidrome’da Settings → Personal → API Keys altında bir anahtar oluşturun. Anahtar, parolanızı değiştirmeden iptal edilebilir ve parolanız sunucunuzdan asla çıkmaz."
   },
   "How QuietCast handles your data": {
     "de": "Wie QuietCast mit deinen Daten umgeht",
@@ -542,8 +471,7 @@
     "it": "Come QuietCast tratta i tuoi dati",
     "nl": "Hoe QuietCast met je gegevens omgaat",
     "pt-BR": "Como o QuietCast trata seus dados",
-    "tr": "QuietCast verilerinizi nasıl ele alır",
-    "ar": "كيف يتعامل QuietCast مع بياناتك"
+    "tr": "QuietCast verilerinizi nasıl ele alır"
   },
   "The agreement for using QuietCast": {
     "de": "Die Vereinbarung zur Nutzung von QuietCast",
@@ -552,8 +480,7 @@
     "it": "L’accordo per l’uso di QuietCast",
     "nl": "De overeenkomst voor het gebruik van QuietCast",
     "pt-BR": "O acordo de uso do QuietCast",
-    "tr": "QuietCast kullanım sözleşmesi",
-    "ar": "اتفاقية استخدام QuietCast"
+    "tr": "QuietCast kullanım sözleşmesi"
   },
   "Version %@ (%@)": {
     "de": "Version %@ (%@)",
@@ -562,8 +489,7 @@
     "it": "Versione %@ (%@)",
     "nl": "Versie %@ (%@)",
     "pt-BR": "Versão %@ (%@)",
-    "tr": "Sürüm %@ (%@)",
-    "ar": "الإصدار %@ (%@)"
+    "tr": "Sürüm %@ (%@)"
   },
   "Listening": {
     "de": "Hören",
@@ -572,8 +498,7 @@
     "it": "Ascolto",
     "nl": "Luisteren",
     "pt-BR": "Audição",
-    "tr": "Dinleme",
-    "ar": "الاستماع"
+    "tr": "Dinleme"
   },
   "That item has no playable audio.": {
     "de": "Dieses Objekt hat kein abspielbares Audio.",
@@ -582,8 +507,7 @@
     "it": "Questo elemento non ha audio riproducibile.",
     "nl": "Dit item heeft geen afspeelbare audio.",
     "pt-BR": "Esse item não tem áudio reproduzível.",
-    "tr": "Bu öğede çalınabilir ses yok.",
-    "ar": "لا يحتوي هذا العنصر على صوت قابل للتشغيل."
+    "tr": "Bu öğede çalınabilir ses yok."
   },
   "This file couldn't be played.": {
     "de": "Diese Datei konnte nicht abgespielt werden.",
@@ -592,8 +516,7 @@
     "it": "Impossibile riprodurre questo file.",
     "nl": "Dit bestand kon niet worden afgespeeld.",
     "pt-BR": "Não foi possível reproduzir este arquivo.",
-    "tr": "Bu dosya çalınamadı.",
-    "ar": "تعذّر تشغيل هذا الملف."
+    "tr": "Bu dosya çalınamadı."
   },
   "Unknown author": {
     "de": "Unbekannter Autor",
@@ -602,8 +525,7 @@
     "it": "Autore sconosciuto",
     "nl": "Onbekende auteur",
     "pt-BR": "Autor desconhecido",
-    "tr": "Bilinmeyen yazar",
-    "ar": "مؤلف غير معروف"
+    "tr": "Bilinmeyen yazar"
   },
   "Untitled": {
     "de": "Ohne Titel",
@@ -612,8 +534,7 @@
     "it": "Senza titolo",
     "nl": "Naamloos",
     "pt-BR": "Sem título",
-    "tr": "Adsız",
-    "ar": "بلا عنوان"
+    "tr": "Adsız"
   },
   "Untitled episode": {
     "de": "Folge ohne Titel",
@@ -622,8 +543,7 @@
     "it": "Episodio senza titolo",
     "nl": "Naamloze aflevering",
     "pt-BR": "Episódio sem título",
-    "tr": "Adsız bölüm",
-    "ar": "حلقة بلا عنوان"
+    "tr": "Adsız bölüm"
   },
   "Untitled series": {
     "de": "Reihe ohne Titel",
@@ -632,7 +552,6 @@
     "it": "Serie senza titolo",
     "nl": "Naamloze reeks",
     "pt-BR": "Série sem título",
-    "tr": "Adsız seri",
-    "ar": "سلسلة بلا عنوان"
+    "tr": "Adsız seri"
   }
 }

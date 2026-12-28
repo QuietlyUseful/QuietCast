@@ -1,7 +1,6 @@
 {
   "Play ${applicationName}": {
     "en": ["Play ${applicationName}", "Resume ${applicationName}"],
-    "ar": ["شغّل ${applicationName}", "تابع ${applicationName}"],
     "de": ["Spiele ${applicationName}", "Setze ${applicationName} fort", "${applicationName} fortsetzen"],
     "es": ["Reproduce ${applicationName}", "Reanuda ${applicationName}"],
     "fr": ["Lance ${applicationName}", "Reprends ${applicationName}"],
@@ -12,7 +11,6 @@
   },
   "Play ${item} in ${applicationName}": {
     "en": ["Play ${item} in ${applicationName}", "Listen to ${item} in ${applicationName}"],
-    "ar": ["شغّل ${item} في ${applicationName}", "استمع إلى ${item} في ${applicationName}"],
     "de": ["Spiele ${item} in ${applicationName}", "Höre ${item} in ${applicationName}"],
     "es": ["Reproduce ${item} en ${applicationName}", "Pon ${item} en ${applicationName}", "Escucha ${item} en ${applicationName}"],
     "fr": ["Mets ${item} dans ${applicationName}", "Écoute ${item} dans ${applicationName}", "Lance ${item} dans ${applicationName}"],
@@ -23,7 +21,6 @@
   },
   "Pause ${applicationName}": {
     "en": ["Pause ${applicationName}"],
-    "ar": ["أوقف ${applicationName} مؤقتًا"],
     "de": ["Pausiere ${applicationName}", "${applicationName} pausieren"],
     "es": ["Pausa ${applicationName}", "Pon ${applicationName} en pausa"],
     "fr": ["Mets ${applicationName} en pause"],
@@ -34,7 +31,6 @@
   },
   "Skip forward in ${applicationName}": {
     "en": ["Skip forward in ${applicationName}"],
-    "ar": ["تخطَّ للأمام في ${applicationName}"],
     "de": ["Spring in ${applicationName} vor", "In ${applicationName} vorspringen"],
     "es": ["Avanza en ${applicationName}"],
     "fr": ["Avance dans ${applicationName}"],
@@ -45,7 +41,6 @@
   },
   "Skip back in ${applicationName}": {
     "en": ["Skip back in ${applicationName}"],
-    "ar": ["تخطَّ للخلف في ${applicationName}"],
     "de": ["Spring in ${applicationName} zurück", "In ${applicationName} zurückspringen"],
     "es": ["Retrocede en ${applicationName}"],
     "fr": ["Recule dans ${applicationName}"],
@@ -56,7 +51,6 @@
   },
   "Next in ${applicationName}": {
     "en": ["Next in ${applicationName}", "Skip to next in ${applicationName}"],
-    "ar": ["التالي في ${applicationName}", "انتقل إلى التالي في ${applicationName}"],
     "de": ["Weiter in ${applicationName}", "Nächster Titel in ${applicationName}"],
     "es": ["Siguiente en ${applicationName}", "Pasa al siguiente en ${applicationName}"],
     "fr": ["Suivant dans ${applicationName}", "Passe au suivant dans ${applicationName}"],
@@ -67,7 +61,6 @@
   },
   "Previous in ${applicationName}": {
     "en": ["Previous in ${applicationName}"],
-    "ar": ["السابق في ${applicationName}"],
     "de": ["Zurück in ${applicationName}", "Vorheriger Titel in ${applicationName}"],
     "es": ["Anterior en ${applicationName}"],
     "fr": ["Précédent dans ${applicationName}"],

@@ -9,6 +9,9 @@ import QuietCastCore
 /// have is worse than no help at all, because it sends them looking for a
 /// setting that is not there.
 struct HelpSettingsView: View {
+    /// Shows the introduction again. The root's to do (`SettingsRootView`).
+    var replayOnboarding: () -> Void
+
     var body: some View {
         List {
             Section {
@@ -37,7 +40,7 @@ struct HelpSettingsView: View {
                 )
                 HelpDisclosureRow(
                     title: "Why a plain http:// address is warned about",
-                    detail: "On your home network iOS allows it, and it is usually fine. Anywhere else it would send your password and everything you listen to unencrypted, so iOS refuses to connect that way: use https://. QuietCast tells you which of these an address is as you type it."
+                    detail: "On your home network iOS allows it, and it is usually fine. Over Tailscale it is allowed too, because Tailscale encrypts everything between your devices. Anywhere else it would send your password and everything you listen to unencrypted, so iOS refuses to connect that way: use https://. QuietCast tells you which of these an address is as you type it."
                 )
                 HelpDisclosureRow(
                     title: "Letting someone else listen to your library",
@@ -89,7 +92,7 @@ struct HelpSettingsView: View {
                 )
                 HelpDisclosureRow(
                     title: "Carrying on, on a speaker",
-                    detail: "QuietCast can hand what you are listening to over to a speaker through Music Assistant, a free server you run yourself. In Music Assistant, add the same Navidrome and Audiobookshelf servers as music sources. In QuietCast, open Settings → Servers → Music Assistant. It is usually found for you; sign in with your Music Assistant username and password. Then, while something is playing, open the player, tap the speaker button and choose a speaker. It carries on from the same place, and stops on this iPhone. To bring it back, tap Play here at the bottom of the screen."
+                    detail: "QuietCast can hand what you are listening to over to a speaker through Music Assistant, a free server you run yourself. In Music Assistant, add the same Navidrome and Audiobookshelf servers as music sources. In QuietCast, open Settings → Servers → Music Assistant. It is usually found for you; sign in with your Music Assistant username and password. Then, while something is playing, open the player, tap Output at the top and choose a speaker. It carries on from the same place, and stops on this iPhone. To bring it back, tap Play here at the bottom of the screen."
                 )
                 HelpDisclosureRow(
                     title: "Changing a speaker's volume",
@@ -111,6 +114,20 @@ struct HelpSettingsView: View {
                     title: "Using QuietCast in the car",
                     detail: "Connecting over CarPlay always shows Resume, with whatever you were listening to. With QuietCast Pro there is also a tab for each kind of library you have connected (Books, Podcasts, Music), each with its own Downloaded list. Anything downloaded plays from the phone, so a drive out of signal keeps going. Connecting picks up whatever you were last listening to at the position you left it, but never interrupts audio that's already playing. Turn that off in Settings → Listening. Now Playing in the car is drawn by CarPlay itself, so it looks and behaves like every other audio app there."
                 )
+                // 1.4, and the one request the project had been sent: a
+                // listener with an address at home and another outside was
+                // editing it by hand each time they went out.
+                HelpDisclosureRow(
+                    title: "A server with one address at home and another outside",
+                    detail: "Open the server in Settings and fill in At home with its address on your own network, such as http://192.168.1.10:4533. QuietCast uses that address whenever the server answers there and the main address everywhere else, and moves between them by itself when you leave or come back: what is playing carries on. The page says which one is in use. Nothing is signed in again, and your downloads stay where they are. To find out whether the server is at home, QuietCast asks the home address a question that carries no password or key. If iOS asks whether QuietCast may find devices on your local network, allow it: that is how it reaches the address at home."
+                )
+                // 1.4: plain http to a tailnet's names and addresses is let
+                // through (state-of-the-app §3.116). Most people who reach a
+                // server over Tailscale type exactly these.
+                HelpDisclosureRow(
+                    title: "Reaching your server over Tailscale",
+                    detail: "Type the server's Tailscale address or name, such as http://100.101.102.103:4533 or http://nas.example.ts.net:4533, with http:// in front if the server has no certificate. Tailscale has to be connected on this device, or the address will not answer. If you also use a local address at home, make the Tailscale one the main address and put the local one in At home."
+                )
             }
 
             // A second section, because these are the questions people arrive
@@ -130,7 +147,7 @@ struct HelpSettingsView: View {
                 // password. The paths are the ones the adapters request.
                 HelpDisclosureRow(
                     title: "Your server is behind a proxy or a sign-in gateway",
-                    detail: "QuietCast signs in to Navidrome and Audiobookshelf themselves. It cannot get past a sign-in page or password prompt that a reverse proxy, or an access gateway such as Authelia, Authentik or Cloudflare Access, puts in front of them, and when one of those refuses, QuietCast says so rather than calling it a wrong password. Let QuietCast's paths through without it (/rest for Navidrome; /api, /login and /auth for Audiobookshelf), or connect by an address that skips it, such as the server's address on your home network. QuietCast cannot send custom headers or client certificates."
+                    detail: "QuietCast signs in to Navidrome and Audiobookshelf themselves. It cannot get past a sign-in page or password prompt that a reverse proxy, or an access gateway such as Authelia, Authentik or Cloudflare Access, puts in front of them, and when one of those refuses, QuietCast says so rather than calling it a wrong password. If the gateway takes a service token or a header of its own, add it on the server's page under Request headers, where there is a button for Cloudflare Access. Otherwise let QuietCast's paths through without it (/rest for Navidrome; /api, /login and /auth for Audiobookshelf), or connect by an address that skips it, such as the server's address on your home network. QuietCast cannot send client certificates."
                 )
                 HelpDisclosureRow(
                     title: "A speaker is missing, or will not play",
@@ -148,6 +165,18 @@ struct HelpSettingsView: View {
                     title: "Nothing loads and the server is definitely on",
                     detail: "Home, Library and Search each show a banner naming the server that stopped answering, with Retry and Sign in. Downloaded audio stays reachable throughout — the Downloads tab never needs a server. If the address is on your home network, check that QuietCast still has local network permission in the iOS Settings app."
                 )
+            }
+
+            // The introduction, for anyone who skipped it. It was the last
+            // row of Privacy, which is not where anyone looks for it.
+            Section {
+                Button(action: replayOnboarding) {
+                    Label("Replay onboarding", systemImage: "arrow.counterclockwise")
+                }
+                // Named for the tour, which opens every answer on this page
+                // and must not open this: it closes Settings and starts the
+                // introduction, and the rest of the tour photographed that.
+                .accessibilityIdentifier("help.replay-onboarding")
             }
         }
         .quietSettingsScreen(title: "Help")

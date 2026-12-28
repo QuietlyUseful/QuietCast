@@ -13,7 +13,7 @@ import Testing
 @Suite("The permission prompt is in the listener's language")
 struct PermissionPromptTests {
 
-    private static let languages = ["ar", "de", "es", "fr", "it", "nl", "pt-BR", "tr"]
+    private static let languages = ["de", "es", "fr", "it", "nl", "pt-BR", "tr"]
 
     private static func prompts(in language: String) -> [String: String] {
         guard let url = Bundle.main.url(

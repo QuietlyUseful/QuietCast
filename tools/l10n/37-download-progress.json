@@ -1,6 +1,5 @@
 {
   "%lld of %lld tracks · %@ so far": {
-    "ar": "%lld من %lld مقطعًا · %@ حتى الآن",
     "de": "%lld von %lld Titeln · bisher %@",
     "es": "%lld de %lld pistas · %@ hasta ahora",
     "fr": "%lld pistes sur %lld · %@ pour l’instant",
@@ -10,7 +9,6 @@
     "tr": "%lld/%lld parça · şimdiye kadar %@"
   },
   "%lld of %lld episodes · %@ so far": {
-    "ar": "%lld من %lld حلقة · %@ حتى الآن",
     "de": "%lld von %lld Folgen · bisher %@",
     "es": "%lld de %lld episodios · %@ hasta ahora",
     "fr": "%lld épisodes sur %lld · %@ pour l’instant",

@@ -145,7 +145,8 @@ struct QuietMarquee: View {
                 current: cycleKey,
                 distance: textWidth + spacing
             ),
-            maxWidth: maxWidth
+            maxWidth: maxWidth,
+            cycle: textWidth + spacing
         )
         // Not `.animation(...)`, which would also animate the jump back to
         // zero — the reset has to be instantaneous or the title visibly slides
@@ -217,6 +218,10 @@ struct QuietMarquee: View {
         let spacing: CGFloat
         let offset: CGFloat
         let maxWidth: CGFloat?
+        /// How far the text travels before it is back where it began, when
+        /// the caller knows: the leading fade lifts again over the last of
+        /// it, so the loop point does not show as a letter brightening.
+        var cycle: CGFloat? = nil
 
         var body: some View {
             HStack(spacing: spacing) {
@@ -228,6 +233,63 @@ struct QuietMarquee: View {
             .offset(x: offset)
             .frame(maxWidth: maxWidth ?? .infinity, alignment: .leading)
             .clipped()
+            .mask { EdgeFade(offset: offset, cycle: cycle) }
+        }
+
+        /// How much of each end fades out.
+        static let fadeWidth: CGFloat = 14
+
+        /// How far the leading edge has faded, from none to all, for a phase.
+        ///
+        /// **None at rest.** A title holds still at its start before it
+        /// moves, and that is when it is read: its first letter is whole
+        /// then, and fades only once the text has begun to leave. And none
+        /// again as the cycle closes, when the second copy's first letter is
+        /// arriving where the first one began.
+        static func leadingFade(offset: CGFloat, cycle: CGFloat? = nil) -> Double {
+            var travelled = -offset
+            if let cycle, cycle > 0 { travelled = min(travelled, cycle + offset) }
+            return Double(min(1, max(0, travelled / fadeWidth)))
+        }
+
+        /// Text that slides out of sight fades at the edge it leaves by and
+        /// the edge it arrives at. Clipped square, a letter was cut in half
+        /// down a hard line in the middle of the player (2026-12-27).
+        ///
+        /// **`Animatable`, so the fade follows the text.** The phase is set
+        /// once, inside `withAnimation`, to the end of the cycle. A colour
+        /// worked out from it in `body` is worked out for the end, and
+        /// SwiftUI then blends towards that colour over the whole scroll,
+        /// half a minute for a long title: the first version left the edge
+        /// as hard as before for the seconds anyone looks at it, and only
+        /// the picture said so. Animatable data is the phase on each frame.
+        private struct EdgeFade: View, Animatable {
+            var offset: CGFloat
+            let cycle: CGFloat?
+
+            // `nonisolated`, as the protocol asks: SwiftUI reads and writes
+            // this where it pleases, and it is one number.
+            nonisolated var animatableData: CGFloat {
+                get { offset }
+                set { offset = newValue }
+            }
+
+            var body: some View {
+                HStack(spacing: 0) {
+                    LinearGradient(
+                        colors: [
+                            .black.opacity(1 - MarqueeTrack.leadingFade(offset: offset, cycle: cycle)),
+                            .black,
+                        ],
+                        startPoint: .leading,
+                        endPoint: .trailing
+                    )
+                    .frame(width: MarqueeTrack.fadeWidth)
+                    Rectangle().fill(.black)
+                    LinearGradient(colors: [.black, .black.opacity(0)], startPoint: .leading, endPoint: .trailing)
+                        .frame(width: MarqueeTrack.fadeWidth)
+                }
+            }
         }
 
         private var label: some View {

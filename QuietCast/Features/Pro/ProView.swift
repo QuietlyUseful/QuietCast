@@ -95,6 +95,9 @@ struct ProContent: View {
     /// its thank-you state.
     var onUnlocked: (() -> Void)?
 
+    /// How far above the pinned button the page fades into the ground.
+    private static let fadeHeight: CGFloat = 28
+
     /// The purchase is pinned under the list while it is small enough to
     /// leave the list room. At the accessibility sizes it is the end of the
     /// page instead, at full size: pinned, it was capped, and the button's
@@ -116,18 +119,52 @@ struct ProContent: View {
                 }
             }
             .padding(.horizontal, QuietMetrics.screenInset)
-            .padding(.top, 8)
-            .padding(.bottom, 24)
+            .padding(.top, 4)
+            .padding(.bottom, pinsPurchase ? 12 : 24)
         }
+        // A page that fits does not move, so nothing is ever drawn under the
+        // bar above it or the button below it on the phones it fits.
+        .scrollBounceBehavior(.basedOnSize)
         .background(QuietColours.background.ignoresSafeArea())
-        .safeAreaInset(edge: .bottom) {
+        .safeAreaInset(edge: .bottom, spacing: 0) {
             if pinsPurchase {
                 purchaseBar
                     .padding(.horizontal, QuietMetrics.screenInset)
                     .padding(.top, pro.isPro ? 18 : QuietMetrics.Spacing.row)
-                    .padding(.bottom, pro.isPro ? 18 : 8)
+                    .padding(.bottom, pro.isPro ? 18 : 4)
                     .frame(maxWidth: .infinity)
-                    .background(.bar)
+                    .background(QuietColours.background.ignoresSafeArea(edges: .bottom))
+                    // Where the page is longer than the phone, it fades out
+                    // above the button. The bar had a hard top edge, and on a
+                    // 6.3 inch phone that edge ran through the middle of
+                    // "Free, for good": the tops of its letters and nothing
+                    // else (seen in both appearances, 2026-12-27).
+                    .overlay(alignment: .top) {
+                        LinearGradient(
+                            colors: [QuietColours.background.opacity(0), QuietColours.background],
+                            startPoint: .top,
+                            endPoint: .bottom
+                        )
+                        .frame(height: Self.fadeHeight)
+                        .offset(y: -Self.fadeHeight)
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
+                    }
+            }
+        }
+        // The mark, in the bar. It was the first 80 points of the page, which
+        // is what pushed "Free, for good" under the button; and it scrolled,
+        // so at the foot of the page it was cut in half by the top of the
+        // sheet, behind the back button. In the bar it does neither.
+        .toolbar {
+            ToolbarItem(placement: .principal) {
+                Image("LaunchLogo")
+                    .renderingMode(.template)
+                    .resizable()
+                    .scaledToFit()
+                    .foregroundStyle(QuietColours.accent)
+                    .frame(width: 34, height: 34)
+                    .accessibilityHidden(true)
             }
         }
         .onChange(of: pro.isPro) { _, isPro in
@@ -144,14 +181,6 @@ struct ProContent: View {
 
     private var header: some View {
         VStack(spacing: QuietMetrics.Spacing.row) {
-            Image("LaunchLogo")
-                .renderingMode(.template)
-                .resizable()
-                .scaledToFit()
-                .foregroundStyle(QuietColours.accent)
-                .frame(width: 68, height: 68)
-                .accessibilityHidden(true)
-
             Text("QuietCast Pro")
                 .font(QuietTypography.largeTitle)
                 .foregroundStyle(QuietColours.textPrimary)
@@ -171,7 +200,6 @@ struct ProContent: View {
             }
         }
         .frame(maxWidth: .infinity)
-        .padding(.top, 8)
     }
 
     private var benefits: some View {
@@ -283,15 +311,47 @@ struct ProContent: View {
         Button("Restore purchase") {
             Task { await pro.restore() }
         }
-        .frame(minHeight: QuietGlass.minimumHitTarget)
+        .modifier(SmallPrintTarget(isPinned: pinsPurchase))
         if let terms = QuietLinks.terms {
             Button("Terms") { openURL(terms) }
-                .frame(minHeight: QuietGlass.minimumHitTarget)
+                .modifier(SmallPrintTarget(isPinned: pinsPurchase))
         }
         if let privacy = QuietLinks.privacy {
             Button("Privacy") { openURL(privacy) }
-                .frame(minHeight: QuietGlass.minimumHitTarget)
+                .modifier(SmallPrintTarget(isPinned: pinsPurchase))
         }
+    }
+}
+
+/// A line of small print that is 44 points to a finger and to VoiceOver.
+///
+/// Pinned under the button it is drawn at the height of its words, and the
+/// target reaches **down**, into the strip beside the home indicator where
+/// nothing else takes a tap: laid out 44 points tall, the three links cost
+/// the page a line of "Free, for good". Never upwards, where the purchase
+/// button is (state-of-the-app §3.72). As part of the page, at the
+/// accessibility sizes, it is simply 44 points tall.
+private struct SmallPrintTarget: ViewModifier {
+    let isPinned: Bool
+
+    func body(content: Content) -> some View {
+        if isPinned {
+            content
+                .padding(.vertical, 6)
+                .contentShape([.interaction, .accessibility], DownwardTargetShape())
+        } else {
+            content.frame(minHeight: QuietGlass.minimumHitTarget)
+        }
+    }
+}
+
+/// A view's rectangle, at least the minimum target wide about its middle and
+/// tall from its top edge down.
+private struct DownwardTargetShape: Shape {
+    func path(in rect: CGRect) -> Path {
+        let width = max(rect.width, QuietGlass.minimumHitTarget)
+        let height = max(rect.height, QuietGlass.minimumHitTarget)
+        return Path(CGRect(x: rect.midX - width / 2, y: rect.minY, width: width, height: height))
     }
 }
 

@@ -22,7 +22,7 @@ public enum HTTPProbe {
             requestTimeout: 15,
             resourceTimeout: 30
         )
-        let transport = PlatformHTTP.makeTransport(policy)
+        let transport = HTTPTransports.make(policy)
         do {
             let (data, response) = try await transport.data(for: URLRequest(url: url), limit: limit)
             let status = (response as? HTTPURLResponse)?.statusCode ?? 0

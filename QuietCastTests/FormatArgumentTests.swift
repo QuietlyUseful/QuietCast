@@ -130,10 +130,11 @@ struct FormatArgumentTests {
     func catalogsAreThere() {
         for (name, bundle) in Self.bundles {
             let languages = Self.languages(in: bundle)
-            for required in ["ar", "de", "en", "es", "fr", "it", "nl", "pt-BR", "tr"] {
+            for required in ["de", "en", "es", "fr", "it", "nl", "pt-BR", "tr"] {
                 #expect(languages.contains(required), "\(name) has no \(required)")
             }
-            #expect(!Self.table("stringsdict", in: bundle, language: "ar").isEmpty, "\(name) has no Arabic plurals")
+            #expect(!Self.table("stringsdict", in: bundle, language: "fr").isEmpty, "\(name) has no French plurals")
+            #expect(!languages.contains("ar"), "\(name) still carries Arabic, which QuietCast is not made in")
         }
     }
 

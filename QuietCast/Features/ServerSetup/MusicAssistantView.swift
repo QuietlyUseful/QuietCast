@@ -145,7 +145,7 @@ struct MusicAssistantView: View {
         Section {
             LabeledContent("Address", value: speakers.address?.absoluteString ?? "")
         } footer: {
-            Text("While something is playing, open the player and tap the speaker button to choose where it carries on.")
+            Text("While something is playing, open the player and tap Output at the top to choose where it carries on.")
         }
         if let problem = speakers.problem {
             Section {

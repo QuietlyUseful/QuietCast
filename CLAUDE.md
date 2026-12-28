@@ -9,7 +9,11 @@
 iOS 26 client for **self-hosted** media: music from Navidrome (Subsonic API),
 audiobooks and podcasts from Audiobookshelf. No accounts, no ads, no third-party
 services, no dependencies beyond Apple frameworks. Since 1.3.2 it can hand what is
-playing to a speaker through the listener's own Music Assistant (§3.101).
+playing to a speaker through the listener's own Music Assistant (§3.101). **1.4
+is under way on `ios/1.4`** (§3.111 on): a server's address at home, a speed
+for each book, captions under the player's buttons, Audiobookshelf by API key,
+request headers for a server behind an access gateway, and plain http to a
+server reached over Tailscale.
 
 **Free to stream; QuietCast Pro is bought once.** Pro adds unlimited
 downloads, automatic episode downloads and library browsing in CarPlay; the
@@ -62,7 +66,7 @@ $QC uitest tour 27 en large   # (or dark) at accessibility-extra-large text
 tools/l10n/sync.sh <dir> # keys from the build, translations, Siri phrases, checks
 ```
 
-1661 tests in 215 suites on 2026-12-26 (the real count is whatever the last run prints). The
+1783 tests in 226 suites on 2026-12-28 (the real count is whatever the last run prints). The
 Xcode project is **generated**, not hand-edited: a new file that is not in it
 fails with `cannot find 'X' in scope`. **Without `-collect-test-diagnostics
 never`, `xcodebuild test` sits in `simctl diagnose` for ten minutes after the
@@ -85,12 +89,14 @@ an Arabic crash on the way (§3.68).
   App Store in that language. Do not add or translate Arabic strings, listing
   copy, captions or screenshots, do not run an Arabic tour, and do not count
   it as a language anywhere new. The listings and the website source no
-  longer name it. What is still in the tree (the `ar` entries in the string
-  catalogues, `tools/l10n`, `tools/appstore/captions.json`,
-  `docs/listing/ar.md`) is waiting for the L10n-AR item in the Issue tracker
-  to take it out in one build-and-sync pass; until then the notes below about
-  Arabic plurals and digits are history that still guards that code, not a
-  reason to keep the language.
+  longer name it. The strings went on the same day (branch `ios/1.4`): no
+  catalogue, translation table, caption, Siri phrase or Android resource
+  holds an `ar` entry, `verify.py` no longer asks for one, and
+  `FormatArgumentTests` fails if a bundle carries the language again.
+  `docs/listing/ar.md` stays as a retired record. The notes below about
+  Arabic plurals and digits are history: the rules they taught (number the
+  specifiers a plural form keeps, assert the value and not its rendering)
+  hold for every language.
 
 - **Commit `project.pbxproj` and every `.xcscheme` file together, always**
   (there are three: `QuietCast`, `QuietCastWatch`, `QuietCastUITests`).
@@ -830,6 +836,12 @@ an Arabic crash on the way (§3.68).
   screen; and Settings' rows are buttons, not cells, on iOS 27, so its loop
   photographed one page and stopped. Count the pictures and read them; a
   stop that must find something should assert that it did. §3.96.
+  **A third time, 2026-12-28:** three of the App Store's pictures had been
+  the Add a podcast sheet, or missing, since 1.3 put that tile first in
+  Shows, in a showcase test that passed. A stop ends in
+  `guard … else { return XCTFail(…) }` before `record`, so a failed stop
+  leaves no picture. And a swipe does not close a sheet whose contents have
+  scrolled: tap its Done. §3.122.
 
 - **A player does not outlive the audio service that made it, and a play
   that failed is not a file that is bad.** iOS restarted `audiomxd` under a
@@ -877,6 +889,62 @@ an Arabic crash on the way (§3.68).
   Audiobookshelf refresh token and one of them is refused later.
   `connect(at:)` checks a live server; it does not build another.
   state-of-the-app.md §3.105.
+- **A server may have two addresses, and it is still one object with one
+  id** (1.4, `ServerRoute`). The live server moves between its main address
+  and its home one (`follow`); nothing builds a second object or mints an id.
+  **A URL written down names the address it was made at**, so anything
+  fetched later goes through `SigningServers.request(for:)` or an adapter's
+  `signedRequest`, which ask at the address in use, and what is playing is
+  moved by `PlaybackController.serverMoved`. Home is used when an
+  unauthenticated question is answered there (`AddressProbe`), never because
+  of a network's name: reading one needs location permission. And **Foundation
+  parses `:4533443` as a port**: an address goes through
+  `ServerStore.parseBaseURL`. state-of-the-app.md §3.111.
+- **A task that waits and then sends must not be the handle anything
+  cancels.** `ProgressCoordinator.scheduleFlush` replaced its timer by
+  cancelling it, and the timer's task was the one sending: a save had five
+  seconds, and on a weak signal none arrived for eleven minutes at a time (82
+  cancelled in one day, read off the phone on 2026-12-27). Send from a task
+  nothing holds, one at a time. And **a retry on a timer does not happen in
+  a suspended app**: what is owed at a pause is tried again inside the same
+  background time (`flushBeforeSuspension`). state-of-the-app.md §3.113.
+- **Anything that talks to a listener's server sends their headers, or it
+  reaches a server behind an access gateway as a stranger** (1.4,
+  `RequestHeaders`). A transport is made by `HTTPTransports.make`, never
+  `PlatformHTTP.makeTransport`; a request made any other way (a stream, a
+  download) goes through `RequestHeaders.shared.applied(to:)`. They are for
+  the main address only, never the one at home, and a redirect off the origin
+  drops them (`RedirectPolicy.stripped`). And **an Audiobookshelf API key is
+  typed with no username**: the server is asked whose it is before the
+  library's id is matched (`ServerStore.test`), or the sign-in mints a new
+  one. It is kept as the bearer token it is sent as, so anything that words
+  a sign-in or a refusal asks `ServerStore.signsInByAPIKey` first: the
+  developer's phone, signed in by a key, was shown a password field and
+  told its "username or password" was rejected. state-of-the-app.md §3.114,
+  §3.115.
+- **Plain http is let through to three places and no more: the home
+  network, a tailnet's names (`ts.net`) and its addresses
+  (`100.64.0.0/10`).** The last two are App Transport Security exceptions
+  the developer decided on 2026-12-27, and Apple asks for each to be
+  justified: the sentence is in `docs/quietcast-review-notes.md`, which has
+  four characters to spare. Another exception is a new decision, with
+  `settingsAreTheDecidedOnes` and that sentence changed together.
+  `PlaintextPolicy` predicts what iOS will do from the same `Info.plist`,
+  ranges included, and `TransportSecurityTests` measures that it is right.
+  state-of-the-app.md §3.116.
+- **A `where` after several `case` patterns guards only the last of them.**
+  `case .a, .b, .c where x:` takes `.a` and `.b` always. A first draft told
+  every listener whose server timed out to check Tailscale; the test that
+  asked about a server that is not on Tailscale caught it. §3.116.
+- **A text field over a secure field is a sign-in to iOS**, whatever
+  `textContentType(nil)` says: Passwords on the keyboard, and "Save
+  Password?" when the secure field goes away, over whatever is on screen
+  (it took a UI test's taps). A secret that is not a password is
+  `.oneTimeCode`, and its field is not made again after saving. §3.115.
+- **A view that rewrites its own field has not been edited by the listener.**
+  Saving the address at home puts the saved form back in the field, and an
+  `onChange` that cleared "Saved…" on any change cleared it as it appeared.
+  Found only in the picture. §3.111.
 - **A button is not words.** A steering wheel's Play is
   `ResumeTrigger.remoteCommand`, which never starts a finished book over;
   `listenerAsked` (Siri's "play") does. And something asked for with no
@@ -920,6 +988,62 @@ an Arabic crash on the way (§3.68).
   has a car's screen: launch the phone's debug build with
   `devicectl … launch … -- -quietcastMuted` and drive CarPlay Simulator.
   §3.108.
+- **A tour's label file is not what VoiceOver says.** `app.snapshot()`
+  lists elements hidden from accessibility and images inside a button that
+  is read as one element: an audit written from the files named a dozen
+  "decorative icons read aloud" that never were. `qc uitest audit` is the
+  check. And **a tab's safe area ends at the tab bar, not at the mini
+  player above it**: anything drawn at the foot of a tab asks
+  `AppRouter.miniPlayerTop`. state-of-the-app.md §3.117.
+- **A cover's picture can change under the name it already has.** A
+  Navidrome playlist's cover is `pl-<id>` empty and still `pl-<id>` with
+  songs in it, and the server hands the old picture out once more after the
+  change. The artwork cache is keyed by URL. Whatever changes a playlist's
+  songs goes through `AppServices.renewCover`; a fix that waited for a new
+  name passed its tests and left the blank disc on screen. §3.117.
+- **A value worked out in `body` from a phase set inside `withAnimation` is
+  worked out for the end of the animation**, and SwiftUI blends towards it
+  over the whole duration. The marquee's edge fade stayed square for the
+  first seconds of a thirty-second scroll, and a render at a chosen offset
+  passed. Make the view `Animatable` so it is given the phase on each
+  frame (`MarqueeTrack.EdgeFade`). §3.117.
+- **Anything that can read the shared cookie jar or URL cache calls
+  `LegacyHTTPState.ensurePurged()` first.** The launch purge runs off the
+  main thread (1.4), so its order is by construction, not by timing. Every
+  session here is ephemeral and cannot see what it removes; the one thing
+  that can is a remote `AVURLAsset`, made in one place
+  (`PinnedStream.playerItem`), which makes the call. A second one made
+  without it sends an old build's refresh-token cookie.
+  state-of-the-app.md §3.120.
+- **An edit to a saved server keeps its id; only a sign-in that is not an
+  edit may mint one.** `ServerStore.test(…replacing:)`, passed by the form
+  from the descriptor it was made from. And **a view's form is filled once**,
+  not on every appearance: a pushed page popping threw an unsaved edit
+  away. §3.119.
+- **A sheet sized from its own safe-area insets resizes itself for ever**:
+  they change with its height. `QuietSheetHeight`. And
+  **`.buttonStyle(.glass)` pads its label by an amount that grows with the
+  text size**, so a "fixed" button beside a flexible one is not fixed. §3.120,
+  §3.121.
+- **Glass goes on a `Menu`, never inside its label**: a menu draws glass of
+  its own round a label that has some, and the player's More was a capsule
+  the width of its column with no circle in it. And **to a UI test a menu is
+  two buttons in one frame, and its items have no identifier**: find an item
+  by the symbol of the image in it (`QuietCastRobot.moreItem`). **At an
+  accessibility text size the system draws a menu with no images at all**,
+  so there an item is found by its words, in English only
+  (`canFindMoreItems`). §3.118.
+- **A `VStack` cannot tell a row how much height is left, so
+  `ViewThatFits` inside one always takes its first form.** The player's
+  actions took four full-width rows at the largest text and ran 119 points
+  off the screen, worse than the six controls they replaced.
+  `PlayerBandStack` measures the other bands and offers the last what
+  remains. And **a quick lane at one text size proves that size**: the
+  Output sheet's speakers were under the fold at large text, found only by
+  the full tour. §3.118.
+- **A Music Assistant command that acts is never sent twice.** A question
+  may be asked again on a fresh connection; `play_media` may not, or a
+  speaker and the phone both play. `SpeakerStore.repeatable`. §3.120.
 - **Music Assistant's 401 looks like a gateway's.** It answers with
   `WWW-Authenticate: Bearer realm=…`, which `ServerHTTPClient.refusal` reads as
   a sign-in page in front of the server, so `SpeakerStore` has a transport of

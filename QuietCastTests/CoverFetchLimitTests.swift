@@ -88,7 +88,7 @@ struct CoverFetchLimitTests {
 
     @Test("The shared session cannot hold a fetch for days")
     func sharedSessionHasTimeouts() throws {
-        let configuration = try #require(PinnedURLSession.shared as? URLSessionTransport).configuration
+        let configuration = try #require(PinnedURLSession.shared.platform as? URLSessionTransport).configuration
         #expect(configuration.timeoutIntervalForResource <= 60)
         #expect(configuration.timeoutIntervalForRequest <= 20)
     }

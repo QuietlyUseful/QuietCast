@@ -158,6 +158,8 @@ struct SettingsRootView: View {
                         // this app no longer has anywhere in it.
                         SettingsSummaryRow(title: "Help", subtitle: String(localized: "Servers, downloads and playback"), systemImage: "questionmark.circle", iconColour: QuietColours.textSecondary)
                     }
+                    // For the tour, which finds its way in every language.
+                    .accessibilityIdentifier("settings.help")
                     NavigationLink(value: SettingsDestination.about) {
                         SettingsSummaryRow(title: "About", subtitle: String(localized: "QuietCast by Quietly Useful"), systemImage: "info.circle", iconColour: QuietColours.textSecondary)
                     }
@@ -256,7 +258,7 @@ struct SettingsRootView: View {
         case .downloads:
             DownloadSettingsView()
         case .privacy:
-            PrivacySettingsView(replayOnboarding: replayOnboarding)
+            PrivacySettingsView()
         case .storage:
             StorageSettingsView()
         case .listening:
@@ -264,7 +266,7 @@ struct SettingsRootView: View {
         case .podcasts:
             PodcastSettingsView()
         case .help:
-            HelpSettingsView()
+            HelpSettingsView(replayOnboarding: replayOnboarding)
         case .about:
             AboutSettingsView()
         case .pro:

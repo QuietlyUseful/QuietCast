@@ -1,6 +1,5 @@
 {
   "iPhone not reachable": {
-    "ar": "تعذر الوصول إلى iPhone",
     "de": "iPhone nicht erreichbar",
     "es": "iPhone no disponible",
     "fr": "iPhone injoignable",
@@ -10,7 +9,6 @@
     "tr": "iPhone’a ulaşılamıyor"
   },
   "Open QuietCast on your iPhone": {
-    "ar": "افتح QuietCast على iPhone",
     "de": "Öffne QuietCast auf deinem iPhone",
     "es": "Abre QuietCast en tu iPhone",
     "fr": "Ouvrez QuietCast sur votre iPhone",

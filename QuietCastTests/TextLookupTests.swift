@@ -50,7 +50,8 @@ struct TextLookupTests {
     }
 
     /// Counts that between them reach every plural form in every language
-    /// QuietCast ships (Arabic's six included).
+    /// QuietCast ships, and the forms of languages it does not
+    /// (Arabic's six), which the rule still knows.
     private static let counts: [Int64] = [0, 1, 2, 3, 5, 11, 21, 99, 100, 101, 102, 111, 1_000, 12_345, 1_000_000]
 
     @Test("Every Core string, in every language, at every plural form, reads as Foundation reads it")
@@ -80,7 +81,8 @@ struct TextLookupTests {
                 }
             }
         }
-        #expect(languages.count >= 9, "the compiled bundle has \(languages)")
+        // English and the seven translations: Arabic went on 2026-12-26.
+        #expect(languages.count == 8, "the compiled bundle has \(languages)")
         #expect(compared > 2_500, "compared only \(compared): the catalogue was not read")
     }
     #endif

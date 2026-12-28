@@ -99,6 +99,30 @@ enum ServerOrigin {
         return path == basePath || path.hasPrefix(basePath + "/")
     }
 
+    /// `url`, which is under `base`, as the same thing under `other`: scheme,
+    /// host, port and the base's own path exchanged, and everything after
+    /// kept, the query with it. `nil` if `url` is not under `base`.
+    ///
+    /// For a server with two addresses (`ServerRoute.rebased`). The query is
+    /// kept because it is the request: a Subsonic stream's is its whole
+    /// sign-in, and it belongs to the server, not to the address it was
+    /// first written for.
+    static func rebase(_ url: URL, from base: URL, to other: URL) -> URL? {
+        guard contains(url, base: base),
+              var components = URLComponents(url: url, resolvingAgainstBaseURL: false),
+              let target = URLComponents(url: other, resolvingAgainstBaseURL: false)
+        else { return nil }
+        var basePath = base.path(percentEncoded: true)
+        while basePath.hasSuffix("/") { basePath.removeLast() }
+        var otherPath = target.percentEncodedPath
+        while otherPath.hasSuffix("/") { otherPath.removeLast() }
+        components.scheme = target.scheme
+        components.percentEncodedHost = target.percentEncodedHost
+        components.port = target.port
+        components.percentEncodedPath = otherPath + String(components.percentEncodedPath.dropFirst(basePath.count))
+        return components.url
+    }
+
     /// Whether a URL's path has a `.` or `..` segment, or a slash hidden in a
     /// segment, however it is encoded.
     static func hasDotSegments(_ url: URL) -> Bool {
@@ -169,6 +193,47 @@ public enum LegacyHTTPState {
         deleteFilesOnce(defaults: defaults, directory: cachesDirectory ?? sharedCacheDirectory)
         urlCache.removeAllCachedResponses()
         HTTPCookieStorage.shared.removeCookies(since: .distantPast)
+    }
+
+    /// The purge, **at most once in a process, and finished before this
+    /// returns** (1.4, the fresh-install finding FI4).
+    ///
+    /// It ran on the main thread at every launch, in `AppServices.init`:
+    /// file deletes, a cache emptied and a cookie file rewritten before the
+    /// first frame. It is started off the main thread there now, and what
+    /// makes that safe is here and not in the timing. Whoever is first runs
+    /// the purge; anyone who calls while it runs waits for it to finish;
+    /// anyone after that returns at once. So nothing that calls this first
+    /// can act before the shared jar and cache are empty, whichever thread
+    /// got there first and however slowly.
+    ///
+    /// **Who must call it:** anything that can read the system's shared
+    /// cookie jar or URL cache. Every session this app makes is ephemeral
+    /// with no cache, or refuses cookies, and cannot. One thing can: a
+    /// stream played by AVFoundation's own networking, `AVURLAsset(url:)`
+    /// for a remote address (`PinnedStream.playerItem`), which reads the
+    /// default jar for the address, where an old build's refresh-token
+    /// cookie would ride along.
+    public static func ensurePurged() {
+        processGate.run { purge() }
+    }
+
+    static let processGate = OnceGate()
+
+    /// Runs one piece of work once, and makes every other caller wait for
+    /// it. A lock held across the work, which is the whole point: a flag
+    /// set before the work finished would let the second caller past it.
+    final class OnceGate: @unchecked Sendable {
+        private let lock = NSLock()
+        private var isDone = false
+
+        func run(_ work: () -> Void) {
+            lock.lock()
+            defer { lock.unlock() }
+            guard !isDone else { return }
+            work()
+            isDone = true
+        }
     }
 
     private static func deleteFilesOnce(defaults: any KeyValueStore, directory: URL?) {

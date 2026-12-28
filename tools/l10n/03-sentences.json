@@ -1,6 +1,5 @@
 {
   "%@ has nothing in it.": {
-    "ar": "لا يحتوي %@ على أي شيء.",
     "de": "%@ enthält nichts.",
     "es": "%@ no tiene nada.",
     "fr": "%@ ne contient rien.",
@@ -10,7 +9,6 @@
     "tr": "%@ içinde hiçbir şey yok."
   },
   "%@ isn't connected": {
-    "ar": "%@ غير متصل",
     "de": "%@ ist nicht verbunden",
     "es": "%@ no está conectado",
     "fr": "%@ n’est pas connecté",
@@ -20,7 +18,6 @@
     "tr": "%@ bağlı değil"
   },
   "%@ left": {
-    "ar": "بقي %@",
     "de": "Noch %@",
     "es": "Quedan %@",
     "fr": "%@ restant",
@@ -30,7 +27,6 @@
     "tr": "%@ kaldı"
   },
   "%@ speed": {
-    "ar": "سرعة %@",
     "de": "Tempo %@",
     "es": "Velocidad %@",
     "fr": "Vitesse %@",
@@ -40,7 +36,6 @@
     "tr": "%@ hız"
   },
   "%lld percent through, %@ remaining": {
-    "ar": "%lld بالمئة، وتبقى %@",
     "de": "%lld Prozent gehört, noch %@",
     "es": "%lld por ciento, quedan %@",
     "fr": "%lld pour cent, %@ restant",
@@ -50,7 +45,6 @@
     "tr": "yüzde %lld, %@ kaldı"
   },
   "%lld%% through": {
-    "ar": "%lld%% مكتمل",
     "de": "%lld%% gehört",
     "es": "%lld%% completado",
     "fr": "%lld%% écouté",
@@ -60,7 +54,6 @@
     "tr": "%lld%% tamamlandı"
   },
   "Add %@ to": {
-    "ar": "إضافة %@ إلى",
     "de": "%@ hinzufügen zu",
     "es": "Añadir %@ a",
     "fr": "Ajouter %@ à",
@@ -70,7 +63,6 @@
     "tr": "%@ şuraya eklensin"
   },
   "Filter %@": {
-    "ar": "تصفية %@",
     "de": "%@ filtern",
     "es": "Filtrar %@",
     "fr": "Filtrer %@",
@@ -80,7 +72,6 @@
     "tr": "%@ süz"
   },
   "Hide %@": {
-    "ar": "إخفاء %@",
     "de": "%@ ausblenden",
     "es": "Ocultar %@",
     "fr": "Masquer %@",
@@ -90,7 +81,6 @@
     "tr": "%@ gizle"
   },
   "Show %@": {
-    "ar": "إظهار %@",
     "de": "%@ einblenden",
     "es": "Mostrar %@",
     "fr": "Afficher %@",
@@ -100,7 +90,6 @@
     "tr": "%@ göster"
   },
   "See all %@": {
-    "ar": "عرض كل %@",
     "de": "Alle %@ ansehen",
     "es": "Ver todo: %@",
     "fr": "Tout voir : %@",
@@ -110,7 +99,6 @@
     "tr": "Tümünü gör: %@"
   },
   "View as %@": {
-    "ar": "عرض كـ %@",
     "de": "Als %@ anzeigen",
     "es": "Ver como %@",
     "fr": "Afficher en %@",
@@ -120,7 +108,6 @@
     "tr": "%@ olarak görüntüle"
   },
   "More actions for %@": {
-    "ar": "المزيد من الإجراءات لـ %@",
     "de": "Weitere Aktionen für %@",
     "es": "Más acciones para %@",
     "fr": "Autres actions pour %@",
@@ -130,7 +117,6 @@
     "tr": "%@ için diğer eylemler"
   },
   "Jump back to %@": {
-    "ar": "الرجوع إلى %@",
     "de": "Zurück zu %@",
     "es": "Volver a %@",
     "fr": "Revenir à %@",
@@ -140,7 +126,6 @@
     "tr": "%@ konumuna dön"
   },
   "Position, %@": {
-    "ar": "الموضع، %@",
     "de": "Position, %@",
     "es": "Posición, %@",
     "fr": "Position, %@",
@@ -150,7 +135,6 @@
     "tr": "Konum, %@"
   },
   "QuietCast, %@": {
-    "ar": "QuietCast، %@",
     "de": "QuietCast, %@",
     "es": "QuietCast, %@",
     "fr": "QuietCast, %@",
@@ -160,7 +144,6 @@
     "tr": "QuietCast, %@"
   },
   "Free %@": {
-    "ar": "تحرير %@",
     "de": "%@ freigeben",
     "es": "Liberar %@",
     "fr": "Libérer %@",
@@ -170,7 +153,6 @@
     "tr": "%@ boşalt"
   },
   "Streaming from %@": {
-    "ar": "بث من %@",
     "de": "Stream von %@",
     "es": "Transmitiendo desde %@",
     "fr": "Diffusion depuis %@",
@@ -180,7 +162,6 @@
     "tr": "%@ üzerinden akış"
   },
   "Try the %@ demo": {
-    "ar": "جرّب النسخة التجريبية من %@",
     "de": "%@-Demo ausprobieren",
     "es": "Probar la demo de %@",
     "fr": "Essayer la démo %@",
@@ -190,7 +171,6 @@
     "tr": "%@ demosunu deneyin"
   },
   "Skip back: %llds": {
-    "ar": "تخطٍ للخلف: %lld ث",
     "de": "Zurück: %lld s",
     "es": "Retroceder: %lld s",
     "fr": "Reculer : %lld s",
@@ -200,7 +180,6 @@
     "tr": "Geri: %lld sn"
   },
   "Skip forward: %llds": {
-    "ar": "تخطٍ للأمام: %lld ث",
     "de": "Vor: %lld s",
     "es": "Avanzar: %lld s",
     "fr": "Avancer : %lld s",
@@ -210,7 +189,6 @@
     "tr": "İleri: %lld sn"
   },
   "Search needs at least %lld characters.": {
-    "ar": "يتطلب البحث %lld أحرف على الأقل.",
     "de": "Die Suche braucht mindestens %lld Zeichen.",
     "es": "La búsqueda necesita al menos %lld caracteres.",
     "fr": "La recherche demande au moins %lld caractères.",
@@ -220,7 +198,6 @@
     "tr": "Arama en az %lld karakter gerektirir."
   },
   "Onboarding page %lld of %lld": {
-    "ar": "صفحة المقدمة %lld من %lld",
     "de": "Einführungsseite %lld von %lld",
     "es": "Página %lld de %lld de la introducción",
     "fr": "Page d’introduction %lld sur %lld",
@@ -230,14 +207,6 @@
     "tr": "Tanıtım sayfası %lld / %lld"
   },
   "%lld bookmarks": {
-    "ar": {
-      "zero": "لا توجد إشارات مرجعية",
-      "one": "إشارة مرجعية واحدة",
-      "two": "إشارتان مرجعيتان",
-      "few": "%lld إشارات مرجعية",
-      "many": "%lld إشارة مرجعية",
-      "other": "%lld إشارة مرجعية"
-    },
     "de": {
       "one": "%lld Lesezeichen",
       "other": "%lld Lesezeichen"
@@ -272,14 +241,6 @@
     }
   },
   "Remove %lld downloads?": {
-    "ar": {
-      "zero": "إزالة التنزيلات؟",
-      "one": "إزالة تنزيل واحد؟",
-      "two": "إزالة تنزيلين؟",
-      "few": "إزالة %lld تنزيلات؟",
-      "many": "إزالة %lld تنزيلًا؟",
-      "other": "إزالة %lld تنزيل؟"
-    },
     "de": {
       "one": "%lld Download entfernen?",
       "other": "%lld Downloads entfernen?"
@@ -314,7 +275,6 @@
     }
   },
   "Remove this download?": {
-    "ar": "إزالة هذا التنزيل؟",
     "de": "Diesen Download entfernen?",
     "es": "¿Quitar esta descarga?",
     "fr": "Supprimer ce téléchargement ?",
@@ -324,7 +284,6 @@
     "tr": "Bu indirilen kaldırılsın mı?"
   },
   "Remove all downloads?": {
-    "ar": "إزالة كل التنزيلات؟",
     "de": "Alle Downloads entfernen?",
     "es": "¿Quitar todas las descargas?",
     "fr": "Supprimer tous les téléchargements ?",
@@ -334,7 +293,6 @@
     "tr": "Tüm indirilenler kaldırılsın mı?"
   },
   "Remove this server?": {
-    "ar": "إزالة هذا الخادم؟",
     "de": "Diesen Server entfernen?",
     "es": "¿Quitar este servidor?",
     "fr": "Supprimer ce serveur ?",
@@ -344,7 +302,6 @@
     "tr": "Bu sunucu kaldırılsın mı?"
   },
   "Delete unidentifiable files?": {
-    "ar": "حذف الملفات غير المعروفة؟",
     "de": "Nicht zuordenbare Dateien löschen?",
     "es": "¿Eliminar los archivos no identificables?",
     "fr": "Supprimer les fichiers non identifiables ?",
@@ -354,7 +311,6 @@
     "tr": "Tanımlanamayan dosyalar silinsin mi?"
   },
   "Couldn't load playlists": {
-    "ar": "تعذر تحميل قوائم التشغيل",
     "de": "Playlists konnten nicht geladen werden",
     "es": "No se han podido cargar las listas",
     "fr": "Impossible de charger les listes",
@@ -364,7 +320,6 @@
     "tr": "Çalma listeleri yüklenemedi"
   },
   "Couldn't load your library": {
-    "ar": "تعذر تحميل مكتبتك",
     "de": "Deine Mediathek konnte nicht geladen werden",
     "es": "No se ha podido cargar tu biblioteca",
     "fr": "Impossible de charger votre bibliothèque",
@@ -374,7 +329,6 @@
     "tr": "Kitaplığınız yüklenemedi"
   },
   "Couldn't open this": {
-    "ar": "تعذر فتح هذا",
     "de": "Konnte nicht geöffnet werden",
     "es": "No se ha podido abrir",
     "fr": "Impossible d’ouvrir",
@@ -384,7 +338,6 @@
     "tr": "Bu açılamadı"
   },
   "Can't reach your server": {
-    "ar": "تعذر الوصول إلى الخادم",
     "de": "Server nicht erreichbar",
     "es": "No se puede conectar con tu servidor",
     "fr": "Serveur injoignable",
@@ -394,7 +347,6 @@
     "tr": "Sunucunuza ulaşılamıyor"
   },
   "Nothing else can be reached right now.": {
-    "ar": "لا يمكن الوصول إلى أي شيء آخر الآن.",
     "de": "Momentan ist nichts anderes erreichbar.",
     "es": "Ahora mismo no se puede acceder a nada más.",
     "fr": "Rien d’autre n’est joignable pour l’instant.",
@@ -404,7 +356,6 @@
     "tr": "Şu anda başka hiçbir şeye ulaşılamıyor."
   },
   "Your library will come back once it answers again.": {
-    "ar": "ستعود مكتبتك بمجرد استجابة الخادم مرة أخرى.",
     "de": "Deine Mediathek ist wieder da, sobald der Server antwortet.",
     "es": "Tu biblioteca volverá en cuanto el servidor responda.",
     "fr": "Votre bibliothèque reviendra dès que le serveur répondra.",
@@ -414,7 +365,6 @@
     "tr": "Sunucu yeniden yanıt verdiğinde kitaplığınız geri gelecek."
   },
   "Search will come back once it answers again.": {
-    "ar": "سيعود البحث بمجرد استجابة الخادم مرة أخرى.",
     "de": "Die Suche ist wieder da, sobald der Server antwortet.",
     "es": "La búsqueda volverá en cuanto el servidor responda.",
     "fr": "La recherche reviendra dès que le serveur répondra.",

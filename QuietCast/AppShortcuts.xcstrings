@@ -4,15 +4,6 @@
     "Next in ${applicationName}": {
       "extractionState": "manual",
       "localizations": {
-        "ar": {
-          "stringSet": {
-            "state": "translated",
-            "values": [
-              "التالي في ${applicationName}",
-              "انتقل إلى التالي في ${applicationName}"
-            ]
-          }
-        },
         "de": {
           "stringSet": {
             "state": "translated",
@@ -90,14 +81,6 @@
     "Pause ${applicationName}": {
       "extractionState": "manual",
       "localizations": {
-        "ar": {
-          "stringSet": {
-            "state": "translated",
-            "values": [
-              "أوقف ${applicationName} مؤقتًا"
-            ]
-          }
-        },
         "de": {
           "stringSet": {
             "state": "translated",
@@ -169,15 +152,6 @@
     "Play ${applicationName}": {
       "extractionState": "manual",
       "localizations": {
-        "ar": {
-          "stringSet": {
-            "state": "translated",
-            "values": [
-              "شغّل ${applicationName}",
-              "تابع ${applicationName}"
-            ]
-          }
-        },
         "de": {
           "stringSet": {
             "state": "translated",
@@ -257,15 +231,6 @@
     "Play ${item} in ${applicationName}": {
       "extractionState": "manual",
       "localizations": {
-        "ar": {
-          "stringSet": {
-            "state": "translated",
-            "values": [
-              "شغّل ${item} في ${applicationName}",
-              "استمع إلى ${item} في ${applicationName}"
-            ]
-          }
-        },
         "de": {
           "stringSet": {
             "state": "translated",
@@ -346,14 +311,6 @@
     "Previous in ${applicationName}": {
       "extractionState": "manual",
       "localizations": {
-        "ar": {
-          "stringSet": {
-            "state": "translated",
-            "values": [
-              "السابق في ${applicationName}"
-            ]
-          }
-        },
         "de": {
           "stringSet": {
             "state": "translated",
@@ -424,14 +381,6 @@
     "Skip back in ${applicationName}": {
       "extractionState": "manual",
       "localizations": {
-        "ar": {
-          "stringSet": {
-            "state": "translated",
-            "values": [
-              "تخطَّ للخلف في ${applicationName}"
-            ]
-          }
-        },
         "de": {
           "stringSet": {
             "state": "translated",
@@ -502,14 +451,6 @@
     "Skip forward in ${applicationName}": {
       "extractionState": "manual",
       "localizations": {
-        "ar": {
-          "stringSet": {
-            "state": "translated",
-            "values": [
-              "تخطَّ للأمام في ${applicationName}"
-            ]
-          }
-        },
         "de": {
           "stringSet": {
             "state": "translated",

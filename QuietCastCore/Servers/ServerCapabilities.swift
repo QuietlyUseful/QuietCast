@@ -15,6 +15,16 @@ public enum ServerKind: String, Codable, Sendable, CaseIterable, Hashable {
     ///
     /// Podcasts come from Audiobookshelf, not Navidrome — settled in the plan,
     /// because ABS gives real per-episode progress sync and Subsonic does not.
+    /// The port the server listens on as it is installed: what an address
+    /// at home most often ends in. One place, for the example in the At home
+    /// field and for the address suggested there (`HomeAddressAdvice`).
+    public var usualPort: Int {
+        switch self {
+        case .navidrome: 4533
+        case .audiobookshelf: 13378
+        }
+    }
+
     public var providedKinds: [MediaKind] {
         switch self {
         case .navidrome: [.music]

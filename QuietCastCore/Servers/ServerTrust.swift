@@ -158,6 +158,10 @@ public struct PlaintextPolicy: Sendable {
     /// Exception domains that allow insecure loads, with whether each covers
     /// its subdomains.
     let insecureDomains: [String: Bool]
+    /// Exception "domains" that are an address or a range of them
+    /// (`100.64.0.0/10`), which iOS has taken since 17: the address's bytes
+    /// and how many leading bits must match.
+    let insecureRanges: [(bytes: [UInt8], prefix: Int)]
 
     /// The app's own policy.
     public static var app: PlaintextPolicy { PlatformHTTP.plaintextPolicy }
@@ -169,11 +173,40 @@ public struct PlaintextPolicy: Sendable {
         allowsLocalNetworking = settings["NSAllowsLocalNetworking"] as? Bool ?? false
         allowsArbitraryLoads = (settings["NSAllowsArbitraryLoads"] as? Bool ?? false) && !fineGrained
         var domains: [String: Bool] = [:]
+        var ranges: [(bytes: [UInt8], prefix: Int)] = []
         for (name, value) in settings["NSExceptionDomains"] as? [String: [String: Any]] ?? [:]
         where value["NSExceptionAllowsInsecureHTTPLoads"] as? Bool == true {
-            domains[name.lowercased()] = value["NSIncludesSubdomains"] as? Bool ?? false
+            if let range = Self.range(name) {
+                ranges.append(range)
+            } else {
+                domains[name.lowercased()] = value["NSIncludesSubdomains"] as? Bool ?? false
+            }
         }
         insecureDomains = domains
+        insecureRanges = ranges
+    }
+
+    /// An exception written as an address (`192.0.2.7`) or a range of them
+    /// (`100.64.0.0/10`), or nil for a name.
+    static func range(_ key: String) -> (bytes: [UInt8], prefix: Int)? {
+        let parts = key.split(separator: "/", omittingEmptySubsequences: false)
+        guard parts.count <= 2, let bytes = PlatformHTTP.addressBytes(String(parts[0])) else { return nil }
+        guard parts.count == 2 else { return (bytes, bytes.count * 8) }
+        guard let prefix = Int(parts[1]), (0...bytes.count * 8).contains(prefix) else { return nil }
+        return (bytes, prefix)
+    }
+
+    /// Whether `address` is inside one of the excepted ranges: same family,
+    /// and the range's leading bits.
+    private func isInAnExceptedRange(_ address: [UInt8]) -> Bool {
+        insecureRanges.contains { range in
+            guard range.bytes.count == address.count else { return false }
+            let whole = range.prefix / 8, rest = range.prefix % 8
+            guard address[..<whole].elementsEqual(range.bytes[..<whole]) else { return false }
+            guard rest > 0 else { return true }
+            let mask = UInt8(truncatingIfNeeded: 0xFF << (8 - rest))
+            return address[whole] & mask == range.bytes[whole] & mask
+        }
     }
 
     /// Whether plain HTTP to `host` would be let through.
@@ -181,6 +214,7 @@ public struct PlaintextPolicy: Sendable {
         if allowsArbitraryLoads { return true }
         var name = host.lowercased().trimmingCharacters(in: CharacterSet(charactersIn: "[]"))
         if name.hasSuffix(".") { name.removeLast() }
+        if let address = PlatformHTTP.addressBytes(name), isInAnExceptedRange(address) { return true }
         for (domain, subdomains) in insecureDomains where name == domain || (subdomains && name.hasSuffix(".\(domain)")) {
             return true
         }
@@ -364,7 +398,9 @@ public enum RedirectPolicy {
     /// a CDN's own `token` on its own URL is its business.
     public static func stripped(_ next: URLRequest, leaving original: URLRequest?) -> URLRequest {
         guard ServerOrigin.origin(of: next.url) != ServerOrigin.origin(of: original?.url) else { return next }
-        var request = next
+        // The listener's own headers too (1.4, F12): a gateway's service
+        // token is as much theirs as the sign-in, and Foundation copies it.
+        var request = RequestHeaders.shared.removed(from: next, sentTo: original?.url)
         request.setValue(nil, forHTTPHeaderField: "Authorization")
         request.setValue(nil, forHTTPHeaderField: "Cookie")
         guard let url = request.url,

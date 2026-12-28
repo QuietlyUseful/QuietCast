@@ -65,7 +65,7 @@ struct HomeView: View {
                         Button("Browse your library") {
                             router.route(to: .library)
                         }
-                        .buttonStyle(.glassProminent)
+                        .quietEmptyStateAction()
                     }
                 } else {
                     shelves
@@ -195,6 +195,9 @@ struct HomeView: View {
                         entries: continueListening,
                         resumables: resumables,
                         showsProgress: true,
+                        // The shelf a listener opened the app for: larger
+                        // cards than the "new" shelves under it, and each
+                        // says what kind of thing it is (1.4).
                         // The one shelf where a book plays rather than opens.
                         // Every card here is something already part way
                         // through, and a shelf called "Continue listening" that
@@ -206,7 +209,8 @@ struct HomeView: View {
                         // would show books alone and quietly drop the podcast
                         // half of what is on screen. A link that shows less than
                         // the thing it links from is worse than no link.
-                        seeAll: nil
+                        seeAll: nil,
+                        leads: true
                     )
                 }
 
@@ -265,7 +269,8 @@ struct HomeView: View {
         showsProgress: Bool,
         booksPlay: Bool,
         seeAll: LibraryFilter?,
-        seeAllSort: LibrarySort? = nil
+        seeAllSort: LibrarySort? = nil,
+        leads: Bool = false
     ) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .firstTextBaseline) {
@@ -329,7 +334,8 @@ struct HomeView: View {
                                 for: resumable,
                                 progress: progress.progress(for: entry.id)
                             ),
-                            hintOverride: String(localized: "Carries on from where you stopped.")
+                            hintOverride: String(localized: "Carries on from where you stopped."),
+                            leads: leads
                         ) {
                             // This snapshot, not "the newest" — the whole point
                             // of there being more than one card.
@@ -352,7 +358,8 @@ struct HomeView: View {
                                 isFinished: progress.progress(for: entry.id)?.isFinished ?? false,
                                 onToggleFinished: { markFinished($0) },
                                 supportsPlaylistEditing: servers.supportsPlaylistEditing(for: entry.id.kind),
-                                onAddToPlaylist: { addingToPlaylist = $0 }
+                                onAddToPlaylist: { addingToPlaylist = $0 },
+                                leads: leads
                             ) {
                                 play(entry, within: entries)
                             }
@@ -384,6 +391,7 @@ struct HomeView: View {
                                     onToggleDownload: { toggleDownload($0) },
                                     isFinished: progress.progress(for: entry.id)?.isFinished ?? false,
                                     onToggleFinished: { markFinished($0) },
+                                    leads: leads,
                                     action: nil
                                 )
                             }
@@ -422,7 +430,7 @@ struct HomeView: View {
             Button("Connect a server") {
                 router.route(to: .serverSetup)
             }
-            .buttonStyle(.glassProminent)
+            .quietEmptyStateAction()
         }
     }
 
@@ -459,7 +467,8 @@ struct HomeView: View {
                         resumables: resumables,
                         showsProgress: true,
                         booksPlay: true,
-                        seeAll: nil
+                        seeAll: nil,
+                        leads: true
                     )
                 }
 
@@ -644,6 +653,11 @@ private struct HomeCard: View {
     /// on from a saved queue rather than starting the entry on its own — a
     /// difference that is invisible on screen and therefore worth saying.
     var hintOverride: String?
+    /// A card of Continue listening (1.4): larger than a card of the shelves
+    /// under it, and its last line begins with the kind's symbol. That shelf
+    /// mixes an album, a book and an episode, and the only thing saying
+    /// which was which was the colour of a progress line three points high.
+    var leads: Bool = false
     /// `nil` when the card is only ever going to sit inside a `NavigationLink`'s
     /// label — see the call site in `shelf(...)`. Wrapping it in a `Button` in
     /// that case nests one interactive control inside another and can eat the
@@ -652,8 +666,16 @@ private struct HomeCard: View {
     var action: (() -> Void)?
 
     @State private var artworkURL: URL?
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     private var accent: QuietAccent { QuietAccent(entry.id.kind) }
+
+    /// The cover's edge, and so the card's width: it grows with the text
+    /// under it. At 138 points beside type three times the usual size
+    /// "Track 1 of 11" was "Track 1…" (the large tour, 2026-12-28).
+    private var edge: CGFloat {
+        leads ? QuietMetrics.Artwork.resume(for: typeSize) : QuietMetrics.Artwork.shelf(for: typeSize)
+    }
 
     var body: some View {
         Group {
@@ -700,16 +722,26 @@ private struct HomeCard: View {
                 .multilineTextAlignment(.leading)
 
             if let detail {
-                Text(detail)
-                    .font(QuietTypography.compactItemSubtitle)
-                    .foregroundStyle(QuietColours.textSecondary)
-                    .lineLimit(1)
+                HStack(alignment: .firstTextBaseline, spacing: 5) {
+                    if leads {
+                        Image(systemName: accent.symbolName)
+                            .imageScale(.small)
+                            .accessibilityHidden(true)
+                    }
+                    Text(detail)
+                        // Two lines where the type is large: the place in
+                        // an album is the whole of what this line is for.
+                        .lineLimit(typeSize.isAccessibilitySize ? 2 : 1)
+                        .multilineTextAlignment(.leading)
+                }
+                .font(QuietTypography.compactItemSubtitle)
+                .foregroundStyle(QuietColours.textSecondary)
             }
         }
         // On the card, not on the title: the subtitle used to size itself
         // freely, so an artist name wider than the cover widened the whole
         // card and broke the shelf's rhythm.
-        .frame(width: QuietMetrics.Artwork.shelf, alignment: .leading)
+        .frame(width: edge, alignment: .leading)
         .contentShape(Rectangle())
         // **Inside the button's label, not around the button.** These three
         // used to sit on the `Group` *containing* the `Button`, which is the
@@ -758,7 +790,7 @@ private struct HomeCard: View {
             url: artworkURL,
             title: entry.title,
             kind: entry.id.kind,
-            edge: QuietMetrics.Artwork.shelf,
+            edge: edge,
             progress: progressFraction
         )
     }

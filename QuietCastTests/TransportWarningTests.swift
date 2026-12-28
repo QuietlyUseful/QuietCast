@@ -149,10 +149,15 @@ struct TransportWarningTests {
     #if canImport(Darwin)
     @Test("An address iOS will not reach in plain text is said to be refused, before anything else")
     func refusedAddressesAreSaidToBe() {
-        for host in ["nas.lan", "music.home.arpa", "server.internal", "100.64.0.1", "nas.tail1234.ts.net", "music.example.com"] {
+        for host in ["nas.lan", "music.home.arpa", "server.internal", "100.63.255.255", "100.128.0.1", "music.example.com"] {
             let warning = transportWarning(for: url("http://\(host):4533"), policy: .app)
             #expect(warning == .plaintextRefused(host: host), "\(host)")
             #expect(warning?.isSevere == true)
+        }
+        // Tailscale's names and range are let through since 1.4, and said
+        // to be encrypted only if that is what they are.
+        for host in ["100.64.0.1", "100.100.100.100", "100.127.255.254", "nas.tail1234.ts.net"] {
+            #expect(transportWarning(for: url("http://\(host):4533"), policy: .app) == .plaintextOverTailnet(host: host), "\(host)")
         }
         for host in ["192.168.1.10", "nas", "navidrome.local", "localhost"] {
             #expect(transportWarning(for: url("http://\(host):4533"), policy: .app) == .plaintextOnLocalNetwork(host: host), "\(host)")
@@ -171,5 +176,63 @@ struct TransportWarningTests {
         ]])
         #expect(domain.allowsPlaintext(to: "nas.tail1234.ts.net"))
         #expect(!domain.allowsPlaintext(to: "nas.lan"))
+    }
+
+    @Test("An exception that is a range of addresses covers the range, to its edges")
+    func addressRangesAreExceptions() {
+        func policy(_ keys: [String]) -> PlaintextPolicy {
+            PlaintextPolicy(infoDictionary: ["NSAppTransportSecurity": [
+                "NSAllowsLocalNetworking": true,
+                "NSExceptionDomains": Dictionary(uniqueKeysWithValues: keys.map { ($0, ["NSExceptionAllowsInsecureHTTPLoads": true]) })
+            ]])
+        }
+        let tailscale = policy(["100.64.0.0/10"])
+        for host in ["100.64.0.0", "100.64.0.1", "100.100.100.100", "100.127.255.255"] {
+            #expect(tailscale.allowsPlaintext(to: host), "\(host)")
+        }
+        for host in ["100.63.255.255", "100.128.0.0", "8.8.8.8", "nas.tail1234.ts.net", "[6440::1]"] {
+            #expect(!tailscale.allowsPlaintext(to: host), "\(host)")
+        }
+        // One address, and a range that ends on a byte.
+        let one = policy(["192.0.2.7", "198.51.100.0/24", "2001:db8:12::/48"])
+        #expect(one.allowsPlaintext(to: "192.0.2.7"))
+        #expect(!one.allowsPlaintext(to: "192.0.2.8"))
+        #expect(one.allowsPlaintext(to: "198.51.100.200"))
+        #expect(!one.allowsPlaintext(to: "198.51.101.1"))
+        #expect(one.allowsPlaintext(to: "[2001:db8:12:9::1]"))
+        #expect(!one.allowsPlaintext(to: "[2001:db8:13::1]"))
+        // A range that is not one excepts nothing.
+        #expect(!policy(["100.64.0.0/40", "100.64.0.0/x"]).allowsPlaintext(to: "100.64.0.1"))
+        // An exception without the insecure-loads key is not one.
+        let named = PlaintextPolicy(infoDictionary: ["NSAppTransportSecurity": [
+            "NSAllowsLocalNetworking": true, "NSExceptionDomains": ["100.64.0.0/10": ["NSIncludesSubdomains": true]]
+        ]])
+        #expect(!named.allowsPlaintext(to: "100.64.0.1"))
+    }
+
+    @Test("A Tailscale address that does not answer says to check Tailscale, and one that refused does not")
+    func aSilentTailscaleAddressSaysSo() {
+        func words(_ code: URLError.Code, _ host: String) -> String {
+            guard case let .network(detail) = ServerHTTPClient.translate(URLError(code), host: host) else { return "" }
+            return detail
+        }
+        for host in ["100.101.102.103", "nas.tail1234.ts.net"] {
+            let said = ServerHTTPClient.tailnetNotAnswering(host: host)
+            #expect(said.contains(host))
+            // Tailscale off: an address times out, and a name does not resolve.
+            #expect(words(.timedOut, host) == said)
+            #expect(words(.cannotFindHost, host) == said)
+            #expect(words(.notConnectedToInternet, host) == said)
+            // It answered, to say no: Tailscale is on, and the port or the server is the matter.
+            #expect(words(.cannotConnectToHost, host) != said)
+            // Plain http to it is its own sentence (`PlaintextPolicy`).
+            #expect(words(.appTransportSecurityRequiresSecureConnection, host) != said)
+        }
+        // Nobody else is sent to an app they may not have.
+        for host in ["192.168.1.10", "music.example.com", "100.128.0.1", "nas.local"] {
+            for code in [URLError.Code.timedOut, .cannotFindHost, .notConnectedToInternet] {
+                #expect(!words(code, host).contains("Tailscale"), "\(host) is not a Tailscale address")
+            }
+        }
     }
 }

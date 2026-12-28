@@ -39,13 +39,23 @@ struct SettingsSummaryRow: View {
     /// not.
     var showsChevron: Bool = false
 
+    @Environment(\.dynamicTypeSize) private var typeSize
+
     var body: some View {
         HStack(spacing: 12) {
             Image(systemName: systemImage)
-                .font(.headline)
+                // A fixed size in a tile of fixed size. Following the text
+                // size, the glyph outgrew its 30 points and hung out of the
+                // tile on every row of Settings (the large tour).
+                .font(.system(size: 16, weight: .semibold))
                 .foregroundStyle(.white)
                 .frame(width: 30, height: 30)
                 .background(iconColour, in: RoundedRectangle(cornerRadius: 8))
+                // Decoration beside words that say the same. A symbol brings
+                // a name of its own ("Block" for the raised hand, "End" for
+                // the download arrow), and where a row is not inside a button
+                // VoiceOver read it out before the title.
+                .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 3) {
                 Text(title)
                     .font(.body.weight(.semibold))
@@ -53,7 +63,8 @@ struct SettingsSummaryRow: View {
                 Text(subtitle)
                     .font(QuietTypography.caption)
                     .foregroundStyle(QuietColours.textSecondary)
-                    .lineLimit(2)
+                    // The row's value: whole, where the type is large.
+                    .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
             }
 
             if showsChevron {

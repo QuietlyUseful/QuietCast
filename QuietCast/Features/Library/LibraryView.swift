@@ -296,7 +296,7 @@ struct LibraryView: View {
                 Button("Connect a server") {
                     showingServerSetup = true
                 }
-                .buttonStyle(.glassProminent)
+                .quietEmptyStateAction()
             }
         }
     }
@@ -387,7 +387,7 @@ struct LibraryView: View {
                     Button("Try again") {
                         Task { await store.load(force: true) }
                     }
-                    .buttonStyle(.glassProminent)
+                    .quietEmptyStateAction()
                 }
             } else {
                 loadedContent
@@ -442,9 +442,19 @@ struct LibraryView: View {
         }
     }
 
+    /// Whether there is nothing here to lay out: a section that has loaded
+    /// and holds nothing. "View as List" over "No authors in your library
+    /// yet." was a switch between two ways of drawing no rows (2026-12-27).
+    /// Still offered while a section loads, so the bar does not rearrange
+    /// itself as every section arrives.
+    private var hasNothingToLayOut: Bool {
+        guard case .loaded = store.state else { return false }
+        return store.visibleEntries.isEmpty
+    }
+
     @ViewBuilder
     private var layoutToggle: some View {
-        if store.filter.offersLayoutChoice {
+        if store.filter.offersLayoutChoice, !hasNothingToLayOut {
             Button {
                 let next = layout.other
                 LibraryLayoutPreference().setLayout(next, for: store.filter)
@@ -504,7 +514,7 @@ struct LibraryView: View {
                 .overlay(alignment: .trailing) {
                     // The A to Z rail, on Artists (`AlphabetIndex.offers`):
                     // the whole index is on the page, so every letter lands.
-                    if AlphabetIndex.offers(filter: store.filter), !letterIndex.marks.isEmpty {
+                    if offersLetterRail {
                         QuietLetterRail(index: letterIndex, accent: QuietAccent(store.filter.kind).colour) { position in
                             guard store.visibleEntries.indices.contains(position) else { return }
                             scrolledID = store.visibleEntries[position].id
@@ -513,6 +523,11 @@ struct LibraryView: View {
                 }
             }
         }
+    }
+
+    /// Whether the A to Z rail is down the trailing edge of this filter.
+    private var offersLetterRail: Bool {
+        AlphabetIndex.offers(filter: store.filter) && !letterIndex.marks.isEmpty
     }
 
     private func shuffleAll() {
@@ -672,7 +687,11 @@ struct LibraryView: View {
                     }
                 }
             }
-            .padding(20)
+            .padding(QuietMetrics.screenInset)
+            // Room for the rail where there is one: it is 26 points of the
+            // trailing edge, six more than the inset, and lay over the edge
+            // of every cover in the right-hand column.
+            .padding(.trailing, offersLetterRail ? 8 : 0)
 
             pagingFooter
         }
@@ -689,7 +708,7 @@ struct LibraryView: View {
                     AddPodcastRow()
                 }
                 .buttonStyle(.quietPressRow)
-                .listRowBackground(QuietColours.surface)
+                .libraryListRow(leavingRoomForRail: offersLetterRail)
             }
             ForEach(store.visibleEntries) { entry in
                 cell(for: entry, inList: true) {
@@ -701,7 +720,7 @@ struct LibraryView: View {
                         isCircular: store.filter.drawsArtworkAsCircle
                     )
                 }
-                .listRowBackground(QuietColours.surface)
+                .libraryListRow(leavingRoomForRail: offersLetterRail)
                 .swipeActions(edge: .leading, allowsFullSwipe: true) {
                     swipeActions(for: entry)
                 }
@@ -1019,7 +1038,12 @@ private struct MediaTile: View {
             Text(entry.title)
                 .font(QuietTypography.compactItemTitle)
                 .foregroundStyle(QuietColours.textPrimary)
-                .lineLimit(1)
+                // Two lines (1.4). At one, "netBloc Vol. 42: Live, The…" and
+                // "netBloc Vol. 24: tiuqott…" were the same words in two
+                // tiles, and at a large text size two albums read alike
+                // outright. The grid's cells sit at the top of their row, so
+                // a short title beside a long one leaves air, not a step.
+                .lineLimit(2)
                 .multilineTextAlignment(isCircular ? .center : .leading)
 
             if let subtitle = entry.subtitle {
@@ -1090,52 +1114,87 @@ struct MediaRow: View {
                     .font(QuietTypography.itemTitle)
                     .foregroundStyle(QuietColours.textPrimary)
                     .lineLimit(2)
-                if let line = detail ?? metadata {
+                if detail == nil, let subtitle = entry.subtitle, let published = publishedLine {
+                    // The show gives way, never the date. As one string the
+                    // line was cut from its end, so every row of Latest read
+                    // "Librivox Community Podcast – Libri…" and said nothing
+                    // of when: the half that differs from row to row, lost
+                    // to the half that does not (seen 2026-12-27).
+                    HStack(spacing: 0) {
+                        Text(subtitle)
+                            .lineLimit(1)
+                        Text(verbatim: " · \(published)")
+                            .lineLimit(1)
+                            .fixedSize()
+                            .layoutPriority(1)
+                    }
+                    .font(QuietTypography.itemSubtitle)
+                    .foregroundStyle(QuietColours.textSecondary)
+                    // One line to VoiceOver, as it was.
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(Text(verbatim: "\(subtitle) · \(published)"))
+                } else if let line = detail ?? metadata {
                     Text(line)
                         .font(QuietTypography.itemSubtitle)
                         .foregroundStyle(QuietColours.textSecondary)
-                        .lineLimit(1)
+                        .lineLimit(typeSize.isAccessibilitySize ? 2 : 1)
+                }
+                if typeSize.isAccessibilitySize {
+                    HStack(spacing: 10) { marks }
                 }
             }
+            .frame(maxWidth: typeSize.isAccessibilitySize ? .infinity : nil, alignment: .leading)
 
-            Spacer(minLength: 8)
-
-            // Only ever non-nil on a track — an album row has as many
-            // qualities as it has songs, and answering for it would mean a
-            // fetch per row. See `MediaEntry.quality`.
-            if showsQuality {
-                QuietQualityBadge(quality: entry.quality, accent: accent)
-            }
-
-            if isDownloaded {
-                Image(systemName: "arrow.down.circle.fill")
-                    .font(.caption)
-                    .foregroundStyle(accent.colour)
-                    .accessibilityLabel("Downloaded")
-            }
-
-            if progress?.isFinished == true {
-                Image(systemName: "checkmark.circle.fill")
-                    .font(.caption)
-                    .foregroundStyle(QuietColours.success)
-                    .accessibilityLabel("Finished")
-            }
-
-            if entry.isFavourite {
-                Image(systemName: "star.fill")
-                    .font(.caption)
-                    .foregroundStyle(QuietColours.warning)
-                    .accessibilityLabel("Favourite")
-            }
-
-            if let duration = entry.duration, entry.role == .track || entry.role == .episode {
-                Text(Timecode.short(duration))
-                    .font(QuietTypography.timecode)
-                    .foregroundStyle(QuietColours.textSecondary)
+            // The marks and the length, beside the words where the type is
+            // an ordinary size and under them where it is large: beside
+            // them there, they left the title a column 73 points wide and
+            // "Ghost" was set as "Gho / st" (the large tour, 2026-12-28).
+            if !typeSize.isAccessibilitySize {
+                Spacer(minLength: 8)
+                marks
             }
         }
         .padding(.vertical, 2)
         .accessibilityElement(children: .combine)
+    }
+
+    /// What a row says beside its words: what the file is, whether it is on
+    /// the device, finished or a favourite, and how long it is.
+    @ViewBuilder
+    private var marks: some View {
+        // Only ever non-nil on a track — an album row has as many
+        // qualities as it has songs, and answering for it would mean a
+        // fetch per row. See `MediaEntry.quality`.
+        if showsQuality {
+            QuietQualityBadge(quality: entry.quality, accent: accent)
+        }
+
+        if isDownloaded {
+            Image(systemName: "arrow.down.circle.fill")
+                .font(.caption)
+                .foregroundStyle(accent.colour)
+                .accessibilityLabel("Downloaded")
+        }
+
+        if progress?.isFinished == true {
+            Image(systemName: "checkmark.circle.fill")
+                .font(.caption)
+                .foregroundStyle(QuietColours.success)
+                .accessibilityLabel("Finished")
+        }
+
+        if entry.isFavourite {
+            Image(systemName: "star.fill")
+                .font(.caption)
+                .foregroundStyle(QuietColours.warning)
+                .accessibilityLabel("Favourite")
+        }
+
+        if let duration = entry.duration, entry.role == .track || entry.role == .episode {
+            Text(Timecode.short(duration))
+                .font(QuietTypography.timecode)
+                .foregroundStyle(QuietColours.textSecondary)
+        }
     }
 
     /// The line under the title.
@@ -1146,10 +1205,14 @@ struct MediaRow: View {
     private var metadata: String? {
         var parts: [String] = []
         if let subtitle = entry.subtitle { parts.append(subtitle) }
-        if entry.role == .episode, let published = entry.publishedAt {
-            parts.append(published.relativeDescription)
-        }
+        if let publishedLine { parts.append(publishedLine) }
         return parts.isEmpty ? nil : parts.joined(separator: " · ")
+    }
+
+    /// When an episode came out, said from now: never stored (§3.57).
+    private var publishedLine: String? {
+        guard entry.role == .episode, let published = entry.publishedAt else { return nil }
+        return published.relativeDescription
     }
 
 }
@@ -1169,5 +1232,21 @@ extension MediaEntry.Role {
         case .episode: "waveform"
         case .album, .track, .book, .podcast: nil
         }
+    }
+}
+
+private extension View {
+    /// A row of the Library drawn as a list: on the page's own ground, at
+    /// the screen's inset.
+    ///
+    /// Each row had the card colour behind it and the system's 16 points
+    /// beside it, so Genres, Latest and a list of albums were one white slab
+    /// from edge to edge, four points off the heading, the tabs and the grid
+    /// the same filter draws in its other layout (seen 2026-12-28). Rows of
+    /// a page are on the page; a card is for a group that is one thing.
+    func libraryListRow(leavingRoomForRail: Bool) -> some View {
+        listRowBackground(Color.clear)
+            .listRowInsets(.leading, QuietMetrics.screenInset)
+            .listRowInsets(.trailing, QuietMetrics.screenInset + (leavingRoomForRail ? 8 : 0))
     }
 }

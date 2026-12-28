@@ -173,6 +173,14 @@ public final class NowPlayingPresenter: NowPlayingPresenting, @unchecked Sendabl
     /// The fetch in flight, so an update arriving mid-download does not start a
     /// second one.
     private var artworkFetch: Task<Void, Never>?
+
+    /// For a test: until the cover being fetched has arrived or been given
+    /// up on. A fixed wait in its place was right until the decode moved
+    /// off the main actor, and then only usually.
+    @MainActor
+    func artworkSettled() async {
+        await artworkFetch?.value
+    }
     /// Turns a `.remote` cover token into a URL. See `setArtworkResolver`.
     @MainActor private var resolveArtworkURL: (@Sendable (ArtworkRef) async -> URL?)?
 
@@ -456,7 +464,11 @@ public final class NowPlayingPresenter: NowPlayingPresenting, @unchecked Sendabl
 
                 do {
                     let data = try await fetch(url)
-                    guard let artwork = Self.makeArtwork(from: data) else {
+                    // **Decoded off the main actor** (1.4, FI3): this task
+                    // is the main actor's, and a 1,200 pixel decode on it
+                    // was a hitch as each item started. Everything read
+                    // below is read after this, the last suspension.
+                    guard let artwork = await Self.decodedArtwork(from: data) else {
                         // The server's own words when it has any. "Artwork not
                         // found" is a stale token to go and fix; "decoded to
                         // nothing, 185 bytes" is a mystery to go and measure.
@@ -471,8 +483,12 @@ public final class NowPlayingPresenter: NowPlayingPresenting, @unchecked Sendabl
                     }
 
                     var info = MPNowPlayingInfoCenter.default().nowPlayingInfo ?? [:]
-                    // Only attach if the same thing is still playing.
-                    guard info[MPMediaItemPropertyTitle] as? String == item.title else { return }
+                    // Only attach if the same thing is still playing: by the
+                    // item's own name in the dictionary (§3.81), not by its
+                    // title, which two tracks of an album can share, the
+                    // second then getting the first one's cover.
+                    guard info[MPNowPlayingInfoPropertyExternalContentIdentifier] as? String == item.id.description
+                    else { return }
                     info[MPMediaItemPropertyArtwork] = artwork
                     if let self { info = self.carryingPosition(info) }
                     NowPlayingTrace.publishing(info, from: "artwork loaded")
@@ -552,6 +568,12 @@ public final class NowPlayingPresenter: NowPlayingPresenting, @unchecked Sendabl
     ///
     /// Forming the closure here means it carries no isolation and can be called
     /// from whichever queue MediaPlayer chooses.
+    /// `makeArtwork`, on no actor's thread: the decode is the cost, and the
+    /// caller is a main-actor task.
+    @concurrent nonisolated private static func decodedArtwork(from data: Data) async -> MPMediaItemArtwork? {
+        makeArtwork(from: data)
+    }
+
     nonisolated private static func makeArtwork(from data: Data) -> MPMediaItemArtwork? {
         // Through the thumbnailer, at a size the largest car screen can use,
         // never decoded whole (HS7).
@@ -887,6 +909,16 @@ public extension AudioSessionControlling {
         #endif
     }
 
+    var outputName: String? {
+        #if os(iOS)
+        PlaybackController.outputName(
+            of: AVAudioSession.sharedInstance().currentRoute.outputs.map { (type: $0.portType, name: $0.portName) }
+        )
+        #else
+        nil
+        #endif
+    }
+
     var phoneSetsVolume: Bool {
         #if os(iOS)
         PlaybackController.phoneSetsVolume(outputs: AVAudioSession.sharedInstance().currentRoute.outputs.map(\.portType))
@@ -972,6 +1004,18 @@ extension PlaybackController {
     /// had built (the developer's phone, 2026-10-04, out [CarAudio]).
     nonisolated static func phoneSetsVolume(outputs: [AVAudioSession.Port]) -> Bool {
         !outputs.contains(.carAudio)
+    }
+
+    /// The name of where the audio comes out, for the Output sheet (1.4).
+    ///
+    /// The phone's own speaker and earpiece have none: the sheet's row is
+    /// already headed "This iPhone", and "Speaker" under it said nothing.
+    /// Anything else is named as the system names it, in the system's
+    /// language ("Jo's AirPods", "Kitchen").
+    nonisolated static func outputName(of outputs: [(type: AVAudioSession.Port, name: String)]) -> String? {
+        outputs.first { output in
+            output.type != .builtInSpeaker && output.type != .builtInReceiver && !output.name.isEmpty
+        }?.name
     }
 }
 #endif

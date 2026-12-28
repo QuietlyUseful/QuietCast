@@ -57,6 +57,16 @@ public struct PlayerDownloadState {
         }
     }
 
+    /// The one word under the control (1.4's captions).
+    ///
+    /// It read "Download" under a filled, accent-coloured glyph, with the
+    /// line above the scrubber saying "Downloaded": the control offering what
+    /// had been done (2026-12-27). The word says what is true; the hint says
+    /// what a tap does.
+    public var caption: String {
+        isDownloaded ? CoreStrings.text("Downloaded") : CoreStrings.text("Download")
+    }
+
     /// The visible label reports state, so the action has to be spelled out for
     /// anyone who cannot infer it from context.
     ///

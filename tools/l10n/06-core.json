@@ -1,6 +1,5 @@
 {
   "Your library, your server": {
-    "ar": "مكتبتك، خادمك",
     "de": "Deine Mediathek, dein Server",
     "es": "Tu biblioteca, tu servidor",
     "fr": "Votre bibliothèque, votre serveur",
@@ -10,7 +9,6 @@
     "tr": "Kitaplığınız, sunucunuz"
   },
   "Music, audiobooks and podcasts from hardware you own — in one calm, unified player.": {
-    "ar": "موسيقى وكتب صوتية وبودكاست من أجهزة تملكها — في مشغّل واحد هادئ وموحّد.",
     "de": "Musik, Hörbücher und Podcasts von Hardware, die dir gehört — in einem ruhigen, einheitlichen Player.",
     "es": "Música, audiolibros y pódcast desde hardware que es tuyo, en un reproductor único y sereno.",
     "fr": "Musique, livres audio et podcasts depuis du matériel qui vous appartient — dans un lecteur unique et apaisé.",
@@ -20,7 +18,6 @@
     "tr": "Sahibi olduğunuz donanımdaki müzikler, sesli kitaplar ve podcast’ler — tek bir sakin oynatıcıda."
   },
   "Two servers, one app": {
-    "ar": "خادمان، تطبيق واحد",
     "de": "Zwei Server, eine App",
     "es": "Dos servidores, una app",
     "fr": "Deux serveurs, une app",
@@ -30,7 +27,6 @@
     "tr": "İki sunucu, tek uygulama"
   },
   "Navidrome serves your music. Audiobookshelf serves your audiobooks and podcasts. Connect either on its own, or both.": {
-    "ar": "يقدّم Navidrome موسيقاك. ويقدّم Audiobookshelf كتبك الصوتية وبودكاستك. وصّل أيًّا منهما بمفرده، أو كليهما.",
     "de": "Navidrome liefert deine Musik. Audiobookshelf liefert deine Hörbücher und Podcasts. Verbinde eines allein oder beide.",
     "es": "Navidrome sirve tu música. Audiobookshelf sirve tus audiolibros y pódcast. Conecta uno solo, o los dos.",
     "fr": "Navidrome sert votre musique. Audiobookshelf sert vos livres audio et podcasts. Connectez l’un seul, ou les deux.",
@@ -40,7 +36,6 @@
     "tr": "Navidrome müziğinizi sunar. Audiobookshelf sesli kitaplarınızı ve podcast’lerinizi sunar. Birini tek başına ya da ikisini birden bağlayın."
   },
   "Yours, offline and in the car": {
-    "ar": "لك، دون اتصال وفي السيارة",
     "de": "Deins, offline und im Auto",
     "es": "Tuyo, sin conexión y en el coche",
     "fr": "À vous, hors ligne et en voiture",
@@ -50,7 +45,6 @@
     "tr": "Sizin, çevrimdışı ve arabada"
   },
   "Nothing leaves your network": {
-    "ar": "لا شيء يغادر شبكتك",
     "de": "Nichts verlässt dein Netzwerk",
     "es": "Nada sale de tu red",
     "fr": "Rien ne quitte votre réseau",
@@ -60,7 +54,6 @@
     "tr": "Hiçbir şey ağınızdan çıkmaz"
   },
   "No accounts, no ads, no listening data sent anywhere. Your credentials are stored in the device Keychain.": {
-    "ar": "لا حسابات، ولا إعلانات، ولا بيانات استماع تُرسل إلى أي مكان. تُخزَّن بيانات اعتمادك في سلسلة مفاتيح الجهاز.",
     "de": "Keine Accounts, keine Werbung, keine Hördaten, die irgendwohin gehen. Deine Zugangsdaten liegen im Schlüsselbund des Geräts.",
     "es": "Sin cuentas, sin anuncios, sin datos de escucha enviados a ningún sitio. Tus credenciales se guardan en el llavero del dispositivo.",
     "fr": "Aucun compte, aucune publicité, aucune donnée d’écoute envoyée où que ce soit. Vos identifiants sont stockés dans le trousseau de l’appareil.",
@@ -70,7 +63,6 @@
     "tr": "Hesap yok, reklam yok, hiçbir yere gönderilen dinleme verisi yok. Kimlik bilgileriniz aygıtın Anahtar Zinciri’nde saklanır."
   },
   "Books": {
-    "ar": "الكتب",
     "de": "Bücher",
     "es": "Libros",
     "fr": "Livres",
@@ -80,7 +72,6 @@
     "tr": "Kitaplar"
   },
   "All books": {
-    "ar": "كل الكتب",
     "de": "Alle Bücher",
     "es": "Todos los libros",
     "fr": "Tous les livres",
@@ -90,7 +81,6 @@
     "tr": "Tüm kitaplar"
   },
   "Audiobooks": {
-    "ar": "الكتب الصوتية",
     "de": "Hörbücher",
     "es": "Audiolibros",
     "fr": "Livres audio",
@@ -100,7 +90,6 @@
     "tr": "Sesli kitaplar"
   },
   "Podcasts": {
-    "ar": "البودكاست",
     "de": "Podcasts",
     "es": "Pódcast",
     "fr": "Podcasts",
@@ -110,7 +99,6 @@
     "tr": "Podcast’ler"
   },
   "Music": {
-    "ar": "الموسيقى",
     "de": "Musik",
     "es": "Música",
     "fr": "Musique",
@@ -120,7 +108,6 @@
     "tr": "Müzik"
   },
   "Albums": {
-    "ar": "الألبومات",
     "de": "Alben",
     "es": "Álbumes",
     "fr": "Albums",
@@ -130,7 +117,6 @@
     "tr": "Albümler"
   },
   "Artists": {
-    "ar": "الفنانون",
     "de": "Interpreten",
     "es": "Artistas",
     "fr": "Artistes",
@@ -140,7 +126,6 @@
     "tr": "Sanatçılar"
   },
   "Authors": {
-    "ar": "المؤلفون",
     "de": "Autoren",
     "es": "Autores",
     "fr": "Auteurs",
@@ -150,7 +135,6 @@
     "tr": "Yazarlar"
   },
   "Series": {
-    "ar": "السلاسل",
     "de": "Reihen",
     "es": "Series",
     "fr": "Séries",
@@ -160,7 +144,6 @@
     "tr": "Seriler"
   },
   "Shows": {
-    "ar": "البرامج",
     "de": "Sendungen",
     "es": "Programas",
     "fr": "Émissions",
@@ -170,7 +153,6 @@
     "tr": "Programlar"
   },
   "Playlists": {
-    "ar": "قوائم التشغيل",
     "de": "Playlists",
     "es": "Listas",
     "fr": "Listes de lecture",
@@ -180,7 +162,6 @@
     "tr": "Çalma listeleri"
   },
   "Favourites": {
-    "ar": "المفضلة",
     "de": "Favoriten",
     "es": "Favoritos",
     "fr": "Favoris",
@@ -190,7 +171,6 @@
     "tr": "Favoriler"
   },
   "Latest": {
-    "ar": "الأحدث",
     "de": "Neueste",
     "es": "Lo último",
     "fr": "Derniers",
@@ -200,7 +180,6 @@
     "tr": "En yeniler"
   },
   "Unplayed": {
-    "ar": "غير مسموع",
     "de": "Ungehört",
     "es": "No reproducido",
     "fr": "Non écoutés",
@@ -210,7 +189,6 @@
     "tr": "Dinlenmemiş"
   },
   "Grid": {
-    "ar": "شبكة",
     "de": "Raster",
     "es": "Cuadrícula",
     "fr": "Grille",
@@ -220,7 +198,6 @@
     "tr": "Izgara"
   },
   "List": {
-    "ar": "قائمة",
     "de": "Liste",
     "es": "Lista",
     "fr": "Liste",
@@ -230,7 +207,6 @@
     "tr": "Liste"
   },
   "Title": {
-    "ar": "العنوان",
     "de": "Titel",
     "es": "Título",
     "fr": "Titre",
@@ -240,7 +216,6 @@
     "tr": "Başlık"
   },
   "Artist or author": {
-    "ar": "الفنان أو المؤلف",
     "de": "Interpret oder Autor",
     "es": "Artista o autor",
     "fr": "Artiste ou auteur",
@@ -250,7 +225,6 @@
     "tr": "Sanatçı ya da yazar"
   },
   "Recently added": {
-    "ar": "أُضيف مؤخرًا",
     "de": "Zuletzt hinzugefügt",
     "es": "Añadido recientemente",
     "fr": "Ajouté récemment",
@@ -260,7 +234,6 @@
     "tr": "Son eklenenler"
   },
   "Recently played": {
-    "ar": "شُغّل مؤخرًا",
     "de": "Zuletzt gehört",
     "es": "Reproducido recientemente",
     "fr": "Écouté récemment",
@@ -270,7 +243,6 @@
     "tr": "Son dinlenenler"
   },
   "Most played": {
-    "ar": "الأكثر تشغيلًا",
     "de": "Meistgehört",
     "es": "Más reproducido",
     "fr": "Le plus écouté",
@@ -280,7 +252,6 @@
     "tr": "En çok dinlenenler"
   },
   "Random": {
-    "ar": "عشوائي",
     "de": "Zufällig",
     "es": "Aleatorio",
     "fr": "Aléatoire",
@@ -290,7 +261,6 @@
     "tr": "Rastgele"
   },
   "Play all": {
-    "ar": "تشغيل الكل",
     "de": "Alle abspielen",
     "es": "Reproducir todo",
     "fr": "Tout lire",
@@ -300,7 +270,6 @@
     "tr": "Tümünü çal"
   },
   "Offline": {
-    "ar": "دون اتصال",
     "de": "Offline",
     "es": "Sin conexión",
     "fr": "Hors ligne",
@@ -310,7 +279,6 @@
     "tr": "Çevrimdışı"
   },
   "Nothing started yet": {
-    "ar": "لم تبدأ شيئًا بعد",
     "de": "Noch nichts angefangen",
     "es": "Aún no has empezado nada",
     "fr": "Rien de commencé",
@@ -320,7 +288,6 @@
     "tr": "Henüz bir şeye başlamadınız"
   },
   "No downloads on this device": {
-    "ar": "لا توجد تنزيلات على هذا الجهاز",
     "de": "Keine Downloads auf diesem Gerät",
     "es": "No hay descargas en este dispositivo",
     "fr": "Aucun téléchargement sur cet appareil",
@@ -330,7 +297,6 @@
     "tr": "Bu aygıtta indirilmiş bir şey yok"
   },
   "No books": {
-    "ar": "لا توجد كتب",
     "de": "Keine Bücher",
     "es": "No hay libros",
     "fr": "Aucun livre",
@@ -340,7 +306,6 @@
     "tr": "Kitap yok"
   },
   "No episodes": {
-    "ar": "لا توجد حلقات",
     "de": "Keine Folgen",
     "es": "No hay episodios",
     "fr": "Aucun épisode",
@@ -350,7 +315,6 @@
     "tr": "Bölüm yok"
   },
   "No albums": {
-    "ar": "لا توجد ألبومات",
     "de": "Keine Alben",
     "es": "No hay álbumes",
     "fr": "Aucun album",
@@ -360,7 +324,6 @@
     "tr": "Albüm yok"
   },
   "No albums on your music server yet.": {
-    "ar": "لا توجد ألبومات على خادم الموسيقى بعد.",
     "de": "Noch keine Alben auf deinem Musikserver.",
     "es": "Todavía no hay álbumes en tu servidor de música.",
     "fr": "Aucun album sur votre serveur de musique pour l’instant.",
@@ -370,7 +333,6 @@
     "tr": "Müzik sunucunuzda henüz albüm yok."
   },
   "No artists on your music server yet.": {
-    "ar": "لا يوجد فنانون على خادم الموسيقى بعد.",
     "de": "Noch keine Interpreten auf deinem Musikserver.",
     "es": "Todavía no hay artistas en tu servidor de música.",
     "fr": "Aucun artiste sur votre serveur de musique pour l’instant.",
@@ -380,7 +342,6 @@
     "tr": "Müzik sunucunuzda henüz sanatçı yok."
   },
   "No audiobooks in your library yet.": {
-    "ar": "لا توجد كتب صوتية في مكتبتك بعد.",
     "de": "Noch keine Hörbücher in deiner Mediathek.",
     "es": "Todavía no hay audiolibros en tu biblioteca.",
     "fr": "Aucun livre audio dans votre bibliothèque pour l’instant.",
@@ -390,7 +351,6 @@
     "tr": "Kitaplığınızda henüz sesli kitap yok."
   },
   "No authors in your library yet.": {
-    "ar": "لا يوجد مؤلفون في مكتبتك بعد.",
     "de": "Noch keine Autoren in deiner Mediathek.",
     "es": "Todavía no hay autores en tu biblioteca.",
     "fr": "Aucun auteur dans votre bibliothèque pour l’instant.",
@@ -400,7 +360,6 @@
     "tr": "Kitaplığınızda henüz yazar yok."
   },
   "No podcasts in your Audiobookshelf library yet.": {
-    "ar": "لا يوجد بودكاست في مكتبة Audiobookshelf بعد.",
     "de": "Noch keine Podcasts in deiner Audiobookshelf-Mediathek.",
     "es": "Todavía no hay pódcast en tu biblioteca de Audiobookshelf.",
     "fr": "Aucun podcast dans votre bibliothèque Audiobookshelf pour l’instant.",
@@ -410,7 +369,6 @@
     "tr": "Audiobookshelf kitaplığınızda henüz podcast yok."
   },
   "No episodes have arrived yet.": {
-    "ar": "لم تصل أي حلقات بعد.",
     "de": "Es sind noch keine Folgen eingetroffen.",
     "es": "Todavía no ha llegado ningún episodio.",
     "fr": "Aucun épisode n’est encore arrivé.",
@@ -420,7 +378,6 @@
     "tr": "Henüz bölüm gelmedi."
   },
   "None of your books are part of a series.": {
-    "ar": "لا ينتمي أي من كتبك إلى سلسلة.",
     "de": "Keines deiner Bücher gehört zu einer Reihe.",
     "es": "Ninguno de tus libros forma parte de una serie.",
     "fr": "Aucun de vos livres ne fait partie d’une série.",
@@ -430,7 +387,6 @@
     "tr": "Kitaplarınızın hiçbiri bir seriye ait değil."
   },
   "Star something and it will show up here.": {
-    "ar": "ضع نجمة على شيء وسيظهر هنا.",
     "de": "Markiere etwas mit einem Stern, dann erscheint es hier.",
     "es": "Marca algo con una estrella y aparecerá aquí.",
     "fr": "Ajoutez une étoile à un élément et il apparaîtra ici.",
@@ -440,7 +396,6 @@
     "tr": "Bir şeyi yıldızlayın, burada görünsün."
   },
   "You aren't part way through any books.": {
-    "ar": "لست في منتصف أي كتاب.",
     "de": "Du hast kein Buch angefangen.",
     "es": "No tienes ningún libro a medias.",
     "fr": "Vous n’avez entamé aucun livre.",
@@ -450,7 +405,6 @@
     "tr": "Yarım bıraktığınız bir kitap yok."
   },
   "You haven't made any playlists yet.": {
-    "ar": "لم تنشئ أي قوائم تشغيل بعد.",
     "de": "Du hast noch keine Playlists angelegt.",
     "es": "Todavía no has creado ninguna lista.",
     "fr": "Vous n’avez encore créé aucune liste.",
@@ -460,7 +414,6 @@
     "tr": "Henüz çalma listesi oluşturmadınız."
   },
   "You're all caught up.": {
-    "ar": "لقد أنهيت كل شيء.",
     "de": "Du bist auf dem neuesten Stand.",
     "es": "Estás al día.",
     "fr": "Vous êtes à jour.",
@@ -470,7 +423,6 @@
     "tr": "Her şeyi bitirdiniz."
   },
   "Couldn't find %@. Check the address for typos.": {
-    "ar": "تعذر العثور على %@. تحقق من العنوان بحثًا عن أخطاء إملائية.",
     "de": "%@ wurde nicht gefunden. Prüfe die Adresse auf Tippfehler.",
     "es": "No se ha encontrado %@. Comprueba que la dirección no tenga erratas.",
     "fr": "%@ est introuvable. Vérifiez l’adresse.",
@@ -480,7 +432,6 @@
     "tr": "%@ bulunamadı. Adreste yazım hatası olup olmadığını denetleyin."
   },
   "Couldn't reach %@. Check the address, and that the server is running and reachable from this network.": {
-    "ar": "تعذر الوصول إلى %@. تحقق من العنوان، ومن أن الخادم يعمل ويمكن الوصول إليه من هذه الشبكة.",
     "de": "%@ ist nicht erreichbar. Prüfe die Adresse und ob der Server läuft und aus diesem Netzwerk erreichbar ist.",
     "es": "No se ha podido conectar con %@. Comprueba la dirección, y que el servidor esté funcionando y sea accesible desde esta red.",
     "fr": "Impossible de joindre %@. Vérifiez l’adresse, et que le serveur fonctionne et est joignable depuis ce réseau.",
@@ -490,7 +441,6 @@
     "tr": "%@ sunucusuna ulaşılamadı. Adresi ve sunucunun çalışıp bu ağdan erişilebilir olduğunu denetleyin."
   },
   "Couldn't load %@.": {
-    "ar": "تعذر تحميل %@.",
     "de": "%@ konnte nicht geladen werden.",
     "es": "No se ha podido cargar %@.",
     "fr": "Impossible de charger %@.",
@@ -500,7 +450,6 @@
     "tr": "%@ yüklenemedi."
   },
   "Couldn't save the file.": {
-    "ar": "تعذر حفظ الملف.",
     "de": "Die Datei konnte nicht gesichert werden.",
     "es": "No se ha podido guardar el archivo.",
     "fr": "Impossible d’enregistrer le fichier.",
@@ -510,7 +459,6 @@
     "tr": "Dosya kaydedilemedi."
   },
   "Couldn't start after %lld attempts.": {
-    "ar": "تعذر البدء بعد %lld محاولات.",
     "de": "Start nach %lld Versuchen fehlgeschlagen.",
     "es": "No ha podido empezar tras %lld intentos.",
     "fr": "Impossible de démarrer après %lld tentatives.",
@@ -520,7 +468,6 @@
     "tr": "%lld denemeden sonra başlatılamadı."
   },
   "Download failed.": {
-    "ar": "فشل التنزيل.",
     "de": "Download fehlgeschlagen.",
     "es": "La descarga ha fallado.",
     "fr": "Échec du téléchargement.",
@@ -530,7 +477,6 @@
     "tr": "İndirme başarısız oldu."
   },
   "End of episode": {
-    "ar": "نهاية الحلقة",
     "de": "Ende der Folge",
     "es": "Fin del episodio",
     "fr": "Fin de l’épisode",
@@ -540,7 +486,6 @@
     "tr": "Podcast bölümü sonu"
   },
   "Original": {
-    "ar": "الأصلي",
     "de": "Original",
     "es": "Original",
     "fr": "Original",
@@ -550,7 +495,6 @@
     "tr": "Özgün"
   },
   "Standard": {
-    "ar": "قياسي",
     "de": "Standard",
     "es": "Estándar",
     "fr": "Standard",
@@ -560,7 +504,6 @@
     "tr": "Standart"
   },
   "Small": {
-    "ar": "صغير",
     "de": "Klein",
     "es": "Pequeño",
     "fr": "Petit",
@@ -570,7 +513,6 @@
     "tr": "Küçük"
   },
   "Exactly what is on your server. Largest files.": {
-    "ar": "بالضبط ما هو على خادمك. أكبر الملفات.",
     "de": "Genau das, was auf deinem Server liegt. Größte Dateien.",
     "es": "Exactamente lo que hay en tu servidor. Archivos más grandes.",
     "fr": "Exactement ce qui est sur votre serveur. Fichiers les plus volumineux.",
@@ -580,7 +522,6 @@
     "tr": "Tam olarak sunucunuzdaki hâli. En büyük dosyalar."
   },
   "192 kbps. About half the size, and hard to tell apart.": {
-    "ar": "‏192 كيلوبت/ث. نحو نصف الحجم، ويصعب تمييزه.",
     "de": "192 kbit/s. Etwa halb so groß, kaum zu unterscheiden.",
     "es": "192 kbps. Cerca de la mitad de tamaño, y difícil de distinguir.",
     "fr": "192 kbit/s. Environ deux fois plus léger, et difficile à distinguer.",
@@ -590,7 +531,6 @@
     "tr": "192 kbps. Yaklaşık yarı boyut, ayırt etmesi zor."
   },
   "96 kbps. Fine for speech, noticeably worse for music.": {
-    "ar": "‏96 كيلوبت/ث. مناسب للكلام، وأسوأ بوضوح للموسيقى.",
     "de": "96 kbit/s. Für Sprache gut, für Musik hörbar schlechter.",
     "es": "96 kbps. Bien para voz, notablemente peor para música.",
     "fr": "96 kbit/s. Convient à la parole, nettement moins à la musique.",
@@ -600,7 +540,6 @@
     "tr": "96 kbps. Konuşma için iyi, müzik için gözle görülür kötü."
   },
   "No limit": {
-    "ar": "بلا حد",
     "de": "Kein Limit",
     "es": "Sin límite",
     "fr": "Sans limite",
@@ -610,7 +549,6 @@
     "tr": "Sınırsız"
   },
   "2 GB": {
-    "ar": "‏2 غيغابايت",
     "de": "2 GB",
     "es": "2 GB",
     "fr": "2 Go",
@@ -620,7 +558,6 @@
     "tr": "2 GB"
   },
   "5 GB": {
-    "ar": "‏5 غيغابايت",
     "de": "5 GB",
     "es": "5 GB",
     "fr": "5 Go",
@@ -630,7 +567,6 @@
     "tr": "5 GB"
   },
   "10 GB": {
-    "ar": "‏10 غيغابايت",
     "de": "10 GB",
     "es": "10 GB",
     "fr": "10 Go",
@@ -640,7 +576,6 @@
     "tr": "10 GB"
   },
   "20 GB": {
-    "ar": "‏20 غيغابايت",
     "de": "20 GB",
     "es": "20 GB",
     "fr": "20 Go",
@@ -650,7 +585,6 @@
     "tr": "20 GB"
   },
   "High resolution audio": {
-    "ar": "صوت عالي الدقة",
     "de": "High-Resolution-Audio",
     "es": "Audio de alta resolución",
     "fr": "Audio haute résolution",
@@ -660,7 +594,6 @@
     "tr": "Yüksek çözünürlüklü ses"
   },
   "High resolution, %lld bit, %@ kilohertz": {
-    "ar": "دقة عالية، %lld بت، %@ كيلوهرتز",
     "de": "High Resolution, %lld Bit, %@ Kilohertz",
     "es": "Alta resolución, %lld bits, %@ kilohercios",
     "fr": "Haute résolution, %lld bits, %@ kilohertz",
@@ -670,7 +603,6 @@
     "tr": "Yüksek çözünürlük, %lld bit, %@ kilohertz"
   },
   "Lossless audio": {
-    "ar": "صوت بلا فقدان",
     "de": "Verlustfreies Audio",
     "es": "Audio sin pérdida",
     "fr": "Audio sans perte",
@@ -680,7 +612,6 @@
     "tr": "Kayıpsız ses"
   },
   "Loading…": {
-    "ar": "جارٍ التحميل…",
     "de": "Wird geladen…",
     "es": "Cargando…",
     "fr": "Chargement…",

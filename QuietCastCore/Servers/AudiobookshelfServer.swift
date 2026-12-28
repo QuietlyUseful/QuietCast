@@ -6,6 +6,8 @@ import Foundation
 /// play sessions and multi-part timelines arrive in Phase 4; podcasts in Phase 5.
 actor AudiobookshelfServer: MediaServer {
     nonisolated let descriptor: ServerDescriptor
+    nonisolated var route: ServerRoute { http.route }
+    nonisolated func follow(_ route: ServerRoute) { http.follow(route) }
 
     private let http: ServerHTTPClient
     private var credential: ServerCredential
@@ -54,6 +56,8 @@ actor AudiobookshelfServer: MediaServer {
     /// withholds it the saved access token expired within the hour, nothing
     /// could renew it, and the listener was asked for their password again at
     /// the next launch. The refresh token belongs in the Keychain with the rest.
+    var signedInUsername: String? { account?.username }
+
     var persistableCredential: ServerCredential {
         get async throws {
             switch credential {
@@ -98,10 +102,16 @@ actor AudiobookshelfServer: MediaServer {
             // two ways in learn it from the request that checks the token;
             // a sign-in that worked is not failed for want of it.
             _ = try? await refreshAccount()
-        case .apiKey:
-            throw ServerError.unsupportedServer(
-                detail: CoreStrings.text("Audiobookshelf signs in with a username and password.")
-            )
+        case let .apiKey(key):
+            // A key an admin made for a user (Settings → API Keys). To the
+            // server it is a bearer token that does not renew: the same
+            // strategy reads it from the header and from `?token=`, and looks
+            // it up on every use, so one switched off or expired is refused
+            // like any other token (Auth.js and TokenManager.js at v2.37.0).
+            // Kept as `.bearerToken`, which every path below already knows.
+            try await verify(token: key)
+            credential = .bearerToken(key)
+            credentialUpdated(.bearerToken(key))
         }
     }
 
@@ -1615,7 +1625,7 @@ actor AudiobookshelfServer: MediaServer {
     /// build saved carries, is taken out rather than sent: it may be stale,
     /// and a header is the one place it is not written down by somebody else.
     func signedRequest(for url: URL) async -> URLRequest? {
-        guard ServerOrigin.contains(url, base: descriptor.baseURL), let token = currentToken else { return nil }
+        guard let url = http.route.rebased(url), let token = currentToken else { return nil }
         var request = URLRequest(url: CredentialRedaction.redacting(url))
         request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         return request
@@ -1875,6 +1885,7 @@ actor AudiobookshelfServer: MediaServer {
         struct Permissions: Decodable, Sendable {
             let delete: Bool?
         }
+        let username: String?
         /// `root`, `admin`, `user` or `guest`.
         let type: String?
         let permissions: Permissions?

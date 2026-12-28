@@ -1,6 +1,5 @@
 {
   "Reorder": {
-    "ar": "إعادة الترتيب",
     "de": "Neu anordnen",
     "es": "Reordenar",
     "fr": "Réorganiser",
@@ -10,7 +9,6 @@
     "tr": "Yeniden sırala"
   },
   "Finish": {
-    "ar": "إنهاء",
     "de": "Fertig",
     "es": "Terminar",
     "fr": "Terminer",
@@ -20,7 +18,6 @@
     "tr": "Bitir"
   },
   "Remove from queue": {
-    "ar": "إزالة من قائمة الانتظار",
     "de": "Aus der Warteschlange entfernen",
     "es": "Quitar de la cola",
     "fr": "Retirer de la file d’attente",
@@ -30,7 +27,6 @@
     "tr": "Sıradan kaldır"
   },
   "Drag the handles to reorder.": {
-    "ar": "اسحب المقابض لإعادة الترتيب.",
     "de": "Ziehe an den Griffen, um die Reihenfolge zu ändern.",
     "es": "Arrastra los controles para reordenar.",
     "fr": "Faites glisser les poignées pour réorganiser.",
@@ -40,7 +36,6 @@
     "tr": "Yeniden sıralamak için tutamaçları sürükle."
   },
   "Swipe left to remove. Tap Reorder to change the order.": {
-    "ar": "اسحب لليسار للإزالة. اضغط على إعادة الترتيب لتغيير الترتيب.",
     "de": "Zum Entfernen nach links wischen. Tippe auf „Neu anordnen“, um die Reihenfolge zu ändern.",
     "es": "Desliza a la izquierda para quitar. Toca Reordenar para cambiar el orden.",
     "fr": "Balayez vers la gauche pour retirer. Touchez Réorganiser pour changer l’ordre.",

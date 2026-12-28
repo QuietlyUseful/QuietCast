@@ -30,7 +30,8 @@ struct DownloadSettingsView: View {
             } header: {
                 Text("Network")
             } footer: {
-                Text("Off by default. An audiobook can be several hundred megabytes, and downloads happen in the background where you would not see the usage until afterwards.")
+                // What it costs, and not that it is off: the switch says so.
+                Text("An audiobook can be several hundred megabytes, and downloads carry on in the background where you would not see the usage until afterwards.")
             }
 
             Section {
@@ -43,11 +44,14 @@ struct DownloadSettingsView: View {
                     .font(QuietTypography.caption)
                     .foregroundStyle(QuietColours.textSecondary)
             } header: {
-                Text("Quality")
+                // "Quality" by itself, over a setting that does nothing for
+                // books or podcasts: the footer said so, after the fact.
+                Text("Music quality")
             } footer: {
                 // Saying this plainly beats a setting that appears to do nothing
                 // for two thirds of the library.
-                Text("Applies to music. Audiobookshelf sends the original file for books and podcasts whatever is asked, so they always download at full quality.")
+                // The heading says whose quality this is.
+                Text("Books and podcasts always download at full quality: Audiobookshelf sends the original file whatever is asked.")
             }
 
             Section {
@@ -72,14 +76,9 @@ struct DownloadSettingsView: View {
             // button that used to be on this screen — so it only ran while
             // someone was looking at it.
 
-            Section {
-                LabeledContent("Downloaded", value: "\(downloads.manifests.count)")
-                LabeledContent("Storage used", value: Self.bytes(downloads.bytesOnDisk))
-            } header: {
-                Text("On this device")
-            } footer: {
-                Text("Downloads live outside your iCloud backup — the audio is already on a server you own.")
-            }
+            // What is on the device, and how much room it takes, is
+            // Settings → Storage: the same two figures were here as well,
+            // under a fifth paragraph of small print.
         }
         .navigationTitle("Downloads")
         .navigationBarTitleDisplayMode(.inline)
@@ -143,9 +142,5 @@ struct DownloadSettingsView: View {
                 Task { await preferences.setStorageLimit(newValue) }
             }
         )
-    }
-
-    private static func bytes(_ count: Int64) -> String {
-        SettingsSummary.bytes(count)
     }
 }

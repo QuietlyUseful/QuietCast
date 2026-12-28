@@ -149,11 +149,11 @@ QuietMetrics.Artwork.thumbnail(for: typeSize)  // 64 at accessibility sizes
 QuietMetrics.Artwork.shelf          // 138
 QuietMetrics.Artwork.gridMinimum    // 150, two columns on a phone, not three
 QuietMetrics.Artwork.header         // 190
-QuietMetrics.Artwork.player         // 284, the now-playing cover, at most
+QuietMetrics.Artwork.player         // 320, the now-playing cover, at most
 QuietMetrics.Artwork.playerMinimum  // 120, and at least
 ```
 
-**Radius is proportional to what it rounds.** A 42pt row thumbnail and a 284pt
+**Radius is proportional to what it rounds.** A 42pt row thumbnail and a 320pt
 cover rounding at the same rate makes the same object look like two objects.
 
 **Hit targets are floored at 44pt**, `QuietGlass.minimumHitTarget`, **for
@@ -211,8 +211,21 @@ from every feature view), and which you saw depended on whether the item had *no
 artwork or artwork that had not loaded: a distinction no listener can see. The
 kind-symbol version made a grid of twelve albums twelve identical violet squares.
 
+The initial is two fifths of the cover it is drawn on
+(`ArtworkImage.monogramSize`), never one fixed size: at 22 points it was lost
+on the header of a page.
+
 `QuietArtwork` also draws: a progress bar across the foot (`progress:`), a
 downloaded badge (`isDownloaded:`), and a now-playing waveform (`isPlaying:`).
+
+**Every cover has an edge**: a one point hairline inside its shape, white at a
+tenth on the dark page and black at 7% on the light one, about three times
+stronger under Increase Contrast. A black cover on the dark page and a white
+one on the light page had no shape without it. It belongs to `QuietArtwork`;
+do not draw a second one round a cover.
+
+A grid's cells are aligned to the top (`QuietCoverGrid`), so a tile with one
+line under its cover does not sit lower than its neighbour with two.
 
 ---
 
@@ -256,6 +269,9 @@ Rules learned the hard way:
 - **The track grows under the finger** (`trackHeight`), which is the only
   confirmation the gesture was received.
 - **Seek on release**, not on every frame, dragging hammers a streaming server.
+- **`detail:` is one short line between the two times** (a book's own place
+  while the scrubber spans a chapter). It moves under the times where it
+  will not fit, and is its own accessibility element.
 - **The accessibility step is proportional**, `min(max(span / 20, 5), 300)`
   (`:122`). A fixed ±15s is 8% of a track and 0.1% of a long chapter.
 - **`minimumDistance` matters.** With `0` the scrubber claimed every touch that
@@ -270,15 +286,27 @@ transport treatment and one control row. They are two files only because the
 *controls* differ, not because the design does.
 
 ```
-cover (hero, definite edge)
-title / subtitle
-PlayerSourceLabel          "Streaming" / "Downloaded"; a tap shows the host for a few seconds
-[chapter name chip]        spoken only
-scrubber
-[book progress line]       spoken only, "58% through · 2h 49m left"
-transport
-one row of circular glass controls
+bar         Queue · "Playing from …" · Output · Close
+cover       what the bands leave (QuietCoverStack)
+titles      PlayerTitles
+status      "Streaming" / "Downloaded" · a book's chapter, as text
+scrubber    QuietScrubber; a book's own place between the two times
+transport   five buttons, the play disc in the middle
+actions     at most four, a word under each, the last is More
 ```
+
+**Five bands under the cover, and a budget of four actions** (1.4, the quiet
+player; state-of-the-app §3.118). A band is a kind of thing, not a row: the
+actions may be two rows at a large text size. At the accessibility sizes
+`PlayerBandStack` tells them the height that is left, and they take two rows
+of two with full-size words where that fits and one narrower row of four
+where it does not; a word is never put beside its symbol, which made four
+rows of it. Which four, and what is behind More, is Core's
+(`PlayerActions`); a new action goes into `more` unless it displaces one of
+the four for that kind. Nothing is reachable only by a long press. The
+volume is in the Output sheet, which the bar opens: the phone's own buttons
+set the volume, and a slider was a row of the player spent on a second way
+to do it.
 
 - **Music transport:** shuffle · previous · **play** · next · repeat.
 - **Spoken transport:** previous chapter · skip back · **play** · skip forward ·
@@ -290,16 +318,18 @@ one row of circular glass controls
 - **Skip glyphs are `backward.end.fill` / `forward.end.fill`.** `backward.fill`
   is the *scan* arrow and means rewind.
 
-Secondary controls use `PlayerAction.icon` (`PlayerControls.swift:79`), which
-scales with Dynamic Type via `@ScaledMetric` so a `ViewThatFits` fallback to two
-rows is actually reachable:
+The row is `PlayerActionsBand` (`PlayerControls.swift`), which draws Core's
+answer with `PlayerAction.icon` and `PlayerCaption`. The circles scale with
+Dynamic Type via `@ScaledMetric`, so the `ViewThatFits` fallback to two rows
+is reachable. A band is marked with `playerBand("player.actions")`: an
+accessibility container, which the UI tests measure
+(`assertPlayerIsUsable`).
 
-```swift
-PlayerAction.icon("moon", label: "Sleep timer",
-                  value: controller.sleepTimer == nil ? nil : sleepTitle,
-                  isActive: controller.sleepTimer != nil,
-                  accent: accent.colour) { activeSheet = .sleep }
-```
+**A sheet that hugs its content** takes its height from
+`QuietSheetHeight`, never from its own safe-area insets: those change with
+the sheet's height, and a sheet sized from them resizes itself for ever
+(§3.120). Content, the window's bottom inset from the presenter, and the
+bar from the top inset only, kept at the smallest value seen.
 
 ---
 
@@ -343,3 +373,12 @@ Overridden, with reasons:
 - [ ] Check it at `accessibility-extra-large` and in dark mode before calling it
       done, and run `qc uitest audit 27` once it is on a screen the audit
       visits
+- [ ] A page's main action has its word and the rest of the row; secondary
+      controls beside it are fixed circles (`headerCircle`), not
+      `.buttonStyle(.glass)`, whose padding grows with the text size
+- [ ] An empty state's action is `quietEmptyStateAction()`
+- [ ] Rows of a page sit on the page at `QuietMetrics.screenInset`; a card is
+      for a group that is one thing
+- [ ] A symbol inside a control of fixed size has a fixed size
+- [ ] Photographed at `large` as well as the usual size, beside the picture
+      it replaces

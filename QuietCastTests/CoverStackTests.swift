@@ -75,8 +75,10 @@ struct CoverStackTests {
 
     @Test("With room to spare the stack is shorter than the screen, not stretched to it")
     func stackDoesNotStretch() {
-        // The cover stops at 284: 284 + 22 + 300.
-        #expect(height(fitting: 900, controls: 300) == 606)
+        // The cover stops at its ceiling, whatever that is set to: the
+        // ceiling, the gap and the controls. Written as 606 while the
+        // ceiling was 284, it failed the day the quiet player raised it.
+        #expect(height(fitting: 900, controls: 300) == QuietMetrics.Artwork.player + 22 + 300)
     }
 
     @Test("When it cannot fit, the stack outgrows the screen by keeping the cover's floor")
@@ -114,5 +116,56 @@ struct CoverStackTests {
                 #expect(spacing >= 10, "\(spacing)pt at \(height)pt")
             }
         }
+    }
+
+    // MARK: The bands under the cover
+
+    @Test("What is left for the actions is the budget less the other bands and the gaps")
+    func remainderIsWhatTheOthersLeave() {
+        #expect(PlayerBandStack.remainder(budget: 600, others: [100, 50, 80, 120], spacing: 16) == 186)
+        #expect(PlayerBandStack.remainder(budget: 300, others: [100, 50, 80, 120], spacing: 16) == 0)
+        // The player's height, less the gap under the cover and the cover at its smallest.
+        #expect(PlayerBandStack.budget(fitting: 800, spacing: 22) == 800 - 22 - QuietMetrics.Artwork.playerMinimum)
+    }
+
+    /// The last band as the player's is: roomy if it fits, else compact,
+    /// else roomy and scrolling. Under three bands of 100 points.
+    private func bandsHeight(budget: CGFloat, stack: Bool = false) -> CGFloat {
+        let last = ViewThatFits(in: .vertical) {
+            Color.red.frame(height: 200)
+            Color.blue.frame(height: 90)
+            Color.red.frame(height: 200)
+        }
+        let fits = CGSize(width: 320, height: CGFloat.greatestFiniteMagnitude)
+        if stack {
+            return UIHostingController(rootView: VStack(spacing: 10) {
+                Color.gray.frame(height: 100); Color.gray.frame(height: 100); Color.gray.frame(height: 100)
+                last
+            }.frame(width: 320)).sizeThatFits(in: fits).height
+        }
+        return UIHostingController(rootView: PlayerBandStack(spacing: 10, budget: budget) {
+            Color.gray.frame(height: 100); Color.gray.frame(height: 100); Color.gray.frame(height: 100)
+            last
+        }.frame(width: 320)).sizeThatFits(in: fits).height
+    }
+
+    @Test("The actions take their roomier form while the player still fits with it")
+    func roomyWhileItFits() {
+        // 330 for the others and the gaps, 200 left of 530.
+        #expect(bandsHeight(budget: 530) == 530)
+    }
+
+    @Test("The actions take their compact form where the roomier one would push the player off the screen")
+    func compactWhereRoomyWouldNotFit() {
+        // 199 left: the roomy form is a point too tall, the compact one is not.
+        #expect(bandsHeight(budget: 529) == 420)
+        // A plain stack cannot do this: it offers no height, so the first form is always taken.
+        #expect(bandsHeight(budget: 529, stack: true) == 530)
+    }
+
+    @Test("Where neither form fits the roomier one is kept, and the player scrolls")
+    func roomyWhenNothingFits() {
+        #expect(bandsHeight(budget: 400) == 530)
+        #expect(bandsHeight(budget: 0) == 530)
     }
 }

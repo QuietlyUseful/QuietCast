@@ -30,6 +30,28 @@
 		     transport security for every host, including the public internet. -->
 		<key>NSAllowsLocalNetworking</key>
 		<true/>
+		<!-- Tailscale (1.4, decided 2026-12-27): http:// to a tailnet's
+		     names and to its address range, which is how most people who
+		     reach a server over Tailscale type it. WireGuard encrypts the
+		     traffic between the two devices. Each of these needs its
+		     justification in the App Review notes. Measured on iOS 27: the
+		     range is honoured to its edges and nothing else changes
+		     (state-of-the-app §3.116, TransportSecurityTests). -->
+		<key>NSExceptionDomains</key>
+		<dict>
+			<key>ts.net</key>
+			<dict>
+				<key>NSExceptionAllowsInsecureHTTPLoads</key>
+				<true/>
+				<key>NSIncludesSubdomains</key>
+				<true/>
+			</dict>
+			<key>100.64.0.0/10</key>
+			<dict>
+				<key>NSExceptionAllowsInsecureHTTPLoads</key>
+				<true/>
+			</dict>
+		</dict>
 	</dict>
 	<key>NSBonjourServices</key>
 	<array>

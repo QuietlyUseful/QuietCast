@@ -88,6 +88,15 @@ struct MiniPlayerBar: View {
                 .accessibilityAction(named: "Stop playing") { controller.dismiss() }
                 // For tests: where the glass over the content begins.
                 .accessibilityIdentifier("miniPlayer")
+                // For the toast, which is drawn above this while it is above
+                // the tab bar (`AppRouter.miniPlayerTop`).
+                .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: { top in
+                    router?.miniPlayerTop = isInline ? nil : top
+                }
+                .onChange(of: isInline) { _, inline in
+                    if inline { router?.miniPlayerTop = nil }
+                }
+                .onDisappear { router?.miniPlayerTop = nil }
         }
     }
 
@@ -149,9 +158,14 @@ struct MiniPlayerBar: View {
                 // Why it stopped, while it has: the play button beside it
                 // tries again (§3.99).
                 if let detail = controller.status.failureReason ?? subtitle(for: item) {
+                    // Three quarters of the title's colour, not the page's
+                    // secondary grey. That grey is measured against the
+                    // page's ground; this line sits on glass over whatever
+                    // has scrolled under it, and over a bright or busy cover
+                    // it thinned to nearly nothing (2026-12-27).
                     Text(detail)
                         .font(isInline ? .caption2 : QuietTypography.caption)
-                        .foregroundStyle(QuietColours.textSecondary)
+                        .foregroundStyle(QuietColours.textPrimary.opacity(0.76))
                         .lineLimit(1)
                         .truncationMode(.tail)
                         .contentTransition(.opacity)
@@ -208,6 +222,11 @@ struct MiniPlayerBar: View {
         // to collide with.
         .padding(.bottom, 7)
         .overlay(alignment: .bottom) { progressLine(for: item) }
+        // A little of the page's own ground in the glass, for the same
+        // reason: the capsule is the system's and clear, and the words in it
+        // have to be read over album covers. Behind the content, where the
+        // capsule clips it.
+        .background { QuietColours.surface.opacity(0.42).padding(-40) }
     }
 
     /// A hairline of progress along the foot of the bar. Deliberately not a

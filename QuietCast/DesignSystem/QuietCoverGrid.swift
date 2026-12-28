@@ -13,8 +13,13 @@ struct QuietCoverGrid<Content: View>: View {
 
     var body: some View {
         LazyVGrid(
+            // Top, so the covers of a row line up. A grid centres its cells
+            // in the row by default, and a tile with one line under it
+            // ("Favourite songs", which has no subtitle) sat half a line
+            // lower than the tile beside it (seen in Favourites, 2026-12-27).
             columns: [GridItem(.adaptive(minimum: QuietMetrics.Artwork.gridMinimum),
-                               spacing: QuietMetrics.Artwork.gridSpacing)],
+                               spacing: QuietMetrics.Artwork.gridSpacing,
+                               alignment: .top)],
             spacing: QuietMetrics.Artwork.gridRowSpacing
         ) {
             content

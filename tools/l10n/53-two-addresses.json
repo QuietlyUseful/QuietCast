@@ -1,0 +1,182 @@
+{
+  "A server with one address at home and another outside": {
+    "de": "Ein Server mit einer Adresse zu Hause und einer anderen unterwegs",
+    "es": "Un servidor con una dirección en casa y otra fuera",
+    "fr": "Un serveur avec une adresse à la maison et une autre à l’extérieur",
+    "it": "Un server con un indirizzo a casa e un altro fuori",
+    "nl": "Een server met één adres thuis en een ander buitenshuis",
+    "pt-BR": "Um servidor com um endereço em casa e outro fora",
+    "tr": "Evde bir adresi, dışarıda başka bir adresi olan sunucu"
+  },
+  "Address at home": {
+    "de": "Adresse zu Hause",
+    "es": "Dirección en casa",
+    "fr": "Adresse à la maison",
+    "it": "Indirizzo a casa",
+    "nl": "Adres thuis",
+    "pt-BR": "Endereço em casa",
+    "tr": "Evdeki adres"
+  },
+  "At home": {
+    "de": "Zu Hause",
+    "es": "En casa",
+    "fr": "À la maison",
+    "it": "A casa",
+    "nl": "Thuis",
+    "pt-BR": "Em casa",
+    "tr": "Evde"
+  },
+  "For a server with a second address on your own network. QuietCast uses it whenever the server answers there, and the main address everywhere else. Start it with http:// if your server has no certificate at home.": {
+    "de": "Für einen Server mit einer zweiten Adresse in deinem eigenen Netzwerk. QuietCast verwendet sie immer dann, wenn der Server dort antwortet, und überall sonst die Hauptadresse. Beginne sie mit http://, wenn dein Server zu Hause kein Zertifikat hat.",
+    "es": "Para un servidor con una segunda dirección en tu propia red. QuietCast la usa siempre que el servidor responde allí, y la dirección principal en cualquier otro lugar. Empiézala por http:// si tu servidor no tiene certificado en casa.",
+    "fr": "Pour un serveur qui a une seconde adresse sur votre propre réseau. QuietCast l’utilise chaque fois que le serveur y répond, et l’adresse principale partout ailleurs. Commencez-la par http:// si votre serveur n’a pas de certificat à la maison.",
+    "it": "Per un server con un secondo indirizzo sulla tua rete. QuietCast lo usa ogni volta che il server risponde lì, e l’indirizzo principale in ogni altro posto. Inizialo con http:// se a casa il tuo server non ha un certificato.",
+    "nl": "Voor een server met een tweede adres op je eigen netwerk. QuietCast gebruikt het telkens wanneer de server daar antwoordt, en overal elders het hoofdadres. Begin het met http:// als je server thuis geen certificaat heeft.",
+    "pt-BR": "Para um servidor com um segundo endereço na sua própria rede. O QuietCast o usa sempre que o servidor responde por ele, e o endereço principal em qualquer outro lugar. Comece com http:// se o seu servidor não tiver certificado em casa.",
+    "tr": "Kendi ağınızda ikinci bir adresi olan sunucu içindir. QuietCast, sunucu orada yanıt verdiği sürece bu adresi, başka her yerde ana adresi kullanır. Sunucunuzun evde sertifikası yoksa adresi http:// ile başlatın."
+  },
+  "Home address": {
+    "de": "Adresse zu Hause",
+    "es": "Dirección de casa",
+    "fr": "Adresse à la maison",
+    "it": "Indirizzo di casa",
+    "nl": "Thuisadres",
+    "pt-BR": "Endereço de casa",
+    "tr": "Ev adresi"
+  },
+  "Main address": {
+    "de": "Hauptadresse",
+    "es": "Dirección principal",
+    "fr": "Adresse principale",
+    "it": "Indirizzo principale",
+    "nl": "Hoofdadres",
+    "pt-BR": "Endereço principal",
+    "tr": "Ana adres"
+  },
+  "Reached by": {
+    "de": "Erreicht über",
+    "es": "Se accede por",
+    "fr": "Joint par",
+    "it": "Raggiunto tramite",
+    "nl": "Bereikt via",
+    "pt-BR": "Acessado por",
+    "tr": "Erişim yolu"
+  },
+  "Save": {
+    "de": "Sichern",
+    "es": "Guardar",
+    "fr": "Enregistrer",
+    "it": "Salva",
+    "nl": "Bewaar",
+    "pt-BR": "Salvar",
+    "tr": "Kaydet"
+  },
+  "Trust this certificate": {
+    "de": "Diesem Zertifikat vertrauen",
+    "es": "Confiar en este certificado",
+    "fr": "Approuver ce certificat",
+    "it": "Considera attendibile",
+    "nl": "Dit certificaat vertrouwen",
+    "pt-BR": "Confiar neste certificado",
+    "tr": "Bu sertifikaya güven"
+  },
+  "Removed. QuietCast uses the main address everywhere.": {
+    "de": "Entfernt. QuietCast verwendet überall die Hauptadresse.",
+    "es": "Eliminada. QuietCast usa la dirección principal en todas partes.",
+    "fr": "Supprimée. QuietCast utilise l’adresse principale partout.",
+    "it": "Rimosso. QuietCast usa l’indirizzo principale ovunque.",
+    "nl": "Verwijderd. QuietCast gebruikt overal het hoofdadres.",
+    "pt-BR": "Removido. O QuietCast usa o endereço principal em todo lugar.",
+    "tr": "Kaldırıldı. QuietCast her yerde ana adresi kullanır."
+  },
+  "Saved. Nothing answered there just now, so QuietCast is using the main address, and will use this one whenever it answers.": {
+    "de": "Gesichert. Dort hat gerade nichts geantwortet, deshalb verwendet QuietCast die Hauptadresse und nimmt diese, sobald sie antwortet.",
+    "es": "Guardada. Ahora mismo no ha respondido nada allí, así que QuietCast usa la dirección principal y usará esta siempre que responda.",
+    "fr": "Enregistrée. Rien n’y a répondu pour l’instant : QuietCast utilise donc l’adresse principale et utilisera celle-ci dès qu’elle répondra.",
+    "it": "Salvato. Per ora lì non ha risposto nulla, quindi QuietCast usa l’indirizzo principale e userà questo ogni volta che risponde.",
+    "nl": "Bewaard. Daar antwoordde zojuist niets, dus QuietCast gebruikt het hoofdadres en neemt dit adres zodra het antwoordt.",
+    "pt-BR": "Salvo. Nada respondeu por ele agora, então o QuietCast está usando o endereço principal e usará este sempre que ele responder.",
+    "tr": "Kaydedildi. Şu anda orada hiçbir şey yanıt vermedi; bu yüzden QuietCast ana adresi kullanıyor ve bu adres yanıt verdiğinde onu kullanacak."
+  },
+  "Saved. QuietCast is using it now.": {
+    "de": "Gesichert. QuietCast verwendet sie jetzt.",
+    "es": "Guardada. QuietCast la está usando ahora.",
+    "fr": "Enregistrée. QuietCast l’utilise maintenant.",
+    "it": "Salvato. QuietCast lo sta usando ora.",
+    "nl": "Bewaard. QuietCast gebruikt het nu.",
+    "pt-BR": "Salvo. O QuietCast já está usando.",
+    "tr": "Kaydedildi. QuietCast şu anda bu adresi kullanıyor."
+  },
+  "Something answered at that address, but it wasn't %@.": {
+    "de": "Unter dieser Adresse hat etwas geantwortet, aber es war nicht %@.",
+    "es": "Algo ha respondido en esa dirección, pero no era %@.",
+    "fr": "Quelque chose a répondu à cette adresse, mais ce n’était pas %@.",
+    "it": "A quell’indirizzo ha risposto qualcosa, ma non era %@.",
+    "nl": "Op dat adres antwoordde iets, maar het was niet %@.",
+    "pt-BR": "Algo respondeu nesse endereço, mas não era o %@.",
+    "tr": "Bu adreste bir şey yanıt verdi, ama yanıt veren %@ değildi."
+  },
+  "That is this server's main address. The address at home is a second one, for your own network.": {
+    "de": "Das ist die Hauptadresse dieses Servers. Die Adresse zu Hause ist eine zweite, für dein eigenes Netzwerk.",
+    "es": "Esa es la dirección principal de este servidor. La dirección en casa es una segunda, para tu propia red.",
+    "fr": "C’est l’adresse principale de ce serveur. L’adresse à la maison en est une seconde, pour votre propre réseau.",
+    "it": "Quello è l’indirizzo principale di questo server. L’indirizzo a casa è un secondo indirizzo, per la tua rete.",
+    "nl": "Dat is het hoofdadres van deze server. Het adres thuis is een tweede adres, voor je eigen netwerk.",
+    "pt-BR": "Esse é o endereço principal deste servidor. O endereço em casa é um segundo, para a sua própria rede.",
+    "tr": "Bu, sunucunun ana adresi. Evdeki adres, kendi ağınız için ikinci bir adrestir."
+  },
+  "That server isn't saved on this device any more.": {
+    "de": "Dieser Server ist auf diesem Gerät nicht mehr gesichert.",
+    "es": "Ese servidor ya no está guardado en este dispositivo.",
+    "fr": "Ce serveur n’est plus enregistré sur cet appareil.",
+    "it": "Quel server non è più salvato su questo dispositivo.",
+    "nl": "Die server is niet meer op dit apparaat bewaard.",
+    "pt-BR": "Esse servidor não está mais salvo neste dispositivo.",
+    "tr": "Bu sunucu artık bu aygıtta kayıtlı değil."
+  },
+  "There's a space in the address. Take it out, then save again.": {
+    "de": "In der Adresse ist ein Leerzeichen. Entferne es und sichere dann erneut.",
+    "es": "Hay un espacio en la dirección. Quítalo y vuelve a guardar.",
+    "fr": "L’adresse contient une espace. Supprimez-la, puis enregistrez de nouveau.",
+    "it": "C’è uno spazio nell’indirizzo. Toglilo, poi salva di nuovo.",
+    "nl": "Er staat een spatie in het adres. Haal die weg en bewaar dan opnieuw.",
+    "pt-BR": "Há um espaço no endereço. Remova-o e salve de novo.",
+    "tr": "Adreste bir boşluk var. Boşluğu silin, ardından yeniden kaydedin."
+  },
+  "Nothing answered there just now. Start the address with http:// or https://, so QuietCast knows which to use when you are at home.": {
+    "de": "Dort hat gerade nichts geantwortet. Beginne die Adresse mit http:// oder https://, damit QuietCast weiß, was es zu Hause verwenden soll.",
+    "es": "Ahora mismo no ha respondido nada allí. Empieza la dirección por http:// o https://, para que QuietCast sepa cuál usar cuando estés en casa.",
+    "fr": "Rien n’y a répondu pour l’instant. Commencez l’adresse par http:// ou https://, pour que QuietCast sache lequel utiliser quand vous êtes à la maison.",
+    "it": "Per ora lì non ha risposto nulla. Inizia l’indirizzo con http:// o https://, così QuietCast sa quale usare quando sei a casa.",
+    "nl": "Daar antwoordde zojuist niets. Begin het adres met http:// of https://, zodat QuietCast weet welke het thuis moet gebruiken.",
+    "pt-BR": "Nada respondeu por ele agora. Comece o endereço com http:// ou https://, para o QuietCast saber qual usar quando você estiver em casa.",
+    "tr": "Şu anda orada hiçbir şey yanıt vermedi. QuietCast’in evdeyken hangisini kullanacağını bilmesi için adresi http:// veya https:// ile başlatın."
+  },
+  "Sleep": {
+    "de": "Schlaf",
+    "es": "Reposo",
+    "fr": "Sommeil",
+    "it": "Sonno",
+    "nl": "Slaap",
+    "pt-BR": "Dormir",
+    "tr": "Uyku"
+  },
+  "Speaker": {
+    "de": "Lautsprecher",
+    "es": "Altavoz",
+    "fr": "Enceinte",
+    "it": "Altoparlante",
+    "nl": "Luidspreker",
+    "pt-BR": "Alto-falante",
+    "tr": "Hoparlör"
+  },
+  "Open the server in Settings and fill in At home with its address on your own network, such as http://192.168.1.10:4533. QuietCast uses that address whenever the server answers there and the main address everywhere else, and moves between them by itself when you leave or come back: what is playing carries on. The page says which one is in use. Nothing is signed in again, and your downloads stay where they are. To find out whether the server is at home, QuietCast asks the home address a question that carries no password or key. If iOS asks whether QuietCast may find devices on your local network, allow it: that is how it reaches the address at home.": {
+    "de": "Öffne den Server in den Einstellungen und trage unter „Zu Hause“ seine Adresse in deinem eigenen Netzwerk ein, zum Beispiel http://192.168.1.10:4533. QuietCast verwendet diese Adresse immer dann, wenn der Server dort antwortet, und überall sonst die Hauptadresse, und wechselt von selbst zwischen beiden, wenn du gehst oder zurückkommst: Was gerade läuft, läuft weiter. Die Seite zeigt, welche Adresse gerade verwendet wird. Es wird nicht neu angemeldet, und deine Downloads bleiben, wo sie sind. Um herauszufinden, ob der Server zu Hause erreichbar ist, stellt QuietCast der Adresse zu Hause eine Frage, die weder Passwort noch Schlüssel enthält. Wenn iOS fragt, ob QuietCast Geräte in deinem lokalen Netzwerk finden darf, erlaube es: So erreicht es die Adresse zu Hause.",
+    "es": "Abre el servidor en Ajustes y rellena «En casa» con su dirección en tu propia red, por ejemplo http://192.168.1.10:4533. QuietCast usa esa dirección siempre que el servidor responde allí y la dirección principal en cualquier otro lugar, y pasa de una a otra por sí solo cuando sales o vuelves: lo que está sonando sigue sonando. La página indica cuál se está usando. No se vuelve a iniciar sesión y tus descargas se quedan donde están. Para saber si el servidor está en casa, QuietCast hace a la dirección de casa una pregunta que no lleva contraseña ni clave. Si iOS pregunta si QuietCast puede buscar dispositivos en tu red local, permítelo: así es como llega a la dirección de casa.",
+    "fr": "Ouvrez le serveur dans Réglages et renseignez « À la maison » avec son adresse sur votre propre réseau, par exemple http://192.168.1.10:4533. QuietCast utilise cette adresse chaque fois que le serveur y répond et l’adresse principale partout ailleurs, et passe de l’une à l’autre tout seul quand vous partez ou revenez : ce qui est en cours de lecture continue. La page indique laquelle est utilisée. Aucune nouvelle connexion n’est nécessaire, et vos téléchargements restent où ils sont. Pour savoir si le serveur est à la maison, QuietCast pose à l’adresse à la maison une question qui ne contient ni mot de passe ni clé. Si iOS demande si QuietCast peut rechercher des appareils sur votre réseau local, autorisez-le : c’est ainsi qu’il joint l’adresse à la maison.",
+    "it": "Apri il server in Impostazioni e compila «A casa» con il suo indirizzo sulla tua rete, per esempio http://192.168.1.10:4533. QuietCast usa quell’indirizzo ogni volta che il server risponde lì e l’indirizzo principale in ogni altro posto, e passa dall’uno all’altro da solo quando esci o rientri: ciò che è in riproduzione continua. La pagina dice quale dei due è in uso. Non viene rifatto l’accesso e i tuoi download restano dove sono. Per capire se il server è a casa, QuietCast fa all’indirizzo di casa una domanda che non contiene né password né chiave. Se iOS chiede se QuietCast può cercare dispositivi sulla tua rete locale, consentilo: è così che raggiunge l’indirizzo di casa.",
+    "nl": "Open de server in Instellingen en vul bij ‘Thuis’ het adres op je eigen netwerk in, bijvoorbeeld http://192.168.1.10:4533. QuietCast gebruikt dat adres telkens wanneer de server daar antwoordt en overal elders het hoofdadres, en wisselt er vanzelf tussen wanneer je weggaat of terugkomt: wat er speelt, speelt door. Op de pagina staat welk adres in gebruik is. Er wordt niet opnieuw aangemeld en je downloads blijven waar ze zijn. Om te weten of de server thuis is, stelt QuietCast het thuisadres een vraag waar geen wachtwoord of sleutel in zit. Als iOS vraagt of QuietCast apparaten in je lokale netwerk mag zoeken, sta dat dan toe: zo bereikt het het thuisadres.",
+    "pt-BR": "Abra o servidor em Ajustes e preencha “Em casa” com o endereço dele na sua própria rede, por exemplo http://192.168.1.10:4533. O QuietCast usa esse endereço sempre que o servidor responde por ele e o endereço principal em qualquer outro lugar, e alterna entre os dois sozinho quando você sai ou volta: o que está tocando continua tocando. A página mostra qual deles está em uso. Não é preciso fazer login de novo, e seus downloads ficam onde estão. Para saber se o servidor está em casa, o QuietCast faz ao endereço de casa uma pergunta que não leva senha nem chave. Se o iOS perguntar se o QuietCast pode buscar dispositivos na sua rede local, permita: é assim que ele chega ao endereço de casa.",
+    "tr": "Sunucuyu Ayarlar’da açın ve “Evde” alanına sunucunun kendi ağınızdaki adresini yazın; örneğin http://192.168.1.10:4533. QuietCast, sunucu orada yanıt verdiği sürece bu adresi, başka her yerde ana adresi kullanır ve siz çıktığınızda ya da döndüğünüzde ikisi arasında kendiliğinden geçiş yapar: çalan şey çalmaya devam eder. Sayfa hangisinin kullanıldığını gösterir. Yeniden oturum açılmaz ve indirilenleriniz olduğu yerde kalır. QuietCast, sunucunun evde olup olmadığını anlamak için ev adresine parola ya da anahtar içermeyen bir soru sorar. iOS, QuietCast’in yerel ağınızdaki aygıtları bulmasına izin verilip verilmeyeceğini sorarsa izin verin: ev adresine bu şekilde ulaşır."
+  }
+}

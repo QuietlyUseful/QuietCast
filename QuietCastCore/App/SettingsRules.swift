@@ -34,7 +34,9 @@ public enum SettingsSummary {
         case (true, true): CoreStrings.text("Notify and download new episodes")
         case (true, false): CoreStrings.text("Notify about new episodes")
         case (false, true): CoreStrings.text("Download new episodes")
-        case (false, false): CoreStrings.text("New episodes")
+        // The row's value, like the three above. "New episodes" was the
+        // name of the page again, and said nothing about what was set.
+        case (false, false): CoreStrings.text("No notifications or downloads")
         }
     }
 

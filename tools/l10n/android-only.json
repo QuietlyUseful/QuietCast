@@ -1,6 +1,5 @@
 {
   "%@ presented a certificate Android doesn't recognise. That's expected for a self-signed home server.": {
-    "ar": "قدّم %@ شهادة لا يتعرّف عليها Android. هذا متوقّع لخادم منزلي بشهادة موقّعة ذاتياً.",
     "de": "%@ hat ein Zertifikat vorgelegt, das Android nicht kennt. Bei einem Heimserver mit selbst signiertem Zertifikat ist das zu erwarten.",
     "en-US": "%@ presented a certificate Android doesn't recognize. That's expected for a self-signed home server.",
     "es": "%@ presentó un certificado que Android no reconoce. Es lo esperable en un servidor doméstico autofirmado.",
@@ -11,7 +10,6 @@
     "tr": "%@, Android'in tanımadığı bir sertifika sundu. Kendinden imzalı bir ev sunucusu için bu beklenen bir durumdur."
   },
   "%@ uses a certificate Android doesn't trust. That's normal for a self-signed home server.": {
-    "ar": "يستخدم %@ شهادة لا يثق بها Android. وهذا طبيعي لخادم منزلي موقّع ذاتيًا.",
     "de": "%@ nutzt ein Zertifikat, dem Android nicht vertraut. Bei einem selbstsignierten Heimserver ist das normal.",
     "es": "%@ usa un certificado en el que Android no confía. Es lo normal en un servidor doméstico autofirmado.",
     "fr": "%@ utilise un certificat auquel Android ne fait pas confiance. C’est normal pour un serveur domestique auto-signé.",
@@ -21,7 +19,6 @@
     "tr": "%@, Android’in güvenmediği bir sertifika kullanıyor. Kendinden imzalı bir ev sunucusu için bu normaldir."
   },
   "A Navidrome or Audiobookshelf server of your own. QuietCast is a player, not a library: it comes with no content and finds none until you connect a server in Settings.": {
-    "ar": "خادم Navidrome أو Audiobookshelf خاص بك. QuietCast مشغّل وليس مكتبة: لا يأتي بأي محتوى ولا يجد شيئاً حتى تربط خادماً من الإعدادات.",
     "de": "Einen eigenen Navidrome- oder Audiobookshelf-Server. QuietCast ist ein Player, keine Mediathek: Es bringt keine Inhalte mit und findet keine, bis du in den Einstellungen einen Server verbindest.",
     "es": "Un servidor de Navidrome o Audiobookshelf propio. QuietCast es un reproductor, no una biblioteca: no trae contenido y no encuentra nada hasta que conectas un servidor en Ajustes.",
     "fr": "Un serveur Navidrome ou Audiobookshelf à vous. QuietCast est un lecteur, pas une bibliothèque : il n'est livré avec aucun contenu et n'en trouve aucun tant que vous n'avez pas connecté de serveur dans les Réglages.",
@@ -31,7 +28,6 @@
     "tr": "Size ait bir Navidrome veya Audiobookshelf sunucusu. QuietCast bir oynatıcıdır, kitaplık değil: içerikle gelmez ve Ayarlar'dan bir sunucu bağlayana kadar hiçbir şey bulamaz."
   },
   "Albums, playlists, books and episodes kept on this phone, for the train, the plane and anywhere with no signal.": {
-    "ar": "ألبومات وقوائم تشغيل وكتب وحلقات محفوظة على هذا الهاتف، للقطار والطائرة وأي مكان بلا إشارة.",
     "de": "Alben, Playlists, Bücher und Folgen auf diesem Telefon, für den Zug, das Flugzeug und überall ohne Empfang.",
     "es": "Álbumes, listas, libros y episodios guardados en este teléfono, para el tren, el avión y cualquier sitio sin cobertura.",
     "fr": "Albums, playlists, livres et épisodes conservés sur ce téléphone, pour le train, l'avion et partout sans réseau.",
@@ -41,7 +37,6 @@
     "tr": "Albümler, çalma listeleri, kitaplar ve bölümler bu telefonda; tren, uçak ve sinyal olmayan her yer için."
   },
   "Allow notifications in the app's settings": {
-    "ar": "اسمح بالإشعارات في إعدادات التطبيق",
     "de": "Erlaube Mitteilungen in den App-Einstellungen",
     "es": "Permite las notificaciones en los ajustes de la app",
     "fr": "Autorisez les notifications dans les réglages de l'app",
@@ -51,7 +46,6 @@
     "tr": "Uygulama ayarlarından bildirimlere izin verin"
   },
   "Audiobookshelf keeps your position on the server, so a book or podcast you paused on your phone resumes where you left off elsewhere. Navidrome does not store positions at all, so music can only be resumed on the phone you were listening on.": {
-    "ar": "يحتفظ Audiobookshelf بموضعك على الخادم، لذا فإن الكتاب أو البودكاست الذي أوقفته مؤقتاً على هاتفك يُستأنف من حيث توقفت في مكان آخر. لا يخزّن Navidrome المواضع إطلاقاً، لذا لا يمكن استئناف الموسيقى إلا على الهاتف الذي كنت تستمع عليه.",
     "de": "Audiobookshelf speichert deine Position auf dem Server, ein Buch oder Podcast, den du auf dem Telefon pausiert hast, geht also anderswo dort weiter, wo du aufgehört hast. Navidrome speichert gar keine Positionen, Musik lässt sich daher nur auf dem Telefon fortsetzen, auf dem du gehört hast.",
     "es": "Audiobookshelf guarda tu posición en el servidor, así que un libro o podcast que pausaste en el teléfono continúa donde lo dejaste en otro dispositivo. Navidrome no guarda posiciones, así que la música solo se puede reanudar en el teléfono en el que la escuchabas.",
     "fr": "Audiobookshelf conserve votre position sur le serveur : un livre ou un podcast mis en pause sur votre téléphone reprend là où vous l'aviez laissé ailleurs. Navidrome ne conserve aucune position, la musique ne peut donc reprendre que sur le téléphone où vous l'écoutiez.",
@@ -61,7 +55,6 @@
     "tr": "Audiobookshelf konumunuzu sunucuda tutar; telefonunuzda duraklattığınız bir kitap veya podcast başka yerde kaldığınız yerden devam eder. Navidrome hiç konum saklamaz, bu yüzden müzik yalnızca dinlediğiniz telefonda sürdürülebilir."
   },
   "Back": {
-    "ar": "رجوع",
     "de": "Zurück",
     "es": "Atrás",
     "fr": "Retour",
@@ -71,7 +64,6 @@
     "tr": "Geri"
   },
   "Back %lld seconds": {
-    "ar": "رجوع %lld ثانية",
     "de": "%lld Sekunden zurück",
     "es": "Retroceder %lld segundos",
     "fr": "Reculer de %lld secondes",
@@ -81,7 +73,6 @@
     "tr": "%lld saniye geri"
   },
   "Because your place in a book is stored against the account, not the phone. Audiobookshelf keeps positions on the server, so a second person listening under your login moves your position, marks your books finished and mixes their history into yours. Favourites and play counts are per account too. Separate accounts keep all of it apart, and let you take one away later without changing your own password.": {
-    "ar": "لأن موضعك في الكتاب يُحفظ على الحساب لا على الهاتف. يحتفظ Audiobookshelf بالمواضع على الخادم، فإذا استمع شخص آخر ببيانات دخولك حرّك موضعك وعلّم كتبك كمنتهية وخلط سجلّه بسجلّك. المفضلة وعدد مرات التشغيل خاصة بكل حساب أيضاً. الحسابات المنفصلة تُبقي كل ذلك منفصلاً، وتتيح لك سحب أحدها لاحقاً دون تغيير كلمة مرورك.",
     "de": "Weil deine Stelle in einem Buch am Konto gespeichert wird, nicht am Telefon. Audiobookshelf speichert Positionen auf dem Server, eine zweite Person mit deiner Anmeldung verschiebt also deine Position, markiert deine Bücher als beendet und mischt ihren Verlauf in deinen. Favoriten und Wiedergabezahlen gelten ebenfalls pro Konto. Getrennte Konten halten all das auseinander und lassen dich später eines entziehen, ohne dein eigenes Passwort zu ändern.",
     "en-US": "Because your place in a book is stored against the account, not the phone. Audiobookshelf keeps positions on the server, so a second person listening under your login moves your position, marks your books finished and mixes their history into yours. Favorites and play counts are per account too. Separate accounts keep all of it apart, and let you take one away later without changing your own password.",
     "es": "Porque tu punto en un libro se guarda en la cuenta, no en el teléfono. Audiobookshelf guarda las posiciones en el servidor, así que otra persona escuchando con tu inicio de sesión mueve tu posición, marca tus libros como terminados y mezcla su historial con el tuyo. Los favoritos y los recuentos de reproducción también son por cuenta. Las cuentas separadas lo mantienen todo aparte y te permiten retirar una más adelante sin cambiar tu contraseña.",
@@ -92,7 +83,6 @@
     "tr": "Çünkü bir kitaptaki yeriniz telefona değil hesaba kaydedilir. Audiobookshelf konumları sunucuda tutar; oturum bilgilerinizle dinleyen ikinci bir kişi konumunuzu değiştirir, kitaplarınızı bitmiş olarak işaretler ve kendi geçmişini sizinkine karıştırır. Favoriler ve çalma sayıları da hesaba özeldir. Ayrı hesaplar bunların hepsini ayrı tutar ve daha sonra kendi parolanızı değiştirmeden bir hesabı kaldırmanıza olanak tanır."
   },
   "Browse your music, books and podcasts from Android Auto. Carrying on with what you were playing is free.": {
-    "ar": "تصفّح موسيقاك وكتبك والبودكاست من Android Auto. ومتابعة ما كنت تستمع إليه مجانية.",
     "de": "Durchsuche deine Musik, Bücher und Podcasts in Android Auto. Weiterhören, was du gerade gehört hast, ist kostenlos.",
     "es": "Explora tu música, libros y podcasts desde Android Auto. Seguir con lo que estabas escuchando es gratis.",
     "fr": "Parcourez votre musique, vos livres et vos podcasts depuis Android Auto. Poursuivre ce que vous écoutiez est gratuit.",
@@ -102,7 +92,6 @@
     "tr": "Müziğinize, kitaplarınıza ve podcast'lerinize Android Auto'dan göz atın. Dinlediğiniz şeye devam etmek ücretsizdir."
   },
   "Carrying on in the car": {
-    "ar": "المتابعة في السيارة",
     "de": "Im Auto weiterhören",
     "es": "Seguir en el coche",
     "fr": "Poursuivre en voiture",
@@ -112,7 +101,6 @@
     "tr": "Arabada devam etmek"
   },
   "Checks straight away, without waiting for Android to schedule one.": {
-    "ar": "يتحقق فوراً، دون انتظار Android لجدولة فحص.",
     "de": "Prüft sofort, ohne darauf zu warten, dass Android eine Prüfung einplant.",
     "es": "Comprueba ahora mismo, sin esperar a que Android programe una comprobación.",
     "fr": "Vérifie tout de suite, sans attendre qu'Android en programme une.",
@@ -122,7 +110,6 @@
     "tr": "Android'in bir kontrol planlamasını beklemeden hemen kontrol eder."
   },
   "Clear search": {
-    "ar": "مسح البحث",
     "de": "Suche löschen",
     "es": "Borrar búsqueda",
     "fr": "Effacer la recherche",
@@ -132,7 +119,6 @@
     "tr": "Aramayı temizle"
   },
   "Close the player": {
-    "ar": "إغلاق المشغّل",
     "de": "Player schließen",
     "es": "Cerrar el reproductor",
     "fr": "Fermer le lecteur",
@@ -142,7 +128,6 @@
     "tr": "Oynatıcıyı kapat"
   },
   "Connecting to Android Auto picks up whatever you were last listening to — a book or episode at the position you left, an album or playlist at the track. It never interrupts audio that is already playing, and it carries on however long it has been.": {
-    "ar": "عند الاتصال بـ Android Auto يُستأنف آخر ما كنت تستمع إليه: الكتاب أو الحلقة من الموضع الذي تركته، والألبوم أو قائمة التشغيل من المقطع. لا يقاطع أبداً صوتاً يُشغَّل بالفعل، ويستأنف مهما طالت المدة.",
     "de": "Beim Verbinden mit Android Auto geht weiter, was du zuletzt gehört hast: ein Buch oder eine Folge an der Stelle, an der du warst, ein Album oder eine Playlist beim Titel. Es unterbricht nie Audio, das bereits läuft, und es macht weiter, egal wie lange es her ist.",
     "es": "Al conectar con Android Auto se retoma lo último que escuchabas: un libro o episodio en la posición donde lo dejaste, un álbum o lista en la pista. Nunca interrumpe un audio que ya se esté reproduciendo y continúa sin importar el tiempo que haya pasado.",
     "fr": "En vous connectant à Android Auto, vous reprenez ce que vous écoutiez en dernier : un livre ou un épisode là où vous l'aviez laissé, un album ou une playlist au morceau. Cela n'interrompt jamais un son déjà en cours, et la reprise se fait quel que soit le temps écoulé.",
@@ -152,7 +137,6 @@
     "tr": "Android Auto'ya bağlanınca en son dinlediğiniz şey devam eder: bir kitap veya bölüm bıraktığınız yerden, bir albüm veya çalma listesi parçadan. Zaten çalan bir sesi asla kesmez ve aradan ne kadar zaman geçerse geçsin devam eder."
   },
   "Connecting to Android Auto picks up whatever you were last listening to, at the position you left it, but never interrupts audio that is already playing. Turn that off in Settings → Listening.": {
-    "ar": "عند الاتصال بـ Android Auto يُستأنف آخر ما كنت تستمع إليه من الموضع الذي تركته، لكنه لا يقاطع أبداً صوتاً يُشغَّل بالفعل. يمكنك إيقاف ذلك من الإعدادات ← الاستماع.",
     "de": "Beim Verbinden mit Android Auto geht weiter, was du zuletzt gehört hast, an der Stelle, an der du warst, ohne je Audio zu unterbrechen, das bereits läuft. Abschalten lässt sich das unter Einstellungen → Hören.",
     "es": "Al conectar con Android Auto se retoma lo último que escuchabas, en la posición donde lo dejaste, pero nunca interrumpe un audio que ya se esté reproduciendo. Puedes desactivarlo en Ajustes → Escucha.",
     "fr": "En vous connectant à Android Auto, vous reprenez ce que vous écoutiez en dernier, là où vous l'aviez laissé, sans jamais interrompre un son déjà en cours. Désactivez-le dans Réglages → Écoute.",
@@ -162,7 +146,6 @@
     "tr": "Android Auto'ya bağlanınca en son dinlediğiniz şey bıraktığınız yerden devam eder, ancak zaten çalan bir sesi asla kesmez. Bunu Ayarlar → Dinleme'den kapatın."
   },
   "Connecting your servers and streaming everything on them is free, for good: in the app, on the lock screen and in the notification, with search, the queue, lyrics, bookmarks and the sleep timer. QuietCast Pro is bought once through Google Play, with no subscription, and adds three things: downloads without limit, new podcast episodes downloaded automatically, and your whole library in Android Auto. Your first three downloads are free, so you can check it works with your own server before paying. Nothing already downloaded is ever locked. Pro belongs to your Google account: on a new phone, Settings → QuietCast Pro → Restore purchase brings it back.": {
-    "ar": "ربط خوادمك وبث كل ما عليها مجاني إلى الأبد: في التطبيق وعلى شاشة القفل وفي الإشعار، مع البحث وقائمة الانتظار والكلمات والإشارات المرجعية ومؤقت النوم. يُشترى QuietCast Pro مرة واحدة عبر Google Play، دون اشتراك، ويضيف ثلاثة أشياء: تنزيلات بلا حدود، وتنزيل حلقات البودكاست الجديدة تلقائياً، ومكتبتك كاملة في Android Auto. أول ثلاثة تنزيلات مجانية، لتتأكد من أنه يعمل مع خادمك قبل الدفع. لا يُقفَل أبداً أي شيء نُزّل بالفعل. ينتمي Pro إلى حسابك على Google: على هاتف جديد، الإعدادات ← QuietCast Pro ← استعادة الشراء يُعيده.",
     "de": "Deine Server zu verbinden und alles darauf zu streamen ist kostenlos, für immer: in der App, auf dem Sperrbildschirm und in der Mitteilung, mit Suche, Warteschlange, Songtexten, Lesezeichen und Sleep-Timer. QuietCast Pro kaufst du einmal über Google Play, ohne Abo, und es bringt drei Dinge: unbegrenzte Downloads, neue Podcastfolgen automatisch geladen und deine ganze Mediathek in Android Auto. Deine ersten drei Downloads sind kostenlos, so kannst du vor dem Bezahlen prüfen, ob es mit deinem Server funktioniert. Bereits Geladenes wird nie gesperrt. Pro gehört zu deinem Google-Konto: Auf einem neuen Telefon holt es Einstellungen → QuietCast Pro → Kauf wiederherstellen zurück.",
     "es": "Conectar tus servidores y escuchar en streaming todo lo que hay en ellos es gratis, para siempre: en la app, en la pantalla de bloqueo y en la notificación, con búsqueda, cola, letras, marcadores y temporizador. QuietCast Pro se compra una vez en Google Play, sin suscripción, y añade tres cosas: descargas ilimitadas, episodios nuevos de podcast descargados automáticamente y toda tu biblioteca en Android Auto. Tus tres primeras descargas son gratis, para que compruebes que funciona con tu servidor antes de pagar. Nada que ya esté descargado se bloquea nunca. Pro pertenece a tu cuenta de Google: en un teléfono nuevo, Ajustes → QuietCast Pro → Restaurar compra lo recupera.",
     "fr": "Connecter vos serveurs et diffuser tout leur contenu est gratuit, pour toujours : dans l'app, sur l'écran de verrouillage et dans la notification, avec la recherche, la file d'attente, les paroles, les signets et la minuterie. QuietCast Pro s'achète une seule fois sur Google Play, sans abonnement, et ajoute trois choses : des téléchargements illimités, les nouveaux épisodes de podcast téléchargés automatiquement et toute votre bibliothèque dans Android Auto. Vos trois premiers téléchargements sont gratuits, pour vérifier que tout fonctionne avec votre serveur avant de payer. Rien de déjà téléchargé n'est jamais verrouillé. Pro est lié à votre compte Google : sur un nouveau téléphone, Réglages → QuietCast Pro → Restaurer l'achat le récupère.",
@@ -172,7 +155,6 @@
     "tr": "Sunucularınızı bağlamak ve üzerlerindeki her şeyi akışla dinlemek her zaman ücretsizdir: uygulamada, kilit ekranında ve bildirimde; arama, sıra, şarkı sözleri, yer işaretleri ve uyku zamanlayıcısıyla. QuietCast Pro, Google Play üzerinden abonelik olmadan bir kez satın alınır ve üç şey ekler: sınırsız indirme, yeni podcast bölümlerinin otomatik indirilmesi ve tüm kitaplığınızın Android Auto'da olması. İlk üç indirmeniz ücretsizdir; böylece ödemeden önce kendi sunucunuzla çalıştığını görebilirsiniz. Zaten indirilmiş hiçbir şey asla kilitlenmez. Pro, Google hesabınıza aittir: yeni bir telefonda Ayarlar → QuietCast Pro → Satın almayı geri yükle onu geri getirir."
   },
   "Couldn't load this page": {
-    "ar": "تعذّر تحميل هذه الصفحة",
     "de": "Diese Seite konnte nicht geladen werden",
     "es": "No se pudo cargar esta página",
     "fr": "Impossible de charger cette page",
@@ -182,7 +164,6 @@
     "tr": "Bu sayfa yüklenemedi"
   },
   "Decrease": {
-    "ar": "تقليل",
     "de": "Verringern",
     "es": "Reducir",
     "fr": "Diminuer",
@@ -192,7 +173,6 @@
     "tr": "Azalt"
   },
   "Download for the tunnel or the plane, and carry on from Android Auto. Streaming is free. QuietCast Pro, bought once, adds unlimited downloads and your whole library in the car.": {
-    "ar": "نزّل للنفق أو الطائرة، وتابع من Android Auto. البث مجاني. يضيف QuietCast Pro، الذي يُشترى مرة واحدة، تنزيلات غير محدودة ومكتبتك كاملة في السيارة.",
     "de": "Lade für den Tunnel oder das Flugzeug und höre über Android Auto weiter. Streaming ist kostenlos. QuietCast Pro, einmal gekauft, bringt unbegrenzte Downloads und deine ganze Mediathek ins Auto.",
     "es": "Descarga para el túnel o el avión, y sigue desde Android Auto. El streaming es gratis. QuietCast Pro, que se compra una sola vez, añade descargas ilimitadas y toda tu biblioteca en el coche.",
     "fr": "Téléchargez pour le tunnel ou l’avion, et reprenez depuis Android Auto. Le streaming est gratuit. QuietCast Pro, acheté une seule fois, ajoute les téléchargements illimités et toute votre bibliothèque en voiture.",
@@ -202,7 +182,6 @@
     "tr": "Tünel ya da uçak için indirin, Android Auto’dan kaldığınız yerden devam edin. Akışla dinlemek ücretsizdir. Bir kez satın alınan QuietCast Pro, sınırsız indirme ve arabada tüm kitaplığınızı ekler."
   },
   "Downloaded audio plays from this phone, with no connection needed. Deleting a download removes the file on the phone only: the audio stays on your server, and so does your place in it.": {
-    "ar": "يُشغَّل الصوت المُنزَّل من هذا الهاتف دون حاجة إلى اتصال. حذف التنزيل يزيل الملف من الهاتف فقط: يبقى الصوت على خادمك، ويبقى موضعك فيه.",
     "de": "Geladenes Audio spielt von diesem Telefon, ganz ohne Verbindung. Ein Download wird nur auf dem Telefon gelöscht: Das Audio bleibt auf deinem Server, und deine Stelle darin auch.",
     "es": "El audio descargado se reproduce desde este teléfono, sin necesidad de conexión. Eliminar una descarga borra el archivo solo del teléfono: el audio sigue en tu servidor, y tu posición en él también.",
     "fr": "L'audio téléchargé se lit depuis ce téléphone, sans connexion. Supprimer un téléchargement ne retire le fichier que du téléphone : l'audio reste sur votre serveur, tout comme votre position.",
@@ -212,7 +191,6 @@
     "tr": "İndirilen ses bağlantı gerekmeden bu telefondan çalar. Bir indirmeyi silmek dosyayı yalnızca telefondan kaldırır: ses sunucunuzda kalır, içindeki yeriniz de."
   },
   "Downloads are never backed up: the audio is already on a server you own.": {
-    "ar": "لا يُنسخ أي تنزيل احتياطياً أبداً: الصوت موجود بالفعل على خادم تملكه.",
     "de": "Downloads werden nie gesichert: Das Audio liegt ja schon auf einem Server, der dir gehört.",
     "es": "Las descargas nunca se incluyen en copias de seguridad: el audio ya está en un servidor tuyo.",
     "fr": "Les téléchargements ne sont jamais sauvegardés : l'audio est déjà sur un serveur qui vous appartient.",
@@ -222,7 +200,6 @@
     "tr": "İndirilenler asla yedeklenmez: ses zaten size ait bir sunucuda."
   },
   "Downloads aren't available on Android yet.": {
-    "ar": "التنزيلات غير متاحة على Android بعد.",
     "de": "Downloads sind auf Android noch nicht verfügbar.",
     "es": "Las descargas aún no están disponibles en Android.",
     "fr": "Les téléchargements ne sont pas encore disponibles sur Android.",
@@ -232,7 +209,6 @@
     "tr": "İndirmeler Android'de henüz kullanılamıyor."
   },
   "Downloads, the queue and your listening positions are stored locally. Nothing QuietCast keeps is backed up: the audio is already on a server you own.": {
-    "ar": "تُخزَّن التنزيلات وقائمة الانتظار ومواضع استماعك محلياً. لا يُنسخ احتياطياً أي شيء يحتفظ به QuietCast: الصوت موجود بالفعل على خادم تملكه.",
     "de": "Downloads, die Warteschlange und deine Hörpositionen werden lokal gespeichert. Nichts, was QuietCast speichert, wird gesichert: Das Audio liegt schon auf einem Server, der dir gehört.",
     "es": "Las descargas, la cola y tus posiciones de escucha se guardan en el dispositivo. Nada de lo que guarda QuietCast se incluye en copias de seguridad: el audio ya está en un servidor tuyo.",
     "fr": "Les téléchargements, la file d'attente et vos positions d'écoute sont stockés localement. Rien de ce que conserve QuietCast n'est sauvegardé : l'audio est déjà sur un serveur qui vous appartient.",
@@ -242,7 +218,6 @@
     "tr": "İndirilenler, sıra ve dinleme konumlarınız cihazda saklanır. QuietCast'in sakladığı hiçbir şey yedeklenmez: ses zaten size ait bir sunucuda."
   },
   "Enter the same address you use in a browser, including the port, such as http://192.168.1.10:4533. The phone has to be on the same network as the server: on mobile data, an address like that cannot be reached.": {
-    "ar": "أدخل العنوان نفسه الذي تستخدمه في المتصفح، بما في ذلك المنفذ، مثل http://192.168.1.10:4533. يجب أن يكون الهاتف على الشبكة نفسها التي عليها الخادم: عبر بيانات الجوّال لا يمكن الوصول إلى عنوان كهذا.",
     "de": "Gib dieselbe Adresse ein, die du im Browser verwendest, mit Port, zum Beispiel http://192.168.1.10:4533. Das Telefon muss im selben Netzwerk sein wie der Server: über mobile Daten ist eine solche Adresse nicht erreichbar.",
     "es": "Introduce la misma dirección que usas en un navegador, con el puerto, como http://192.168.1.10:4533. El teléfono tiene que estar en la misma red que el servidor: con datos móviles no se puede llegar a una dirección así.",
     "fr": "Saisissez la même adresse que dans un navigateur, port compris, par exemple http://192.168.1.10:4533. Le téléphone doit être sur le même réseau que le serveur : en données mobiles, une telle adresse est injoignable.",
@@ -252,7 +227,6 @@
     "tr": "Tarayıcıda kullandığınız adresin aynısını, bağlantı noktasıyla birlikte girin; örneğin http://192.168.1.10:4533. Telefon sunucuyla aynı ağda olmalıdır: mobil veride böyle bir adrese ulaşılamaz."
   },
   "Episodes you have played or started are skipped, and no more than six are taken at a time, so a daily show cannot fill the phone while you are not looking.": {
-    "ar": "تُتجاوز الحلقات التي شغّلتها أو بدأتها، ولا يُؤخذ أكثر من ست في كل مرة، حتى لا يملأ برنامج يومي الهاتف وأنت لا تنتبه.",
     "de": "Folgen, die du gehört oder angefangen hast, werden übersprungen, und es werden nie mehr als sechs auf einmal geladen, damit eine tägliche Sendung das Telefon nicht unbemerkt füllt.",
     "es": "Los episodios que has escuchado o empezado se omiten, y no se toman más de seis a la vez, para que un programa diario no llene el teléfono sin que te des cuenta.",
     "fr": "Les épisodes que vous avez écoutés ou commencés sont ignorés, et jamais plus de six ne sont pris à la fois, pour qu'une émission quotidienne ne remplisse pas le téléphone à votre insu.",
@@ -262,7 +236,6 @@
     "tr": "Dinlediğiniz veya başladığınız bölümler atlanır ve bir seferde altıdan fazlası alınmaz; böylece günlük bir program siz fark etmeden telefonu doldurmaz."
   },
   "Everything is missing after a reinstall or on a new phone": {
-    "ar": "كل شيء مفقود بعد إعادة التثبيت أو على هاتف جديد",
     "de": "Nach einer Neuinstallation oder auf einem neuen Telefon fehlt alles",
     "es": "Falta todo tras reinstalar o en un teléfono nuevo",
     "fr": "Tout a disparu après une réinstallation ou sur un nouveau téléphone",
@@ -272,7 +245,6 @@
     "tr": "Yeniden yüklemeden sonra veya yeni telefonda her şey kayboldu"
   },
   "For music, Settings → Downloads → Quality decides: Original is exactly what your server has and by far the largest; Standard (192 kbps) is about half the size and hard to tell apart; Small (96 kbps) is smallest and noticeably worse for anything but speech. Audiobookshelf always sends the original file for audiobooks and podcasts, whatever that setting says. Settings → Downloads → Keep downloads under caps the total and clears the oldest finished downloads first once you pass it: anything you are part way through, playing, or marked Keep is never touched. Settings → Storage shows what is on the phone now and can remove it all.": {
-    "ar": "للموسيقى، يقرّر الإعدادات ← التنزيلات ← الجودة: الأصلي هو تماماً ما على خادمك والأكبر حجماً بفارق كبير؛ القياسي (192 kbps) نحو نصف الحجم ويصعب تمييزه؛ الصغير (96 kbps) هو الأصغر وأسوأ بوضوح لأي شيء غير الكلام. يرسل Audiobookshelf دائماً الملف الأصلي للكتب الصوتية والبودكاست أياً كان هذا الإعداد. الإعدادات ← التنزيلات ← إبقاء التنزيلات تحت يحدّ المجموع ويمسح أقدم التنزيلات المنتهية أولاً عند تجاوزه: لا يُمَسّ أبداً ما أنت في منتصفه أو ما يُشغَّل أو ما عُلّم بالاحتفاظ. ويعرض الإعدادات ← التخزين ما على الهاتف الآن ويمكنه إزالته كله.",
     "de": "Für Musik entscheidet Einstellungen → Downloads → Qualität: Original ist genau das, was dein Server hat, und mit Abstand am größten; Standard (192 kbit/s) ist etwa halb so groß und kaum zu unterscheiden; Klein (96 kbit/s) ist am kleinsten und für alles außer Sprache hörbar schlechter. Audiobookshelf sendet für Hörbücher und Podcasts immer die Originaldatei, egal was diese Einstellung sagt. Einstellungen → Downloads → Downloads begrenzen auf deckelt die Gesamtgröße und löscht beim Überschreiten zuerst die ältesten fertigen Downloads: Was du gerade hörst, angefangen hast oder auf Behalten gesetzt hast, wird nie angerührt. Einstellungen → Speicher zeigt, was jetzt auf dem Telefon ist, und kann alles entfernen.",
     "es": "Para la música decide Ajustes → Descargas → Calidad: Original es exactamente lo que tiene tu servidor y, con diferencia, lo más grande; Estándar (192 kbps) ocupa más o menos la mitad y cuesta distinguirlo; Pequeño (96 kbps) es lo más pequeño y se nota peor en todo menos en la voz. Audiobookshelf siempre envía el archivo original de audiolibros y podcasts, diga lo que diga ese ajuste. Ajustes → Descargas → Limitar las descargas a pone un tope al total y, al superarlo, borra primero las descargas terminadas más antiguas: nunca toca lo que tienes a medias, lo que suena ni lo marcado como Conservar. Ajustes → Almacenamiento muestra lo que hay ahora en el teléfono y puede eliminarlo todo.",
     "fr": "Pour la musique, c'est Réglages → Téléchargements → Qualité qui décide : Original est exactement ce que contient votre serveur et de loin le plus volumineux ; Standard (192 kbit/s) fait environ la moitié et se distingue difficilement ; Petit (96 kbit/s) est le plus léger et nettement moins bon pour tout sauf la voix. Audiobookshelf envoie toujours le fichier d'origine pour les livres audio et les podcasts, quel que soit ce réglage. Réglages → Téléchargements → Limiter les téléchargements à plafonne le total et efface d'abord les téléchargements terminés les plus anciens une fois la limite dépassée : rien de ce que vous avez commencé, de ce qui est en cours de lecture ou de ce qui est marqué Conserver n'est jamais touché. Réglages → Stockage montre ce qui se trouve sur le téléphone et peut tout supprimer.",
@@ -282,7 +254,6 @@
     "tr": "Müzik için Ayarlar → İndirilenler → Kalite karar verir: Özgün, sunucunuzdakinin tam kendisidir ve açık ara en büyüğüdür; Standart (192 kbps) yaklaşık yarı boyuttadır ve ayırt etmesi zordur; Küçük (96 kbps) en küçüğüdür ve konuşma dışındaki her şey için belirgin biçimde kötüdür. Audiobookshelf, bu ayar ne derse desin, sesli kitaplar ve podcast'ler için her zaman özgün dosyayı gönderir. Ayarlar → İndirilenler → İndirilenleri şununla sınırla toplamı sınırlar ve aşıldığında önce en eski tamamlanmış indirmeleri temizler: yarısında olduğunuz, çalan veya Sakla olarak işaretlenen hiçbir şeye dokunulmaz. Ayarlar → Depolama telefonda şu an ne olduğunu gösterir ve hepsini kaldırabilir."
   },
   "Forward %lld seconds": {
-    "ar": "تقديم %lld ثانية",
     "de": "%lld Sekunden vor",
     "es": "Avanzar %lld segundos",
     "fr": "Avancer de %lld secondes",
@@ -292,7 +263,6 @@
     "tr": "%lld saniye ileri"
   },
   "Give them their own account on the server, not your login. Navidrome and Audiobookshelf both manage their own users from their web interface (Users in Navidrome, Settings → Users in Audiobookshelf), and both can limit an account to particular libraries. Once it exists, they install QuietCast, enter the same server address you use, and sign in as themselves. QuietCast has no accounts of its own and cannot create one for them; that happens on the server.": {
-    "ar": "امنحهم حساباً خاصاً بهم على الخادم، لا بيانات دخولك. يدير كلٌّ من Navidrome وAudiobookshelf مستخدميه من واجهة الويب الخاصة به (Users في Navidrome، وSettings ← Users في Audiobookshelf)، ويمكن لكليهما قصر الحساب على مكتبات معيّنة. بعد إنشائه، يثبّتون QuietCast ويُدخلون عنوان الخادم نفسه الذي تستخدمه ويسجّلون الدخول بأنفسهم. لا يملك QuietCast حسابات خاصة به ولا يمكنه إنشاء حساب لهم؛ ذلك يتم على الخادم.",
     "de": "Gib ihnen ein eigenes Konto auf dem Server, nicht deine Anmeldung. Navidrome und Audiobookshelf verwalten ihre Benutzer jeweils über ihre Weboberfläche (Users in Navidrome, Settings → Users in Audiobookshelf), und beide können ein Konto auf bestimmte Mediatheken beschränken. Sobald es existiert, installieren sie QuietCast, geben dieselbe Serveradresse ein wie du und melden sich selbst an. QuietCast hat keine eigenen Konten und kann keins für sie anlegen; das geschieht auf dem Server.",
     "es": "Dales su propia cuenta en el servidor, no tu inicio de sesión. Navidrome y Audiobookshelf gestionan sus usuarios desde su interfaz web (Users en Navidrome, Settings → Users en Audiobookshelf), y ambos pueden limitar una cuenta a ciertas bibliotecas. Cuando exista, instalan QuietCast, introducen la misma dirección del servidor que usas tú e inician sesión con su cuenta. QuietCast no tiene cuentas propias y no puede crearles una; eso se hace en el servidor.",
     "fr": "Donnez-leur leur propre compte sur le serveur, pas vos identifiants. Navidrome et Audiobookshelf gèrent chacun leurs utilisateurs depuis leur interface web (Users dans Navidrome, Settings → Users dans Audiobookshelf), et tous deux peuvent limiter un compte à certaines bibliothèques. Une fois le compte créé, ils installent QuietCast, saisissent la même adresse de serveur que vous et se connectent avec leur compte. QuietCast n'a pas de comptes à lui et ne peut pas en créer pour eux : cela se fait sur le serveur.",
@@ -302,7 +272,6 @@
     "tr": "Onlara oturum bilgilerinizi değil, sunucuda kendi hesaplarını verin. Navidrome ve Audiobookshelf kullanıcılarını kendi web arayüzlerinden yönetir (Navidrome'da Users, Audiobookshelf'te Settings → Users) ve ikisi de bir hesabı belirli kitaplıklarla sınırlayabilir. Hesap oluşturulunca QuietCast'i kurar, sizinle aynı sunucu adresini girer ve kendi hesaplarıyla oturum açarlar. QuietCast'in kendi hesapları yoktur ve onlar için hesap oluşturamaz; bu sunucuda yapılır."
   },
   "Google Play can't be reached at the moment.": {
-    "ar": "لا يمكن الوصول إلى Google Play حالياً.",
     "de": "Google Play ist gerade nicht erreichbar.",
     "es": "No se puede acceder a Google Play en este momento.",
     "fr": "Google Play est injoignable pour le moment.",
@@ -312,7 +281,6 @@
     "tr": "Google Play'e şu anda ulaşılamıyor."
   },
   "Home's Continue listening keeps one card per kind: an album, an audiobook and a podcast can all be waiting there at once, and starting one does not lose the others. Tapping a card restores the whole queue at the position you left it, rather than starting that one track on its own. Because Navidrome stores nothing, the album's place is kept on this phone only.": {
-    "ar": "يحتفظ قسم متابعة الاستماع في الرئيسية ببطاقة واحدة لكل نوع: ألبوم وكتاب صوتي وبودكاست يمكن أن تنتظر جميعها هناك معاً، وبدء أحدها لا يُفقدك الآخرين. النقر على بطاقة يستعيد قائمة الانتظار كاملة من الموضع الذي تركته، بدلاً من تشغيل ذلك المقطع وحده. ولأن Navidrome لا يخزّن شيئاً، يُحفظ موضع الألبوم على هذا الهاتف فقط.",
     "de": "Weiterhören auf Start behält eine Karte pro Art: Ein Album, ein Hörbuch und ein Podcast können dort gleichzeitig warten, und eins zu starten lässt die anderen nicht verschwinden. Ein Tippen auf eine Karte stellt die ganze Warteschlange an der Stelle wieder her, an der du warst, statt nur diesen einen Titel zu spielen. Weil Navidrome nichts speichert, wird die Stelle im Album nur auf diesem Telefon gemerkt.",
     "es": "Seguir escuchando, en Inicio, guarda una tarjeta por tipo: un álbum, un audiolibro y un podcast pueden esperar ahí a la vez, y empezar uno no hace perder los otros. Al tocar una tarjeta se restaura toda la cola en la posición donde la dejaste, en lugar de reproducir solo esa pista. Como Navidrome no guarda nada, la posición del álbum se guarda solo en este teléfono.",
     "fr": "Reprendre l'écoute, sur l'Accueil, garde une carte par type : un album, un livre audio et un podcast peuvent y attendre en même temps, et en lancer un ne fait pas perdre les autres. Toucher une carte restaure toute la file d'attente là où vous l'aviez laissée, au lieu de lancer ce seul morceau. Comme Navidrome ne conserve rien, la position dans l'album n'est gardée que sur ce téléphone.",
@@ -322,7 +290,6 @@
     "tr": "Ana sayfadaki Dinlemeye devam et her tür için bir kart tutar: bir albüm, bir sesli kitap ve bir podcast orada aynı anda bekleyebilir ve birini başlatmak diğerlerini kaybettirmez. Bir karta dokunmak, yalnızca o parçayı başlatmak yerine tüm sırayı bıraktığınız yerden geri yükler. Navidrome hiçbir şey saklamadığı için albümdeki yer yalnızca bu telefonda tutulur."
   },
   "Home, Library and Search each show a strip naming the server that stopped answering, with Retry or Sign in. Downloaded audio stays reachable throughout: the Downloads tab never needs a server. If the address is on your home network, check that the phone is on that network and not on mobile data.": {
-    "ar": "تعرض كلٌّ من الرئيسية والمكتبة والبحث شريطاً يسمّي الخادم الذي توقّف عن الاستجابة، مع إعادة المحاولة أو تسجيل الدخول. يبقى الصوت المُنزَّل متاحاً طوال الوقت: تبويب التنزيلات لا يحتاج إلى خادم أبداً. إذا كان العنوان على شبكتك المنزلية، فتحقق من أن الهاتف على تلك الشبكة وليس على بيانات الجوّال.",
     "de": "Start, Mediathek und Suchen zeigen jeweils einen Streifen mit dem Server, der nicht mehr antwortet, und Wiederholen oder Anmelden. Geladenes Audio bleibt die ganze Zeit erreichbar: Der Downloads-Tab braucht nie einen Server. Ist die Adresse in deinem Heimnetz, prüfe, ob das Telefon in diesem Netz ist und nicht über mobile Daten verbunden.",
     "es": "Inicio, Biblioteca y Buscar muestran una franja con el servidor que dejó de responder, con Reintentar o Iniciar sesión. El audio descargado sigue disponible en todo momento: la pestaña Descargas nunca necesita un servidor. Si la dirección está en tu red doméstica, comprueba que el teléfono esté en esa red y no con datos móviles.",
     "fr": "Accueil, Bibliothèque et Rechercher affichent chacun un bandeau nommant le serveur qui ne répond plus, avec Réessayer ou Se connecter. L'audio téléchargé reste accessible en permanence : l'onglet Téléchargements n'a jamais besoin de serveur. Si l'adresse est sur votre réseau domestique, vérifiez que le téléphone est bien sur ce réseau et non en données mobiles.",
@@ -332,7 +299,6 @@
     "tr": "Ana sayfa, Kitaplık ve Ara, yanıt vermeyi bırakan sunucuyu adıyla gösteren bir şerit ve Yeniden dene ya da Giriş yap seçeneği gösterir. İndirilen ses her zaman erişilebilir kalır: İndirilenler sekmesi hiçbir zaman sunucuya ihtiyaç duymaz. Adres ev ağınızdaysa telefonun mobil veride değil o ağda olduğundan emin olun."
   },
   "Increase": {
-    "ar": "زيادة",
     "de": "Erhöhen",
     "es": "Aumentar",
     "fr": "Augmenter",
@@ -342,7 +308,6 @@
     "tr": "Artır"
   },
   "Introduction page %lld of %lld": {
-    "ar": "صفحة التعريف %1$lld من %2$lld",
     "de": "Einführungsseite %1$lld von %2$lld",
     "es": "Página de introducción %1$lld de %2$lld",
     "fr": "Page de présentation %1$lld sur %2$lld",
@@ -352,7 +317,6 @@
     "tr": "Tanıtım sayfası %1$lld / %2$lld"
   },
   "It says where the audio comes from and what the file is: \"Streaming · FLAC · 24-bit/96 kHz\", say, or \"Downloaded · MP3 · 320 kbps\". FLAC and other lossless formats lose nothing when the file is made, bit for bit what a CD holds. 24-bit and a sample rate above CD's 16-bit/44.1 kHz mean a finer master still. Whether anyone can hear the difference is a separate argument; the line only says what the file is.": {
-    "ar": "يبيّن مصدر الصوت وماهية الملف: «بث · FLAC · 24-bit/96 kHz» مثلاً، أو «تم التنزيل · MP3 · 320 kbps». لا يفقد FLAC وغيره من الصيغ غير الفاقدة شيئاً عند إنشاء الملف، فهو بتّاً ببتّ ما يحمله القرص المضغوط. وتعني 24-bit ومعدل عيّنات أعلى من 16-bit/44.1 kHz للقرص المضغوط نسخة رئيسية أدق. أما هل يسمع أحد الفرق فنقاش آخر؛ السطر يقول ماهية الملف فقط.",
     "de": "Sie sagt, woher das Audio kommt und was die Datei ist: „Streaming · FLAC · 24-bit/96 kHz“ etwa oder „Geladen · MP3 · 320 kbps“. FLAC und andere verlustfreie Formate verlieren beim Erstellen der Datei nichts, Bit für Bit das, was eine CD enthält. 24 Bit und eine Abtastrate über den 16 Bit/44,1 kHz der CD bedeuten ein noch feineres Master. Ob jemand den Unterschied hört, ist eine andere Frage; die Zeile sagt nur, was die Datei ist.",
     "es": "Indica de dónde viene el audio y qué es el archivo: «Transmitiendo · FLAC · 24-bit/96 kHz», por ejemplo, o «Descargado · MP3 · 320 kbps». FLAC y otros formatos sin pérdida no pierden nada al crear el archivo: bit a bit, lo que contiene un CD. 24 bits y una frecuencia de muestreo por encima de los 16 bits/44,1 kHz del CD suponen un máster aún más fino. Si alguien oye la diferencia es otra discusión; la línea solo dice qué es el archivo.",
     "fr": "Elle indique d'où vient l'audio et ce qu'est le fichier : « En streaming · FLAC · 24-bit/96 kHz », par exemple, ou « Téléchargé · MP3 · 320 kbps ». FLAC et les autres formats sans perte ne perdent rien à la création du fichier : bit pour bit ce que contient un CD. 24 bits et une fréquence d'échantillonnage au-delà des 16 bits/44,1 kHz du CD signifient un master plus fin encore. Que l'on entende la différence est un autre débat ; la ligne dit seulement ce qu'est le fichier.",
@@ -362,7 +326,6 @@
     "tr": "Sesin nereden geldiğini ve dosyanın ne olduğunu söyler: örneğin “Akış · FLAC · 24-bit/96 kHz” ya da “İndirildi · MP3 · 320 kbps”. FLAC ve diğer kayıpsız biçimler dosya oluşturulurken hiçbir şey kaybetmez; bit bit bir CD'nin içerdiğidir. 24 bit ve CD'nin 16 bit/44,1 kHz'inin üzerindeki bir örnekleme hızı daha da ince bir master demektir. Farkın duyulup duyulmadığı ayrı bir tartışmadır; satır yalnızca dosyanın ne olduğunu söyler."
   },
   "Leave the username and password out of the address and enter them in the fields below, where QuietCast keeps them encrypted on this device.": {
-    "ar": "اترك اسم المستخدم وكلمة المرور خارج العنوان وأدخلهما في الحقول أدناه، حيث يحفظهما QuietCast مشفّرين على هذا الجهاز.",
     "de": "Lass Benutzername und Passwort aus der Adresse weg und gib sie in den Feldern unten ein. Dort bewahrt QuietCast sie verschlüsselt auf diesem Gerät auf.",
     "es": "Quita el usuario y la contraseña de la dirección e introdúcelos en los campos de abajo, donde QuietCast los guarda cifrados en este dispositivo.",
     "fr": "Retirez le nom d’utilisateur et le mot de passe de l’adresse et saisissez-les dans les champs ci-dessous, où QuietCast les conserve chiffrés sur cet appareil.",
@@ -372,7 +335,6 @@
     "tr": "Kullanıcı adını ve parolayı adresten çıkarın ve aşağıdaki alanlara girin; QuietCast bunları bu aygıtta şifreli olarak saklar."
   },
   "Move down": {
-    "ar": "نقل للأسفل",
     "de": "Nach unten verschieben",
     "es": "Mover abajo",
     "fr": "Déplacer vers le bas",
@@ -382,7 +344,6 @@
     "tr": "Aşağı taşı"
   },
   "Move up": {
-    "ar": "نقل للأعلى",
     "de": "Nach oben verschieben",
     "es": "Mover arriba",
     "fr": "Déplacer vers le haut",
@@ -392,7 +353,6 @@
     "tr": "Yukarı taşı"
   },
   "New playlist": {
-    "ar": "قائمة تشغيل جديدة",
     "de": "Neue Playlist",
     "es": "Nueva lista",
     "fr": "Nouvelle playlist",
@@ -402,7 +362,6 @@
     "tr": "Yeni çalma listesi"
   },
   "No accounts, no ads, no listening data sent anywhere. Your credentials are encrypted on this device and never backed up.": {
-    "ar": "لا حسابات، ولا إعلانات، ولا بيانات استماع تُرسل إلى أي مكان. تُشفَّر بيانات اعتمادك على هذا الجهاز ولا تُنسخ احتياطياً أبداً.",
     "de": "Keine Accounts, keine Werbung, keine Hördaten, die irgendwohin gehen. Deine Zugangsdaten werden auf diesem Gerät verschlüsselt und nie gesichert.",
     "es": "Sin cuentas, sin anuncios, sin datos de escucha enviados a ningún sitio. Tus credenciales se cifran en este dispositivo y nunca entran en copias de seguridad.",
     "fr": "Aucun compte, aucune publicité, aucune donnée d’écoute envoyée où que ce soit. Vos identifiants sont chiffrés sur cet appareil et jamais sauvegardés.",
@@ -412,7 +371,6 @@
     "tr": "Hesap yok, reklam yok, hiçbir yere gönderilen dinleme verisi yok. Kimlik bilgileriniz bu aygıtta şifrelenir ve asla yedeklenmez."
   },
   "No earlier purchase was found for this Google Account.": {
-    "ar": "لم يُعثر على عملية شراء سابقة لحساب Google هذا.",
     "de": "Für dieses Google-Konto wurde kein früherer Kauf gefunden.",
     "es": "No se encontró ninguna compra anterior para esta cuenta de Google.",
     "fr": "Aucun achat antérieur n'a été trouvé pour ce compte Google.",
@@ -422,7 +380,6 @@
     "tr": "Bu Google Hesabı için önceki bir satın alma bulunamadı."
   },
   "No results for \"%@\"": {
-    "ar": "لا نتائج لـ \"%@\"",
     "de": "Keine Ergebnisse für „%@“",
     "es": "No hay resultados para «%@»",
     "fr": "Aucun résultat pour « %@ »",
@@ -432,7 +389,6 @@
     "tr": "“%@” için sonuç yok"
   },
   "Nothing downloaded yet. Albums, books and episodes you download play here with no connection at all.": {
-    "ar": "لا شيء مُنزَّل بعد. الألبومات والكتب والحلقات التي تنزّلها تُشغَّل هنا دون أي اتصال.",
     "de": "Noch nichts geladen. Alben, Bücher und Folgen, die du lädst, spielen hier ganz ohne Verbindung.",
     "es": "Aún no hay descargas. Los álbumes, libros y episodios que descargues se reproducen aquí sin ninguna conexión.",
     "fr": "Rien de téléchargé pour l'instant. Les albums, livres et épisodes que vous téléchargez se lisent ici sans aucune connexion.",
@@ -442,7 +398,6 @@
     "tr": "Henüz indirilen bir şey yok. İndirdiğiniz albümler, kitaplar ve bölümler burada hiçbir bağlantı olmadan çalar."
   },
   "Nothing up next.": {
-    "ar": "لا شيء تالياً.",
     "de": "Als Nächstes kommt nichts.",
     "es": "No hay nada a continuación.",
     "fr": "Rien à suivre.",
@@ -452,7 +407,6 @@
     "tr": "Sırada bir şey yok."
   },
   "On this phone": {
-    "ar": "على هذا الهاتف",
     "de": "Auf diesem Telefon",
     "es": "En este teléfono",
     "fr": "Sur ce téléphone",
@@ -462,7 +416,6 @@
     "tr": "Bu telefonda"
   },
   "On your home network QuietCast allows it, and it is usually fine. Anywhere else it would send your password and everything you listen to unencrypted, so QuietCast refuses to connect that way: use https://. The setup screen says which of these an address is as you type it.": {
-    "ar": "على شبكتك المنزلية يسمح QuietCast بذلك، وعادةً لا بأس فيه. وفي أي مكان آخر سيُرسل كلمة مرورك وكل ما تستمع إليه دون تشفير، لذا يرفض QuietCast الاتصال بهذه الطريقة: استخدم https://. تخبرك شاشة الإعداد بنوع العنوان أثناء كتابته.",
     "de": "In deinem Heimnetz erlaubt QuietCast das, und meist ist es unbedenklich. Überall sonst würden dein Passwort und alles, was du hörst, unverschlüsselt gesendet, deshalb verbindet sich QuietCast so nicht: Verwende https://. Der Einrichtungsbildschirm zeigt schon beim Tippen, welcher Fall vorliegt.",
     "es": "En tu red doméstica QuietCast lo permite y suele no haber problema. En cualquier otro sitio enviaría tu contraseña y todo lo que escuchas sin cifrar, así que QuietCast se niega a conectarse así: usa https://. La pantalla de configuración indica cuál de los dos casos es mientras escribes la dirección.",
     "fr": "Sur votre réseau domestique, QuietCast l'autorise, et c'est généralement sans risque. Partout ailleurs, votre mot de passe et tout ce que vous écoutez seraient envoyés en clair, donc QuietCast refuse de se connecter ainsi : utilisez https://. L'écran de configuration indique de quel cas il s'agit pendant la saisie.",
@@ -472,7 +425,6 @@
     "tr": "Ev ağınızda QuietCast buna izin verir ve genellikle sorun olmaz. Başka her yerde parolanızı ve dinlediğiniz her şeyi şifresiz gönderir, bu yüzden QuietCast bu şekilde bağlanmayı reddeder: https:// kullanın. Kurulum ekranı, adresi yazarken hangisi olduğunu söyler."
   },
   "One purchase covers your family group": {
-    "ar": "شراء واحد يشمل مجموعة عائلتك",
     "de": "Ein Kauf gilt für deine Familiengruppe",
     "es": "Una compra cubre a tu grupo familiar",
     "fr": "Un seul achat couvre votre groupe familial",
@@ -482,7 +434,6 @@
     "tr": "Tek satın alma aile grubunuzu kapsar"
   },
   "Open the player": {
-    "ar": "فتح المشغّل",
     "de": "Player öffnen",
     "es": "Abrir el reproductor",
     "fr": "Ouvrir le lecteur",
@@ -492,7 +443,6 @@
     "tr": "Oynatıcıyı aç"
   },
   "Plays from this line": {
-    "ar": "يُشغَّل من هذا السطر",
     "de": "Spielt ab dieser Zeile",
     "es": "Reproduce desde esta línea",
     "fr": "Lit à partir de cette ligne",
@@ -502,7 +452,6 @@
     "tr": "Bu satırdan çalar"
   },
   "Privacy policy": {
-    "ar": "سياسة الخصوصية",
     "de": "Datenschutzerklärung",
     "es": "Política de privacidad",
     "fr": "Politique de confidentialité",
@@ -512,7 +461,6 @@
     "tr": "Gizlilik politikası"
   },
   "QuietCast Pro": {
-    "ar": "QuietCast Pro",
     "de": "QuietCast Pro",
     "es": "QuietCast Pro",
     "fr": "QuietCast Pro",
@@ -522,7 +470,6 @@
     "tr": "QuietCast Pro"
   },
   "QuietCast can't reach a server on your own network without the permission to find devices on it. Allow it in the app's settings, then connect again.": {
-    "ar": "لا يستطيع QuietCast الوصول إلى خادم على شبكتك دون إذن العثور على الأجهزة فيها. اسمح بذلك في إعدادات التطبيق، ثم اتصل مجدداً.",
     "de": "QuietCast kann einen Server in deinem eigenen Netzwerk ohne die Berechtigung, Geräte darin zu finden, nicht erreichen. Erlaube sie in den App-Einstellungen und verbinde dich dann erneut.",
     "es": "QuietCast no puede llegar a un servidor de tu propia red sin el permiso para encontrar dispositivos en ella. Permítelo en los ajustes de la app y vuelve a conectarte.",
     "fr": "QuietCast ne peut pas joindre un serveur de votre propre réseau sans l'autorisation d'y trouver des appareils. Autorisez-la dans les réglages de l'app, puis reconnectez-vous.",
@@ -532,7 +479,6 @@
     "tr": "QuietCast, ağınızdaki cihazları bulma izni olmadan kendi ağınızdaki bir sunucuya ulaşamaz. Uygulama ayarlarından izin verin, ardından yeniden bağlanın."
   },
   "QuietCast checks your own server in the background and raises the notification from this phone: nothing is sent to anyone else. Android decides when those checks run, so a new episode usually arrives within a few hours of being published rather than the moment it appears.": {
-    "ar": "يتحقق QuietCast من خادمك في الخلفية ويُظهر الإشعار من هذا الهاتف: لا يُرسَل شيء إلى أي أحد آخر. يقرّر Android متى تُجرى هذه الفحوص، لذا تصل الحلقة الجديدة عادةً خلال بضع ساعات من نشرها لا لحظة ظهورها.",
     "de": "QuietCast prüft deinen eigenen Server im Hintergrund und zeigt die Mitteilung von diesem Telefon aus: An niemanden sonst wird etwas gesendet. Android entscheidet, wann diese Prüfungen laufen, eine neue Folge kommt also meist innerhalb einiger Stunden nach der Veröffentlichung, nicht im selben Moment.",
     "es": "QuietCast comprueba tu propio servidor en segundo plano y muestra la notificación desde este teléfono: no se envía nada a nadie más. Android decide cuándo se hacen esas comprobaciones, así que un episodio nuevo suele llegar unas horas después de publicarse, no en el momento.",
     "fr": "QuietCast vérifie votre propre serveur en arrière-plan et affiche la notification depuis ce téléphone : rien n'est envoyé à qui que ce soit. Android décide quand ces vérifications ont lieu, donc un nouvel épisode arrive généralement quelques heures après sa publication plutôt qu'à l'instant même.",
@@ -542,7 +488,6 @@
     "tr": "QuietCast kendi sunucunuzu arka planda denetler ve bildirimi bu telefondan gösterir: başka kimseye hiçbir şey gönderilmez. Bu denetimlerin ne zaman çalışacağına Android karar verir, bu yüzden yeni bir bölüm genellikle yayımlandığı anda değil, birkaç saat içinde gelir."
   },
   "QuietCast falls back to streaming that item and stops offering the broken file, so playback carries on rather than stopping. Removing and downloading it again is the fix. If the new copy will not play either, the file on the server is probably damaged. QuietCast asks Navidrome to convert formats this phone cannot play as they are streamed or downloaded.": {
-    "ar": "يعود QuietCast إلى بث ذلك العنصر ويتوقف عن عرض الملف التالف، فيستمر التشغيل بدلاً من التوقف. الحل هو إزالته وتنزيله مجدداً. إذا لم تُشغَّل النسخة الجديدة أيضاً، فالملف على الخادم تالف على الأرجح. يطلب QuietCast من Navidrome تحويل الصيغ التي لا يستطيع هذا الهاتف تشغيلها كما هي أثناء بثها أو تنزيلها.",
     "de": "QuietCast streamt dieses Element stattdessen und bietet die defekte Datei nicht mehr an, damit die Wiedergabe weiterläuft, statt anzuhalten. Abhilfe schafft Entfernen und erneutes Laden. Spielt auch die neue Kopie nicht, ist die Datei auf dem Server vermutlich beschädigt. QuietCast lässt Navidrome Formate umwandeln, die dieses Telefon so nicht abspielen kann, beim Streamen wie beim Laden.",
     "es": "QuietCast pasa a reproducir ese elemento en streaming y deja de ofrecer el archivo dañado, así que la reproducción sigue en lugar de detenerse. La solución es eliminarlo y volver a descargarlo. Si la copia nueva tampoco se reproduce, el archivo del servidor probablemente esté dañado. QuietCast pide a Navidrome que convierta los formatos que este teléfono no puede reproducir tal cual al reproducirlos o descargarlos.",
     "fr": "QuietCast repasse en streaming pour cet élément et cesse de proposer le fichier défectueux, pour que la lecture continue au lieu de s'arrêter. La solution est de le supprimer et de le télécharger à nouveau. Si la nouvelle copie ne se lit pas non plus, le fichier sur le serveur est sans doute endommagé. QuietCast demande à Navidrome de convertir les formats que ce téléphone ne peut pas lire tels quels, en streaming comme au téléchargement.",
@@ -552,7 +497,6 @@
     "tr": "QuietCast o öğe için akışa geri döner ve bozuk dosyayı sunmayı bırakır, böylece çalma durmak yerine devam eder. Çözüm, kaldırıp yeniden indirmektir. Yeni kopya da çalmazsa sunucudaki dosya büyük olasılıkla bozuktur. QuietCast, bu telefonun olduğu gibi çalamadığı biçimleri akış ve indirme sırasında dönüştürmesini Navidrome'dan ister."
   },
   "Remove %@ from recent searches": {
-    "ar": "إزالة %@ من عمليات البحث الأخيرة",
     "de": "%@ aus den letzten Suchen entfernen",
     "es": "Quitar %@ de las búsquedas recientes",
     "fr": "Retirer %@ des recherches récentes",
@@ -562,7 +506,6 @@
     "tr": "%@ aramasını son aramalardan kaldır"
   },
   "Remove bookmark %@": {
-    "ar": "إزالة الإشارة المرجعية %@",
     "de": "Lesezeichen %@ entfernen",
     "es": "Quitar el marcador %@",
     "fr": "Supprimer le signet %@",
@@ -572,7 +515,6 @@
     "tr": "%@ yer işaretini kaldır"
   },
   "Replay the introduction": {
-    "ar": "إعادة عرض التعريف",
     "de": "Einführung erneut zeigen",
     "es": "Ver de nuevo la introducción",
     "fr": "Revoir la présentation",
@@ -582,7 +524,6 @@
     "tr": "Tanıtımı yeniden göster"
   },
   "Searches are sent to your own Navidrome and Audiobookshelf servers and nowhere else. Recent searches are kept on this phone, and you can clear them from the Search tab.": {
-    "ar": "تُرسَل عمليات البحث إلى خادمي Navidrome وAudiobookshelf الخاصين بك ولا مكان آخر. تُحفظ عمليات البحث الأخيرة على هذا الهاتف، ويمكنك مسحها من تبويب البحث.",
     "de": "Suchen gehen an deine eigenen Navidrome- und Audiobookshelf-Server und nirgendwohin sonst. Die letzten Suchen werden auf diesem Telefon gespeichert, und du kannst sie im Tab Suchen löschen.",
     "es": "Las búsquedas se envían a tus propios servidores de Navidrome y Audiobookshelf y a ningún otro sitio. Las búsquedas recientes se guardan en este teléfono y puedes borrarlas en la pestaña Buscar.",
     "fr": "Les recherches sont envoyées à vos propres serveurs Navidrome et Audiobookshelf, et nulle part ailleurs. Les recherches récentes sont conservées sur ce téléphone, et vous pouvez les effacer depuis l'onglet Rechercher.",
@@ -592,7 +533,6 @@
     "tr": "Aramalar yalnızca kendi Navidrome ve Audiobookshelf sunucularınıza gönderilir, başka hiçbir yere değil. Son aramalar bu telefonda tutulur ve bunları Ara sekmesinden temizleyebilirsiniz."
   },
   "Server addresses and sign-ins are kept on this phone only and never backed up, so reinstalling QuietCast or moving to a new phone starts it empty. Adding the server again is all that is needed: nothing on the server is affected, and your positions come back from Audiobookshelf with it.": {
-    "ar": "تُحفظ عناوين الخوادم وبيانات الدخول على هذا الهاتف فقط ولا تُنسخ احتياطياً أبداً، لذا فإن إعادة تثبيت QuietCast أو الانتقال إلى هاتف جديد يبدأ فارغاً. كل ما يلزم هو إضافة الخادم مجدداً: لا يتأثر أي شيء على الخادم، وتعود مواضعك من Audiobookshelf معه.",
     "de": "Serveradressen und Anmeldungen bleiben nur auf diesem Telefon und werden nie gesichert, nach einer Neuinstallation von QuietCast oder auf einem neuen Telefon ist es also leer. Den Server erneut hinzuzufügen genügt: Auf dem Server ändert sich nichts, und deine Positionen kommen mit Audiobookshelf zurück.",
     "es": "Las direcciones de los servidores y los inicios de sesión se guardan solo en este teléfono y nunca entran en copias de seguridad, así que al reinstalar QuietCast o cambiar de teléfono empieza vacío. Basta con añadir de nuevo el servidor: no cambia nada en él, y tus posiciones vuelven con Audiobookshelf.",
     "fr": "Les adresses des serveurs et les connexions ne sont conservées que sur ce téléphone et ne sont jamais sauvegardées : après une réinstallation de QuietCast ou sur un nouveau téléphone, il démarre vide. Il suffit d'ajouter à nouveau le serveur : rien n'y change, et vos positions reviennent avec Audiobookshelf.",
@@ -602,7 +542,6 @@
     "tr": "Sunucu adresleri ve oturum bilgileri yalnızca bu telefonda tutulur ve asla yedeklenmez; bu yüzden QuietCast'i yeniden yüklemek veya yeni bir telefona geçmek uygulamayı boş başlatır. Sunucuyu yeniden eklemek yeterlidir: sunucuda hiçbir şey etkilenmez ve konumlarınız Audiobookshelf ile geri gelir."
   },
   "Server addresses are stored on this phone. Your password or sign-in token is encrypted with a key kept in Android's secure hardware, is never backed up, and is never copied off this phone.": {
-    "ar": "تُخزَّن عناوين الخوادم على هذا الهاتف. تُشفَّر كلمة مرورك أو رمز الدخول بمفتاح محفوظ في عتاد Android الآمن، ولا تُنسخ احتياطياً أبداً، ولا تُنقل خارج هذا الهاتف أبداً.",
     "de": "Serveradressen werden auf diesem Telefon gespeichert. Dein Passwort oder Anmeldetoken wird mit einem Schlüssel aus der sicheren Hardware von Android verschlüsselt, nie gesichert und nie von diesem Telefon kopiert.",
     "es": "Las direcciones de los servidores se guardan en este teléfono. Tu contraseña o token de inicio de sesión se cifra con una clave guardada en el hardware seguro de Android, nunca entra en copias de seguridad y nunca sale de este teléfono.",
     "fr": "Les adresses des serveurs sont stockées sur ce téléphone. Votre mot de passe ou jeton de connexion est chiffré avec une clé conservée dans le matériel sécurisé d'Android, n'est jamais sauvegardé et ne quitte jamais ce téléphone.",
@@ -612,7 +551,6 @@
     "tr": "Sunucu adresleri bu telefonda saklanır. Parolanız veya oturum belirteciniz Android'in güvenli donanımında tutulan bir anahtarla şifrelenir, asla yedeklenmez ve bu telefonun dışına asla kopyalanmaz."
   },
   "Stop and put away": {
-    "ar": "إيقاف وإخفاء",
     "de": "Stoppen und wegräumen",
     "es": "Detener y guardar",
     "fr": "Arrêter et ranger",
@@ -622,7 +560,6 @@
     "tr": "Durdur ve kaldır"
   },
   "Stop keeping": {
-    "ar": "التوقف عن الإبقاء",
     "de": "Nicht mehr behalten",
     "es": "Dejar de conservar",
     "fr": "Ne plus conserver",
@@ -632,7 +569,6 @@
     "tr": "Saklamayı bırak"
   },
   "Streaming everything on your servers, on your phone and its lock screen. Your first three downloads. Carrying on in the car with whatever you were playing.": {
-    "ar": "بث كل ما على خوادمك، على هاتفك وشاشة قفله. أول ثلاثة تنزيلات. ومتابعة ما كنت تستمع إليه في السيارة.",
     "de": "Alles auf deinen Servern streamen, auf dem Telefon und seinem Sperrbildschirm. Deine ersten drei Downloads. Im Auto weiterhören, was du gerade gehört hast.",
     "es": "Escuchar en streaming todo lo de tus servidores, en el teléfono y en su pantalla de bloqueo. Tus tres primeras descargas. Seguir en el coche con lo que estabas escuchando.",
     "fr": "Diffuser tout le contenu de vos serveurs, sur votre téléphone et son écran de verrouillage. Vos trois premiers téléchargements. Poursuivre en voiture ce que vous écoutiez.",
@@ -642,7 +578,6 @@
     "tr": "Sunucularınızdaki her şeyi telefonunuzda ve kilit ekranında akışla dinleme. İlk üç indirmeniz. Dinlediğiniz şeye arabada devam etme."
   },
   "Terms of use": {
-    "ar": "شروط الاستخدام",
     "de": "Nutzungsbedingungen",
     "es": "Condiciones de uso",
     "fr": "Conditions d'utilisation",
@@ -652,7 +587,6 @@
     "tr": "Kullanım koşulları"
   },
   "The notification and the lock screen both show a progress bar for whatever is playing, and dragging one moves your position: easy to catch by accident while reaching past it. Open the player and tap \"Jump back to…\" under the progress bar to undo it. The offer stays until you play something else, so it is still there if you notice later.": {
-    "ar": "يعرض الإشعار وشاشة القفل كلاهما شريط تقدّم لما يُشغَّل، وسحبه يغيّر موضعك: من السهل لمسه خطأً أثناء مدّ يدك. افتح المشغّل وانقر على «الرجوع إلى…» تحت شريط التقدّم للتراجع. يبقى العرض حتى تشغّل شيئاً آخر، فيظل موجوداً إن انتبهت لاحقاً.",
     "de": "Die Mitteilung und der Sperrbildschirm zeigen beide einen Fortschrittsbalken für das, was gerade läuft, und Ziehen daran verschiebt deine Position: leicht versehentlich erwischt, wenn man daran vorbeigreift. Öffne den Player und tippe unter dem Fortschrittsbalken auf „Zurück zu …“, um es rückgängig zu machen. Das Angebot bleibt, bis du etwas anderes abspielst, es ist also auch noch da, wenn du es später bemerkst.",
     "es": "La notificación y la pantalla de bloqueo muestran una barra de progreso de lo que suena, y arrastrarla mueve tu posición: es fácil tocarla sin querer. Abre el reproductor y toca «Volver a…» bajo la barra de progreso para deshacerlo. La opción sigue ahí hasta que reproduzcas otra cosa, así que está disponible aunque te des cuenta más tarde.",
     "fr": "La notification et l'écran de verrouillage affichent tous deux une barre de progression de ce qui est en cours, et la faire glisser déplace votre position : facile à toucher par mégarde. Ouvrez le lecteur et touchez « Revenir à… » sous la barre de progression pour annuler. La proposition reste jusqu'à ce que vous lanciez autre chose, elle est donc toujours là si vous vous en apercevez plus tard.",
@@ -662,7 +596,6 @@
     "tr": "Bildirim ve kilit ekranı, çalan şey için bir ilerleme çubuğu gösterir ve onu sürüklemek konumunuzu değiştirir: yanından uzanırken yanlışlıkla dokunmak kolaydır. Geri almak için oynatıcıyı açın ve ilerleme çubuğunun altındaki “… konumuna dön” seçeneğine dokunun. Bu seçenek başka bir şey çalana kadar kalır, yani sonradan fark etseniz de oradadır."
   },
   "The purchase is made with Google, through Google Play. QuietCast never sees your payment details, has no account for you, and sends nothing about the purchase to anyone.": {
-    "ar": "تتم عملية الشراء مع Google عبر Google Play. لا يرى QuietCast تفاصيل الدفع أبداً، وليس لديه حساب لك، ولا يرسل أي شيء عن الشراء إلى أي أحد.",
     "de": "Der Kauf läuft über Google, mit Google Play. QuietCast sieht deine Zahlungsdaten nie, hat kein Konto für dich und sendet niemandem etwas über den Kauf.",
     "es": "La compra se hace con Google, a través de Google Play. QuietCast nunca ve tus datos de pago, no tiene una cuenta tuya y no envía nada sobre la compra a nadie.",
     "fr": "L'achat se fait auprès de Google, via Google Play. QuietCast ne voit jamais vos informations de paiement, n'a aucun compte pour vous et n'envoie rien sur l'achat à qui que ce soit.",
@@ -672,7 +605,6 @@
     "tr": "Satın alma Google ile, Google Play üzerinden yapılır. QuietCast ödeme bilgilerinizi asla görmez, sizin için bir hesabı yoktur ve satın alma hakkında kimseye hiçbir şey göndermez."
   },
   "The same address you use, their own username and password, and a way to reach the server. If it is only on your home network, an address like 192.168.1.10 will not work for them from anywhere else: that needs a VPN, Tailscale, or the server published to the internet, all set up on the server side. If your server uses a self-signed certificate, they will be asked to trust the same fingerprint you were, and should check it with you before accepting.": {
-    "ar": "العنوان نفسه الذي تستخدمه، واسم مستخدم وكلمة مرور خاصين بهم، وطريقة للوصول إلى الخادم. إذا كان على شبكتك المنزلية فقط، فلن يعمل عنوان مثل 192.168.1.10 لهم من أي مكان آخر: يتطلب ذلك VPN أو Tailscale أو نشر الخادم على الإنترنت، وكلها تُعدّ من جهة الخادم. إذا كان خادمك يستخدم شهادة موقّعة ذاتياً، فسيُطلب منهم الوثوق بالبصمة نفسها التي وثقت بها، وعليهم التحقق منها معك قبل القبول.",
     "de": "Dieselbe Adresse, die du verwendest, ein eigener Benutzername mit Passwort und ein Weg zum Server. Ist er nur in deinem Heimnetz, funktioniert eine Adresse wie 192.168.1.10 für sie von nirgendwo sonst: Dafür braucht es ein VPN, Tailscale oder einen im Internet veröffentlichten Server, alles serverseitig eingerichtet. Verwendet dein Server ein selbst signiertes Zertifikat, werden sie gebeten, demselben Fingerabdruck zu vertrauen wie du, und sollten ihn vor dem Annehmen mit dir abgleichen.",
     "es": "La misma dirección que usas tú, su propio nombre de usuario y contraseña, y una forma de llegar al servidor. Si solo está en tu red doméstica, una dirección como 192.168.1.10 no les funcionará desde ningún otro sitio: eso requiere una VPN, Tailscale o publicar el servidor en internet, todo configurado en el lado del servidor. Si tu servidor usa un certificado autofirmado, se les pedirá que confíen en la misma huella que tú, y deberían comprobarla contigo antes de aceptarla.",
     "fr": "La même adresse que vous, leur propre nom d'utilisateur et mot de passe, et un moyen d'atteindre le serveur. S'il n'est que sur votre réseau domestique, une adresse comme 192.168.1.10 ne fonctionnera pas pour eux ailleurs : il faut un VPN, Tailscale ou un serveur publié sur Internet, le tout configuré côté serveur. Si votre serveur utilise un certificat auto-signé, on leur demandera de faire confiance à la même empreinte que vous, et ils devraient la vérifier avec vous avant d'accepter.",
@@ -682,7 +614,6 @@
     "tr": "Sizin kullandığınız adres, kendi kullanıcı adları ve parolaları ve sunucuya ulaşmanın bir yolu. Sunucu yalnızca ev ağınızdaysa 192.168.1.10 gibi bir adres onlar için başka hiçbir yerden çalışmaz: bunun için VPN, Tailscale veya internete açılmış bir sunucu gerekir, hepsi sunucu tarafında kurulur. Sunucunuz kendinden imzalı bir sertifika kullanıyorsa sizin güvendiğiniz parmak izine güvenmeleri istenir; kabul etmeden önce sizinle kontrol etmeleri iyi olur."
   },
   "Two separate, free, self-hosted server projects. QuietCast is a player for both, not a maker of either. Navidrome serves your own music library over the Subsonic API. Audiobookshelf serves audiobooks, and podcasts too, from shows added on the server itself. Connect one or both. QuietCast holds one of each at a time, so signing in to a different Navidrome replaces the one already there.": {
-    "ar": "مشروعا خوادم منفصلان ومجانيان وذاتيا الاستضافة. QuietCast مشغّل لكليهما وليس صانعاً لأي منهما. يقدّم Navidrome مكتبتك الموسيقية عبر Subsonic API. ويقدّم Audiobookshelf الكتب الصوتية والبودكاست أيضاً، من البرامج المضافة على الخادم نفسه. اربط أحدهما أو كليهما. يحتفظ QuietCast بواحد من كل نوع في كل مرة، لذا فإن تسجيل الدخول إلى Navidrome آخر يستبدل الموجود.",
     "de": "Zwei getrennte, kostenlose, selbst gehostete Serverprojekte. QuietCast ist ein Player für beide, nicht der Hersteller eines von ihnen. Navidrome stellt deine eigene Musikmediathek über die Subsonic-API bereit. Audiobookshelf stellt Hörbücher bereit und auch Podcasts, aus Sendungen, die auf dem Server selbst hinzugefügt wurden. Verbinde einen oder beide. QuietCast hält jeweils einen von jeder Art, ein Anmelden bei einem anderen Navidrome ersetzt also den vorhandenen.",
     "es": "Dos proyectos de servidor independientes, gratuitos y autoalojados. QuietCast es un reproductor para ambos, no el creador de ninguno. Navidrome sirve tu propia biblioteca de música mediante la API de Subsonic. Audiobookshelf sirve audiolibros, y también podcasts, de programas añadidos en el propio servidor. Conecta uno o los dos. QuietCast guarda uno de cada a la vez, así que iniciar sesión en otro Navidrome sustituye al que ya había.",
     "fr": "Deux projets de serveur distincts, gratuits et auto-hébergés. QuietCast est un lecteur pour les deux, pas l'auteur de l'un ou l'autre. Navidrome diffuse votre propre bibliothèque musicale via l'API Subsonic. Audiobookshelf diffuse des livres audio, et aussi des podcasts, à partir d'émissions ajoutées sur le serveur lui-même. Connectez l'un ou les deux. QuietCast en garde un de chaque à la fois : se connecter à un autre Navidrome remplace celui déjà présent.",
@@ -692,7 +623,6 @@
     "tr": "İki ayrı, ücretsiz, kendi barındırdığınız sunucu projesi. QuietCast ikisi için de bir oynatıcıdır, hiçbirinin yapımcısı değildir. Navidrome kendi müzik kitaplığınızı Subsonic API üzerinden sunar. Audiobookshelf sesli kitapları ve sunucunun kendisine eklenen programlardan podcast'leri de sunar. Birini ya da ikisini bağlayın. QuietCast her türden aynı anda bir tane tutar, bu yüzden başka bir Navidrome'a giriş yapmak mevcut olanın yerini alır."
   },
   "Unlimited downloads and your library in Android Auto": {
-    "ar": "تنزيلات غير محدودة ومكتبتك في Android Auto",
     "de": "Unbegrenzte Downloads und deine Mediathek in Android Auto",
     "es": "Descargas ilimitadas y tu biblioteca en Android Auto",
     "fr": "Téléchargements illimités et votre bibliothèque dans Android Auto",
@@ -702,7 +632,6 @@
     "tr": "Sınırsız indirme ve Android Auto’da kitaplığınız"
   },
   "Unlimited downloads and your library in the car": {
-    "ar": "تنزيلات بلا حدود ومكتبتك في السيارة",
     "de": "Unbegrenzte Downloads und deine Mediathek im Auto",
     "es": "Descargas ilimitadas y tu biblioteca en el coche",
     "fr": "Téléchargements illimités et votre bibliothèque en voiture",
@@ -712,7 +641,6 @@
     "tr": "Sınırsız indirme ve arabada kitaplığınız"
   },
   "Version %@": {
-    "ar": "الإصدار %@",
     "de": "Version %@",
     "es": "Versión %@",
     "fr": "Version %@",
@@ -722,7 +650,6 @@
     "tr": "Sürüm %@"
   },
   "View as Grid": {
-    "ar": "عرض كشبكة",
     "de": "Als Raster anzeigen",
     "es": "Ver como cuadrícula",
     "fr": "Afficher en grille",
@@ -732,7 +659,6 @@
     "tr": "Izgara olarak görüntüle"
   },
   "View as List": {
-    "ar": "عرض كقائمة",
     "de": "Als Liste anzeigen",
     "es": "Ver como lista",
     "fr": "Afficher en liste",
@@ -742,7 +668,6 @@
     "tr": "Liste olarak görüntüle"
   },
   "What the line under the player's title means": {
-    "ar": "معنى السطر تحت عنوان المشغّل",
     "de": "Was die Zeile unter dem Titel im Player bedeutet",
     "es": "Qué significa la línea bajo el título del reproductor",
     "fr": "Ce que signifie la ligne sous le titre du lecteur",
@@ -752,7 +677,6 @@
     "tr": "Oynatıcıdaki başlığın altındaki satır ne anlama gelir"
   },
   "When a certificate cannot be verified, QuietCast shows you its fingerprint and asks whether to trust that exact certificate for that exact address. Compare it against your server before accepting. Once trusted, it is used for everything from that server, covers included. Nothing else is trusted by it, and trusting one server never affects another.": {
-    "ar": "عندما يتعذّر التحقق من شهادة، يعرض لك QuietCast بصمتها ويسألك هل تثق بتلك الشهادة بعينها لذلك العنوان بعينه. قارنها بخادمك قبل القبول. بعد الوثوق بها، تُستخدم لكل ما يأتي من ذلك الخادم، بما في ذلك الأغلفة. لا يُوثَق بها في أي شيء آخر، والوثوق بخادم واحد لا يؤثر في غيره أبداً.",
     "de": "Kann ein Zertifikat nicht überprüft werden, zeigt dir QuietCast seinen Fingerabdruck und fragt, ob du genau diesem Zertifikat für genau diese Adresse vertraust. Vergleiche ihn vor dem Annehmen mit deinem Server. Einmal vertraut, gilt es für alles von diesem Server, Cover eingeschlossen. Nichts anderes wird dadurch vertraut, und einem Server zu vertrauen betrifft nie einen anderen.",
     "es": "Cuando un certificado no se puede verificar, QuietCast te muestra su huella y te pregunta si confías en ese certificado concreto para esa dirección concreta. Compárala con tu servidor antes de aceptar. Una vez de confianza, se usa para todo lo que venga de ese servidor, portadas incluidas. No sirve para nada más, y confiar en un servidor nunca afecta a otro.",
     "fr": "Lorsqu'un certificat ne peut pas être vérifié, QuietCast vous montre son empreinte et vous demande si vous faites confiance à ce certificat précis pour cette adresse précise. Comparez-la avec votre serveur avant d'accepter. Une fois approuvé, il sert pour tout ce qui vient de ce serveur, pochettes comprises. Rien d'autre n'est approuvé par ce biais, et faire confiance à un serveur n'en affecte jamais un autre.",
@@ -762,7 +686,6 @@
     "tr": "Bir sertifika doğrulanamadığında QuietCast size parmak izini gösterir ve tam o adres için tam o sertifikaya güvenip güvenmediğinizi sorar. Kabul etmeden önce sunucunuzla karşılaştırın. Güvenildikten sonra o sunucudan gelen her şey için, kapaklar dahil, kullanılır. Başka hiçbir şeye güvenilmez ve bir sunucuya güvenmek asla bir başkasını etkilemez."
   },
   "hide the answer": {
-    "ar": "إخفاء الإجابة",
     "de": "Antwort ausblenden",
     "es": "ocultar la respuesta",
     "fr": "masquer la réponse",
@@ -772,7 +695,6 @@
     "tr": "yanıtı gizle"
   },
   "show the answer": {
-    "ar": "إظهار الإجابة",
     "de": "Antwort anzeigen",
     "es": "mostrar la respuesta",
     "fr": "afficher la réponse",
@@ -782,7 +704,6 @@
     "tr": "yanıtı göster"
   },
   "More options": {
-    "ar": "مزيد من الخيارات",
     "de": "Weitere Optionen",
     "es": "Más opciones",
     "fr": "Plus d’options",
@@ -792,7 +713,6 @@
     "tr": "Diğer seçenekler"
   },
   "Jump to letter": {
-    "ar": "الانتقال إلى حرف",
     "de": "Zu Buchstabe springen",
     "es": "Ir a una letra",
     "fr": "Aller à une lettre",
@@ -802,7 +722,6 @@
     "tr": "Harfe atla"
   },
   "Drag to reorder": {
-    "ar": "اسحب لإعادة الترتيب",
     "de": "Ziehen zum Umsortieren",
     "es": "Arrastra para reordenar",
     "fr": "Faites glisser pour réordonner",
@@ -818,8 +737,7 @@
     "it": "Ogni nuovo episodio dei tuoi podcast viene scaricato appena esce, pronto prima che tu esca di casa.",
     "nl": "Elke nieuwe aflevering van je podcasts wordt opgehaald zodra hij verschijnt, klaar voordat je de deur uit gaat.",
     "pt-BR": "Cada episódio novo dos seus podcasts é baixado assim que sai, pronto antes de você sair de casa.",
-    "tr": "Podcast’lerinizin her yeni bölümü yayımlanır yayımlanmaz indirilir; siz evden çıkmadan hazır olur.",
-    "ar": "تُنزَّل كل حلقة جديدة من برامج البودكاست لديك فور صدورها، فتكون جاهزة قبل أن تغادر المنزل."
+    "tr": "Podcast’lerinizin her yeni bölümü yayımlanır yayımlanmaz indirilir; siz evden çıkmadan hazır olur."
   },
   "New episodes, already there": {
     "de": "Neue Folgen, schon da",
@@ -828,7 +746,6 @@
     "it": "I nuovi episodi, già pronti",
     "nl": "Nieuwe afleveringen, al klaar",
     "pt-BR": "Episódios novos, já baixados",
-    "tr": "Yeni bölümler, hazır bekliyor",
-    "ar": "الحلقات الجديدة جاهزة مسبقًا"
+    "tr": "Yeni bölümler, hazır bekliyor"
   }
 }

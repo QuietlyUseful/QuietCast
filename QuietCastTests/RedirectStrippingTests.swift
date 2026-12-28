@@ -30,7 +30,7 @@ struct RedirectStrippingTests {
         return await withCheckedContinuation { continuation in
             switch delegate {
             case .covers:
-                (PinnedURLSession.shared as! URLSessionTransport).delegate.urlSession(
+                (PinnedURLSession.shared.platform as! URLSessionTransport).delegate.urlSession(
                     URLSession.shared, task: task, willPerformHTTPRedirection: response, newRequest: redirected
                 ) { continuation.resume(returning: $0) }
             case .downloads:

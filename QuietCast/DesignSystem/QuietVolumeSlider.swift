@@ -36,14 +36,14 @@ struct QuietVolumeSlider: View {
 private struct SystemVolumeView: UIViewRepresentable {
     let tint: UIColor
 
-    func makeUIView(context: Context) -> MPVolumeView {
-        let view = MPVolumeView(frame: .zero)
+    func makeUIView(context: Context) -> CentredVolumeView {
+        let view = CentredVolumeView(frame: .zero)
         view.showsVolumeSlider = true
         applyTint(to: view)
         return view
     }
 
-    func updateUIView(_ view: MPVolumeView, context: Context) {
+    func updateUIView(_ view: CentredVolumeView, context: Context) {
         applyTint(to: view)
     }
 
@@ -53,5 +53,37 @@ private struct SystemVolumeView: UIViewRepresentable {
         for case let slider as UISlider in view.subviews {
             slider.minimumTrackTintColor = tint
         }
+    }
+}
+
+/// `MPVolumeView` with its slider in the middle of the height it is given.
+///
+/// Left alone it lays the slider out from the top of its bounds. In a row
+/// 44 points high the track sat 13 points above the two glyphs beside it and
+/// the thumb reached out of the top of the row: seen on the developer's phone
+/// in the Output sheet on 28 December 2026, where a card behind the row made
+/// it plain. It had been as far out under the players' transport since
+/// September, with nothing behind it to show it. **The Simulator draws no
+/// slider**, so no tour could have photographed this; only a device shows it.
+final class CentredVolumeView: MPVolumeView {
+    /// The documented place to say where the slider goes.
+    override func volumeSliderRect(forBounds bounds: CGRect) -> CGRect {
+        Self.centred(super.volumeSliderRect(forBounds: bounds), in: bounds)
+    }
+
+    /// And whatever placed it: this holds if a system version stops asking
+    /// the method above.
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        for case let slider as UISlider in subviews {
+            let wanted = Self.centred(slider.frame, in: bounds)
+            if abs(slider.frame.minY - wanted.minY) > 0.5 { slider.frame = wanted }
+        }
+    }
+
+    /// The same rectangle, moved up or down until its middle is the middle
+    /// of `bounds`. Its width, height and horizontal place are the system's.
+    static func centred(_ rect: CGRect, in bounds: CGRect) -> CGRect {
+        CGRect(x: rect.minX, y: bounds.midY - rect.height / 2, width: rect.width, height: rect.height)
     }
 }

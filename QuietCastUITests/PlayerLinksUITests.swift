@@ -34,7 +34,18 @@ final class PlayerLinksUITests: XCTestCase {
         robot.pause(2)
         robot.tapFirstCover()
         robot.pause(2.5)
+        // Someone who may add podcasts has Add a podcast as the first tile of
+        // Shows (1.3, state-of-the-app 3.97), and the first cover is then the
+        // second. This tapped the tile and found no Play on its sheet.
+        let adding = robot.app.navigationBars["Add a podcast"]
+        if adding.exists {
+            adding.buttons["Done"].firstMatch.tap()
+            robot.pause(1.5)
+            robot.tapFirstCover(column: 1)
+            robot.pause(2.5)
+        }
         guard let play = robot.pagePlayButton() else {
+            robot.shot("FAILED-no-play-tab-\(tab)")
             XCTFail("No Play button on the first page of tab \(tab)")
             return false
         }

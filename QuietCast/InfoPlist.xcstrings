@@ -5,12 +5,6 @@
       "comment": "The sentence iOS shows when it asks whether QuietCast may reach devices on the local network.",
       "extractionState": "manual",
       "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "يحتاج QuietCast إلى الوصول إلى الشبكة المحلية للوصول إلى خوادم Navidrome وAudiobookshelf وMusic Assistant عندما تكون على شبكتك المنزلية."
-          }
-        },
         "de": {
           "stringUnit": {
             "state": "translated",

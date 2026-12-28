@@ -1,6 +1,5 @@
 {
   "%@ didn't respond in time. If it's on your home network, check you're connected to it.": {
-    "ar": "لم يستجب %@ في الوقت المناسب. إن كان على شبكتك المنزلية، فتأكّد من اتصالك بها.",
     "de": "%@ hat nicht rechtzeitig geantwortet. Wenn er in deinem Heimnetz ist, prüfe, ob du damit verbunden bist.",
     "es": "%@ no respondió a tiempo. Si está en tu red doméstica, comprueba que estás conectado a ella.",
     "fr": "%@ n’a pas répondu à temps. S’il est sur votre réseau domestique, vérifiez que vous y êtes connecté.",
@@ -10,7 +9,6 @@
     "tr": "%@ zamanında yanıt vermedi. Ev ağınızdaysa, ona bağlı olduğunuzu kontrol edin."
   },
   "%@ refused the connection. Check the port, and that the server is running.": {
-    "ar": "رفض %@ الاتصال. تحقّق من المنفذ ومن أن الخادم يعمل.",
     "de": "%@ hat die Verbindung abgelehnt. Prüfe den Port und ob der Server läuft.",
     "es": "%@ rechazó la conexión. Revisa el puerto y que el servidor esté en marcha.",
     "fr": "%@ a refusé la connexion. Vérifiez le port et que le serveur fonctionne.",
@@ -23,13 +21,6 @@
     "en": {
       "one": "%lld book",
       "other": "%lld books"
-    },
-    "ar": {
-      "one": "كتاب واحد",
-      "two": "كتابان",
-      "few": "%lld كتب",
-      "many": "%lld كتابًا",
-      "other": "%lld كتابًا"
     },
     "de": {
       "one": "%lld Buch",
@@ -65,13 +56,6 @@
       "one": "%lld episode · %@",
       "other": "%lld episodes · %@"
     },
-    "ar": {
-      "one": "حلقة واحدة · %@",
-      "two": "حلقتان · %@",
-      "few": "%lld حلقات · %@",
-      "many": "%lld حلقة · %@",
-      "other": "%lld حلقة · %@"
-    },
     "de": {
       "one": "%lld Folge · %@",
       "other": "%lld Folgen · %@"
@@ -105,13 +89,6 @@
     "en": {
       "one": "%lld track · %@",
       "other": "%lld tracks · %@"
-    },
-    "ar": {
-      "one": "مقطع واحد · %@",
-      "two": "مقطعان · %@",
-      "few": "%lld مقاطع · %@",
-      "many": "%lld مقطعًا · %@",
-      "other": "%lld مقطعًا · %@"
     },
     "de": {
       "one": "%lld Titel · %@",
@@ -147,13 +124,6 @@
       "one": "%lld item in %@ · %@ · kept on this device only",
       "other": "%lld items in %@ · %@ · kept on this device only"
     },
-    "ar": {
-      "one": "عنصر واحد في %@ · %@ · محفوظ على هذا الجهاز فقط",
-      "two": "عنصران في %@ · %@ · محفوظان على هذا الجهاز فقط",
-      "few": "%lld عناصر في %@ · %@ · محفوظة على هذا الجهاز فقط",
-      "many": "%lld عنصرًا في %@ · %@ · محفوظة على هذا الجهاز فقط",
-      "other": "%lld عنصرًا في %@ · %@ · محفوظة على هذا الجهاز فقط"
-    },
     "de": {
       "one": "%lld Objekt in %@ · %@ · nur auf diesem Gerät",
       "other": "%lld Objekte in %@ · %@ · nur auf diesem Gerät"
@@ -184,7 +154,6 @@
     }
   },
   "%lld of %lld files downloaded": {
-    "ar": "نُزّل %lld من %lld ملفًا",
     "de": "%lld von %lld Dateien geladen",
     "es": "%lld de %lld archivos descargados",
     "fr": "%lld fichiers sur %lld téléchargés",
@@ -194,7 +163,6 @@
     "tr": "%lld/%lld dosya indirildi"
   },
   "%lld of %lld files · plays offline to %@": {
-    "ar": "%lld من %lld ملفًا · يعمل دون اتصال حتى %@",
     "de": "%lld von %lld Dateien · offline bis %@",
     "es": "%lld de %lld archivos · sin conexión hasta %@",
     "fr": "%lld fichiers sur %lld · hors ligne jusqu’à %@",
@@ -204,7 +172,6 @@
     "tr": "%lld/%lld dosya · çevrimdışı %@ kadar"
   },
   "%lld selected · %@": {
-    "ar": "%lld محدد · %@",
     "de": "%lld ausgewählt · %@",
     "es": "%lld seleccionados · %@",
     "fr": "%lld sélectionnés · %@",
@@ -214,7 +181,6 @@
     "tr": "%lld seçildi · %@"
   },
   "%lld%%": {
-    "ar": "%lld%%",
     "de": "%lld %%",
     "es": "%lld %%",
     "fr": "%lld %%",
@@ -224,7 +190,6 @@
     "tr": "%lld%%"
   },
   "%lld%% · %@": {
-    "ar": "%lld%% · %@",
     "de": "%lld %% · %@",
     "es": "%lld %% · %@",
     "fr": "%lld %% · %@",
@@ -234,7 +199,6 @@
     "tr": "%lld%% · %@"
   },
   "%lld/%lld files": {
-    "ar": "%lld/%lld ملفات",
     "de": "%lld/%lld Dateien",
     "es": "%lld/%lld archivos",
     "fr": "%lld/%lld fichiers",
@@ -244,7 +208,6 @@
     "tr": "%lld/%lld dosya"
   },
   "%lldm": {
-    "ar": "%lld د",
     "de": "%lld Min.",
     "es": "%lld min",
     "fr": "%lld min",
@@ -254,7 +217,6 @@
     "tr": "%lld dk"
   },
   "API key": {
-    "ar": "مفتاح API",
     "de": "API-Schlüssel",
     "es": "Clave de API",
     "fr": "Clé d’API",
@@ -264,7 +226,6 @@
     "tr": "API anahtarı"
   },
   "Audiobookshelf signs in with a username and password.": {
-    "ar": "يسجّل Audiobookshelf الدخول باسم مستخدم وكلمة سر.",
     "de": "Audiobookshelf meldet sich mit Benutzername und Passwort an.",
     "es": "Audiobookshelf inicia sesión con usuario y contraseña.",
     "fr": "Audiobookshelf se connecte avec un nom d’utilisateur et un mot de passe.",
@@ -274,7 +235,6 @@
     "tr": "Audiobookshelf kullanıcı adı ve parolayla oturum açar."
   },
   "Cancelled": {
-    "ar": "أُلغي",
     "de": "Abgebrochen",
     "es": "Cancelado",
     "fr": "Annulé",
@@ -284,7 +244,6 @@
     "tr": "İptal edildi"
   },
   "Downloading, %lld percent": {
-    "ar": "جارٍ التنزيل، %lld بالمئة",
     "de": "Wird geladen, %lld Prozent",
     "es": "Descargando, %lld por ciento",
     "fr": "Téléchargement, %lld pour cent",
@@ -294,7 +253,6 @@
     "tr": "İndiriliyor, yüzde %lld"
   },
   "End of chapter": {
-    "ar": "نهاية الفصل",
     "de": "Ende des Kapitels",
     "es": "Final del capítulo",
     "fr": "Fin du chapitre",
@@ -304,7 +262,6 @@
     "tr": "Bölüm sonu"
   },
   "End of track": {
-    "ar": "نهاية المقطع",
     "de": "Ende des Titels",
     "es": "Final de la pista",
     "fr": "Fin de la piste",
@@ -314,7 +271,6 @@
     "tr": "Parça sonu"
   },
   "Keychain error: %@": {
-    "ar": "خطأ في سلسلة المفاتيح: %@",
     "de": "Schlüsselbundfehler: %@",
     "es": "Error del llavero: %@",
     "fr": "Erreur du trousseau : %@",
@@ -324,7 +280,6 @@
     "tr": "Anahtar Zinciri hatası: %@"
   },
   "Lossless": {
-    "ar": "بلا فقدان",
     "de": "Verlustfrei",
     "es": "Sin pérdida",
     "fr": "Sans perte",
@@ -334,7 +289,6 @@
     "tr": "Kayıpsız"
   },
   "Navidrome doesn't use bearer tokens. Use a password or an API key.": {
-    "ar": "لا يستخدم Navidrome رموز الحامل. استخدم كلمة سر أو مفتاح API.",
     "de": "Navidrome nutzt keine Bearer-Tokens. Verwende ein Passwort oder einen API-Schlüssel.",
     "es": "Navidrome no usa tokens de portador. Usa una contraseña o una clave de API.",
     "fr": "Navidrome n’utilise pas de jetons porteurs. Utilisez un mot de passe ou une clé d’API.",
@@ -344,7 +298,6 @@
     "tr": "Navidrome taşıyıcı belirteç kullanmaz. Parola veya API anahtarı kullanın."
   },
   "Nothing to download.": {
-    "ar": "لا شيء لتنزيله.",
     "de": "Nichts zu laden.",
     "es": "Nada que descargar.",
     "fr": "Rien à télécharger.",
@@ -354,7 +307,6 @@
     "tr": "İndirilecek bir şey yok."
   },
   "Password": {
-    "ar": "كلمة السر",
     "de": "Passwort",
     "es": "Contraseña",
     "fr": "Mot de passe",
@@ -364,7 +316,6 @@
     "tr": "Parola"
   },
   "Server returned %lld.": {
-    "ar": "أعاد الخادم %lld.",
     "de": "Der Server antwortete mit %lld.",
     "es": "El servidor devolvió %lld.",
     "fr": "Le serveur a renvoyé %lld.",
@@ -374,7 +325,6 @@
     "tr": "Sunucu %lld döndürdü."
   },
   "Sign-in expired.": {
-    "ar": "انتهت صلاحية تسجيل الدخول.",
     "de": "Anmeldung abgelaufen.",
     "es": "El inicio de sesión caducó.",
     "fr": "La connexion a expiré.",
@@ -384,7 +334,6 @@
     "tr": "Oturum süresi doldu."
   },
   "That item has no playable audio tracks.": {
-    "ar": "لا يحتوي هذا العنصر على مقاطع صوتية قابلة للتشغيل.",
     "de": "Dieses Objekt hat keine abspielbaren Audiospuren.",
     "es": "Ese elemento no tiene pistas de audio reproducibles.",
     "fr": "Cet élément n’a aucune piste audio lisible.",
@@ -394,7 +343,6 @@
     "tr": "Bu öğede oynatılabilir ses parçası yok."
   },
   "The download stopped before the file was complete.": {
-    "ar": "توقف التنزيل قبل اكتمال الملف.",
     "de": "Der Download brach ab, bevor die Datei vollständig war.",
     "es": "La descarga se detuvo antes de completar el archivo.",
     "fr": "Le téléchargement s’est arrêté avant la fin du fichier.",
@@ -404,7 +352,6 @@
     "tr": "İndirme, dosya tamamlanmadan durdu."
   },
   "The server sent a response that wasn't HTTP.": {
-    "ar": "أرسل الخادم ردًا ليس HTTP.",
     "de": "Der Server hat eine Antwort gesendet, die kein HTTP war.",
     "es": "El servidor envió una respuesta que no era HTTP.",
     "fr": "Le serveur a envoyé une réponse qui n’était pas du HTTP.",
@@ -414,7 +361,6 @@
     "tr": "Sunucu HTTP olmayan bir yanıt gönderdi."
   },
   "The server sent an empty file.": {
-    "ar": "أرسل الخادم ملفًا فارغًا.",
     "de": "Der Server hat eine leere Datei gesendet.",
     "es": "El servidor envió un archivo vacío.",
     "fr": "Le serveur a envoyé un fichier vide.",
@@ -424,7 +370,6 @@
     "tr": "Sunucu boş bir dosya gönderdi."
   },
   "The stored credential could not be read.": {
-    "ar": "تعذّرت قراءة بيانات الاعتماد المحفوظة.",
     "de": "Die gespeicherten Zugangsdaten konnten nicht gelesen werden.",
     "es": "No se pudo leer la credencial guardada.",
     "fr": "L’identifiant enregistré n’a pas pu être lu.",
@@ -434,7 +379,6 @@
     "tr": "Kayıtlı kimlik bilgisi okunamadı."
   },
   "This device couldn't play the downloaded file.": {
-    "ar": "تعذّر على هذا الجهاز تشغيل الملف المنزّل.",
     "de": "Dieses Gerät konnte die geladene Datei nicht abspielen.",
     "es": "Este dispositivo no pudo reproducir el archivo descargado.",
     "fr": "Cet appareil n’a pas pu lire le fichier téléchargé.",
@@ -444,7 +388,6 @@
     "tr": "Bu cihaz indirilen dosyayı oynatamadı."
   },
   "Timer": {
-    "ar": "المؤقت",
     "de": "Timer",
     "es": "Temporizador",
     "fr": "Minuteur",
@@ -454,7 +397,6 @@
     "tr": "Zamanlayıcı"
   },
   "Track %lld of %lld": {
-    "ar": "المقطع %lld من %lld",
     "de": "Titel %lld von %lld",
     "es": "Pista %lld de %lld",
     "fr": "Piste %lld sur %lld",
@@ -464,7 +406,6 @@
     "tr": "%lld/%lld. parça"
   },
   "Wait": {
-    "ar": "انتظار",
     "de": "Warten",
     "es": "Espera",
     "fr": "Attente",
@@ -474,7 +415,6 @@
     "tr": "Bekle"
   },
   "Waiting": {
-    "ar": "في الانتظار",
     "de": "Wartet",
     "es": "En espera",
     "fr": "En attente",
@@ -484,7 +424,6 @@
     "tr": "Bekliyor"
   },
   "Your Audiobookshelf address. QuietCast exchanges your password for a token and stores only the token.": {
-    "ar": "عنوان Audiobookshelf الخاص بك. يستبدل QuietCast كلمة السر برمز ويحفظ الرمز فقط.",
     "de": "Deine Audiobookshelf-Adresse. QuietCast tauscht dein Passwort gegen ein Token und speichert nur das Token.",
     "es": "Tu dirección de Audiobookshelf. QuietCast cambia tu contraseña por un token y guarda solo el token.",
     "fr": "Votre adresse Audiobookshelf. QuietCast échange votre mot de passe contre un jeton et ne conserve que le jeton.",

@@ -26,9 +26,16 @@ enum PinnedStream {
 
     /// The item to play `url` with.
     ///
-    /// - Parameter pins: whose pins to consult. `PinnedHosts.shared` but for
-    ///   a test.
-    static func playerItem(for url: URL, pins: PinnedHosts = .shared) -> AVPlayerItem {
+    /// - Parameters:
+    ///   - pins: whose pins to consult. `PinnedHosts.shared` but for a test.
+    ///   - purged: returns once the shared cookie jar and URL cache earlier
+    ///     builds wrote to are empty. `LegacyHTTPState.ensurePurged` but for
+    ///     a test.
+    static func playerItem(
+        for url: URL,
+        pins: PinnedHosts = .shared,
+        purged: () -> Void = LegacyHTTPState.ensurePurged
+    ) -> AVPlayerItem {
         guard needsLoader(url, pins: pins) else {
             // **Precise, for a file on the device** (§3.100). An MP3 of
             // varying bit rate with no index is seeked by estimate: on a real
@@ -38,6 +45,14 @@ enum PinnedStream {
             guard !url.isFileURL else {
                 return AVPlayerItem(asset: AVURLAsset(url: url, options: [AVURLAssetPreferPreciseDurationAndTimingKey: true]))
             }
+            // **Not before the launch purge has finished** (1.4, FI4). This
+            // is the one request in the app made by AVFoundation's own
+            // networking, which reads the default cookie jar for the
+            // address: a refresh-token cookie an old build left there would
+            // go with it. The purge runs off the main thread now, so it is
+            // waited for here; once it has run this is a lock and a flag,
+            // and a file on the device, above, never comes this way.
+            purged()
             // Named in the server's logs as QuietCast rather than as
             // "AppleCoreMedia", like every other request the app makes (C5).
             return AVPlayerItem(asset: AVURLAsset(url: url, options: [AVURLAssetHTTPUserAgentKey: ServerHTTPClient.userAgent]))
@@ -47,8 +62,14 @@ enum PinnedStream {
 
     /// Whether `url` is on a server whose certificate the listener pinned.
     /// A file, or anything not over TLS, never is.
-    static func needsLoader(_ url: URL, pins: PinnedHosts) -> Bool {
-        url.scheme?.lowercased() == "https" && pins.fingerprint(for: url) != nil
+    /// A pinned certificate, or a header the listener asked for (1.4, F12):
+    /// `AVURLAsset` has no supported way to send one, and the loader's own
+    /// session does. Without this a book behind Cloudflare Access listed,
+    /// drew its cover and would not play.
+    static func needsLoader(_ url: URL, pins: PinnedHosts, headers: RequestHeaders = .shared) -> Bool {
+        guard let scheme = url.scheme?.lowercased() else { return false }
+        if scheme == "https", pins.fingerprint(for: url) != nil { return true }
+        return (scheme == "https" || scheme == "http") && headers.hasHeaders(for: url)
     }
 }
 
@@ -125,7 +146,7 @@ final class PinnedStreamLoader: NSObject, AVAssetResourceLoaderDelegate, @unchec
     ) -> Bool {
         guard loadingRequest.request.url?.scheme == PinnedStream.scheme else { return false }
         let range = Self.byteRange(for: loadingRequest.dataRequest)
-        var request = URLRequest(url: source)
+        var request = RequestHeaders.shared.applied(to: URLRequest(url: source))
         request.setValue(range.header, forHTTPHeaderField: "Range")
         let task = transport.dataTask(with: request, owner: self)
         loads[task.taskIdentifier] = Load(request: loadingRequest, task: task, start: range.start, end: range.end)

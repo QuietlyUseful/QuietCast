@@ -1,11 +1,10 @@
 {
-  "Rename playlist": {"ar": "إعادة تسمية قائمة التشغيل", "de": "Playlist umbenennen", "es": "Renombrar lista", "fr": "Renommer la liste", "it": "Rinomina playlist", "nl": "Playlist hernoemen", "pt-BR": "Renomear playlist", "tr": "Çalma listesini yeniden adlandır"},
-  "Delete playlist": {"ar": "حذف قائمة التشغيل", "de": "Playlist löschen", "es": "Eliminar lista", "fr": "Supprimer la liste", "it": "Elimina playlist", "nl": "Playlist verwijderen", "pt-BR": "Apagar playlist", "tr": "Çalma listesini sil"},
-  "Rename": {"ar": "إعادة تسمية", "de": "Umbenennen", "es": "Renombrar", "fr": "Renommer", "it": "Rinomina", "nl": "Hernoemen", "pt-BR": "Renomear", "tr": "Yeniden adlandır"},
-  "Name": {"ar": "الاسم", "de": "Name", "es": "Nombre", "fr": "Nom", "it": "Nome", "nl": "Naam", "pt-BR": "Nome", "tr": "Ad"},
-  "Delete %@?": {"ar": "هل تريد حذف %@؟", "de": "%@ löschen?", "es": "¿Eliminar %@?", "fr": "Supprimer %@ ?", "it": "Eliminare %@?", "nl": "%@ verwijderen?", "pt-BR": "Apagar %@?", "tr": "%@ silinsin mi?"},
+  "Rename playlist": {"de": "Playlist umbenennen", "es": "Renombrar lista", "fr": "Renommer la liste", "it": "Rinomina playlist", "nl": "Playlist hernoemen", "pt-BR": "Renomear playlist", "tr": "Çalma listesini yeniden adlandır"},
+  "Delete playlist": {"de": "Playlist löschen", "es": "Eliminar lista", "fr": "Supprimer la liste", "it": "Elimina playlist", "nl": "Playlist verwijderen", "pt-BR": "Apagar playlist", "tr": "Çalma listesini sil"},
+  "Rename": {"de": "Umbenennen", "es": "Renombrar", "fr": "Renommer", "it": "Rinomina", "nl": "Hernoemen", "pt-BR": "Renomear", "tr": "Yeniden adlandır"},
+  "Name": {"de": "Name", "es": "Nombre", "fr": "Nom", "it": "Nome", "nl": "Naam", "pt-BR": "Nome", "tr": "Ad"},
+  "Delete %@?": {"de": "%@ löschen?", "es": "¿Eliminar %@?", "fr": "Supprimer %@ ?", "it": "Eliminare %@?", "nl": "%@ verwijderen?", "pt-BR": "Apagar %@?", "tr": "%@ silinsin mi?"},
   "It will be removed from your server, for every app that plays from it.": {
-    "ar": "ستُحذف من خادمك، لكل تطبيق يشغّل منها.",
     "de": "Sie wird von deinem Server entfernt, für jede App, die daraus abspielt.",
     "es": "Se eliminará de tu servidor, para todas las apps que la reproducen.",
     "fr": "Elle sera supprimée de votre serveur, pour toutes les apps qui la lisent.",
@@ -14,12 +13,12 @@
     "pt-BR": "Ela será removida do seu servidor, para todos os apps que a reproduzem.",
     "tr": "Sunucunuzdan kaldırılır, ondan çalan her uygulama için."
   },
-  "Renamed to %@": {"ar": "تمت إعادة التسمية إلى %@", "de": "Umbenannt in %@", "es": "Renombrada como %@", "fr": "Renommée %@", "it": "Rinominata in %@", "nl": "Hernoemd naar %@", "pt-BR": "Renomeada para %@", "tr": "%@ olarak yeniden adlandırıldı"},
-  "Couldn't rename %@": {"ar": "تعذّرت إعادة تسمية %@", "de": "%@ konnte nicht umbenannt werden", "es": "No se pudo renombrar %@", "fr": "Impossible de renommer %@", "it": "Impossibile rinominare %@", "nl": "Kon %@ niet hernoemen", "pt-BR": "Não foi possível renomear %@", "tr": "%@ yeniden adlandırılamadı"},
-  "Deleted %@": {"ar": "تم حذف %@", "de": "%@ gelöscht", "es": "Se eliminó %@", "fr": "%@ supprimée", "it": "%@ eliminata", "nl": "%@ verwijderd", "pt-BR": "%@ apagada", "tr": "%@ silindi"},
-  "Couldn't delete %@": {"ar": "تعذّر حذف %@", "de": "%@ konnte nicht gelöscht werden", "es": "No se pudo eliminar %@", "fr": "Impossible de supprimer %@", "it": "Impossibile eliminare %@", "nl": "Kon %@ niet verwijderen", "pt-BR": "Não foi possível apagar %@", "tr": "%@ silinemedi"},
-  "Removed %@": {"ar": "تمت إزالة %@", "de": "%@ entfernt", "es": "Se quitó %@", "fr": "%@ retiré", "it": "%@ rimosso", "nl": "%@ verwijderd", "pt-BR": "%@ removida", "tr": "%@ kaldırıldı"},
-  "Top songs": {"ar": "أشهر الأغاني", "de": "Top-Songs", "es": "Canciones destacadas", "fr": "Titres populaires", "it": "Brani più ascoltati", "nl": "Topnummers", "pt-BR": "Músicas populares", "tr": "Popüler şarkılar"},
-  "More": {"ar": "المزيد", "de": "Mehr", "es": "Más", "fr": "Plus", "it": "Altro", "nl": "Meer", "pt-BR": "Mais", "tr": "Daha fazla"},
-  "Jump to letter": {"ar": "الانتقال إلى حرف", "de": "Zu Buchstabe springen", "es": "Ir a una letra", "fr": "Aller à une lettre", "it": "Vai a una lettera", "nl": "Naar letter springen", "pt-BR": "Ir para uma letra", "tr": "Harfe atla"}
+  "Renamed to %@": {"de": "Umbenannt in %@", "es": "Renombrada como %@", "fr": "Renommée %@", "it": "Rinominata in %@", "nl": "Hernoemd naar %@", "pt-BR": "Renomeada para %@", "tr": "%@ olarak yeniden adlandırıldı"},
+  "Couldn't rename %@": {"de": "%@ konnte nicht umbenannt werden", "es": "No se pudo renombrar %@", "fr": "Impossible de renommer %@", "it": "Impossibile rinominare %@", "nl": "Kon %@ niet hernoemen", "pt-BR": "Não foi possível renomear %@", "tr": "%@ yeniden adlandırılamadı"},
+  "Deleted %@": {"de": "%@ gelöscht", "es": "Se eliminó %@", "fr": "%@ supprimée", "it": "%@ eliminata", "nl": "%@ verwijderd", "pt-BR": "%@ apagada", "tr": "%@ silindi"},
+  "Couldn't delete %@": {"de": "%@ konnte nicht gelöscht werden", "es": "No se pudo eliminar %@", "fr": "Impossible de supprimer %@", "it": "Impossibile eliminare %@", "nl": "Kon %@ niet verwijderen", "pt-BR": "Não foi possível apagar %@", "tr": "%@ silinemedi"},
+  "Removed %@": {"de": "%@ entfernt", "es": "Se quitó %@", "fr": "%@ retiré", "it": "%@ rimosso", "nl": "%@ verwijderd", "pt-BR": "%@ removida", "tr": "%@ kaldırıldı"},
+  "Top songs": {"de": "Top-Songs", "es": "Canciones destacadas", "fr": "Titres populaires", "it": "Brani più ascoltati", "nl": "Topnummers", "pt-BR": "Músicas populares", "tr": "Popüler şarkılar"},
+  "More": {"de": "Mehr", "es": "Más", "fr": "Plus", "it": "Altro", "nl": "Meer", "pt-BR": "Mais", "tr": "Daha fazla"},
+  "Jump to letter": {"de": "Zu Buchstabe springen", "es": "Ir a una letra", "fr": "Aller à une lettre", "it": "Vai a una lettera", "nl": "Naar letter springen", "pt-BR": "Ir para uma letra", "tr": "Harfe atla"}
 }

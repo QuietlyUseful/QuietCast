@@ -49,6 +49,36 @@ public enum ServerCredential: Hashable, Codable, Sendable {
         }
     }
 
+    /// Whether the listener signs in to this server with an API key.
+    ///
+    /// Navidrome's is kept as one. Audiobookshelf's is kept as the bearer
+    /// token it is sent as, so the token itself is asked: a key says
+    /// `type: api` (§3.114). The server's page and what is said when the
+    /// server refuses both depend on it: a phone signed in by a key was told
+    /// "That username or password was rejected" and offered a password field
+    /// (seen on the developer's phone, 2026-12-27).
+    public var isAPIKey: Bool {
+        switch self {
+        case .apiKey: true
+        case let .bearerToken(token): Self.isAudiobookshelfAPIKey(token)
+        case .password, .audiobookshelfTokens: false
+        }
+    }
+
+    /// An Audiobookshelf API key is a JWT whose payload says `"type": "api"`
+    /// (`TokenManager.js`, and a key made on 3.0.1). Read, never checked:
+    /// only the server can say whether it is good.
+    static func isAudiobookshelfAPIKey(_ token: String) -> Bool {
+        let parts = token.split(separator: ".", omittingEmptySubsequences: false)
+        guard parts.count == 3 else { return false }
+        var payload = parts[1].replacingOccurrences(of: "-", with: "+").replacingOccurrences(of: "_", with: "/")
+        payload += String(repeating: "=", count: (4 - payload.count % 4) % 4)
+        guard let data = Data(base64Encoded: payload),
+              let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any]
+        else { return false }
+        return object["type"] as? String == "api"
+    }
+
     /// The token to send as `Authorization: Bearer`, if this credential has one.
     public var accessToken: String? {
         switch self {
@@ -82,11 +112,19 @@ public protocol CredentialStoring: Sendable {
     /// nothing able to name it, let alone clear it. See
     /// `ServerStore.discardOrphanedCredentials`.
     func storedServerIDs() throws -> Set<UUID>
+
+    /// The headers the listener asked to be sent to this server's main
+    /// address (`RequestHeaders`). Their values are secrets: kept as the
+    /// sign-in is, and removed with it by `delete(for:)`.
+    func requestHeaders(for serverID: UUID) throws -> [RequestHeader]
+    /// None removes what was kept.
+    func saveRequestHeaders(_ headers: [RequestHeader], for serverID: UUID) throws
 }
 
 /// In-memory double for tests and previews.
 public final class InMemoryCredentialStore: CredentialStoring, @unchecked Sendable {
     private var storage: [UUID: ServerCredential] = [:]
+    private var headers: [UUID: [RequestHeader]] = [:]
     private let lock = NSLock()
 
     public init(seed: [UUID: ServerCredential] = [:]) {
@@ -109,11 +147,24 @@ public final class InMemoryCredentialStore: CredentialStoring, @unchecked Sendab
         lock.lock()
         defer { lock.unlock() }
         storage.removeValue(forKey: serverID)
+        headers.removeValue(forKey: serverID)
     }
 
     public func storedServerIDs() throws -> Set<UUID> {
         lock.lock()
         defer { lock.unlock() }
-        return Set(storage.keys)
+        return Set(storage.keys).union(headers.keys)
+    }
+
+    public func requestHeaders(for serverID: UUID) throws -> [RequestHeader] {
+        lock.lock()
+        defer { lock.unlock() }
+        return headers[serverID] ?? []
+    }
+
+    public func saveRequestHeaders(_ headers: [RequestHeader], for serverID: UUID) throws {
+        lock.lock()
+        defer { lock.unlock() }
+        self.headers[serverID] = headers.isEmpty ? nil : headers
     }
 }

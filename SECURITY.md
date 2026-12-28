@@ -9,19 +9,26 @@ put someone's server or password at risk.
 
 ## How QuietCast treats your server and your password
 
-QuietCast talks to nothing but the servers you add. There is no backend of its
+QuietCast talks to the servers you add: Navidrome, Audiobookshelf and, if you
+connect one, your own Music Assistant. There is one stated exception: when an
+Audiobookshelf admin searches for a podcast to add, each result's cover is
+fetched from the podcast directory's image servers, over HTTPS, with no
+credential and no cookie kept (`PodcastArtwork` in
+`QuietCastCore/Podcasts/PodcastDirectory.swift`). There is no backend of its
 own, no account, no analytics, no crash reporter and no third-party code: the
 only frameworks it links are Apple's. Where to look for each claim:
 
 | Claim | Where it is in the code |
 |---|---|
-| Passwords and tokens live in the **Keychain**, marked **this device only**: never synced to iCloud Keychain and never restored onto another device | `QuietCastCore/Servers/KeychainCredentialStore.swift` |
+| Passwords, API keys, tokens and any request headers you add live in the **Keychain**, marked **this device only**: never synced to iCloud Keychain and never restored onto another device | `QuietCastCore/Servers/KeychainCredentialStore.swift` |
 | Server addresses and usernames are kept in app settings; an address with a password inside it is refused, so none of them holds one | `QuietCastCore/Servers/ServerStore.swift` |
-| **HTTPS everywhere**, with one exception the system grants: plain HTTP to addresses on your local network. Arbitrary insecure loads are not allowed | `QuietCast/Info.plist`, `QuietCastCore/Servers/ServerTrust.swift` |
+| **HTTPS everywhere**, with three exceptions and no more: plain HTTP to addresses on your local network and, since 1.4, to a Tailscale name (`ts.net`) or a Tailscale address (`100.64.0.0/10`), where Tailscale encrypts what passes between your devices. Arbitrary insecure loads are not allowed, and the app works out what iOS will allow from the same settings, so it can say so as you type | `QuietCast/Info.plist`, `PlaintextPolicy` in `QuietCastCore/Servers/ServerTrust.swift` |
 | **Self-signed certificates** are trusted only after you approve them, by **SHA-256 fingerprint**, per host and port, and the pin is enforced for browsing, streaming and background downloads alike | `ServerTrust.swift`, `PinnedURLSession.swift`, `QuietCastCore/Playback/PinnedStream.swift` |
 | A changed certificate on a pinned server is reported as a changed certificate, not silently accepted | `ServerTrust.swift` |
 | **Credentials are never written to disk inside a URL.** Cover-art and stream URLs are signed only at the moment of the request; anything saved goes through redaction first | `QuietCastCore/Servers/CredentialRedaction.swift` |
-| The `Authorization` header is dropped when a redirect leaves your server | `RedirectPolicy` in `ServerTrust.swift` |
+| The `Authorization` header, and any request headers you added, are dropped when a redirect leaves your server | `RedirectPolicy` in `ServerTrust.swift`, `QuietCastCore/Servers/RequestHeaders.swift` |
+| **Request headers** (a service token for an access gateway, since 1.4) are sent only to the server's main address, never to its address at home | `RequestHeaders.swift` |
+| **An address at home** (since 1.4) is used when the server answers there. The question asked of it carries no password or key, and the name of your Wi-Fi is never read | `QuietCastCore/Servers/AddressProbe.swift`, `ServerRoute` in `MediaServer.swift` |
 | Network sessions are ephemeral, with no shared URL cache or cookie jar, so nothing your server sends lingers in the system's caches | `PinnedURLSession.swift`, `ServerHTTPClient.swift` |
 | Logs never carry addresses, paths, titles or server text: an error is logged by its kind and code only, and a test reads the source to keep it that way | `LogSafe` in `QuietCastCore/App/StoreFile.swift` |
 | Downloaded audio is excluded from iCloud backup, and encrypted until the phone is first unlocked after a restart | `QuietCastCore/Downloads/DownloadStore.swift` |
@@ -56,5 +63,7 @@ fully, and that is checked on a device rather than claimed from tests.
   malformed and hostile responses, but it cannot protect you from your own server.
 - Plain HTTP on your local network is exactly that: unencrypted. The app says
   so when you add such a server.
+- Plain HTTP over Tailscale is encrypted by Tailscale between your devices,
+  and by nothing else.
 - The demo servers mentioned in the README belong to their own communities, not
   to this project.

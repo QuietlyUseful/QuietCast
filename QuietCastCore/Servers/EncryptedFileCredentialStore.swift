@@ -56,9 +56,35 @@ public final class EncryptedFileCredentialStore: CredentialStoring, @unchecked S
     public func delete(for serverID: UUID) throws {
         lock.lock()
         defer { lock.unlock() }
-        let url = file(for: serverID)
-        guard FileManager.default.fileExists(atPath: url.path(percentEncoded: false)) else { return }
-        try FileManager.default.removeItem(at: url)
+        for url in [file(for: serverID), headersFile(for: serverID)]
+        where FileManager.default.fileExists(atPath: url.path(percentEncoded: false)) {
+            try FileManager.default.removeItem(at: url)
+        }
+    }
+
+    public func requestHeaders(for serverID: UUID) throws -> [RequestHeader] {
+        lock.lock()
+        defer { lock.unlock() }
+        guard let sealed = try? Data(contentsOf: headersFile(for: serverID)),
+              let opened = sealing.open(sealed),
+              let headers = try? JSONDecoder().decode([RequestHeader].self, from: opened)
+        else { return [] }
+        return headers
+    }
+
+    public func saveRequestHeaders(_ headers: [RequestHeader], for serverID: UUID) throws {
+        lock.lock()
+        defer { lock.unlock() }
+        let url = headersFile(for: serverID)
+        guard !headers.isEmpty else {
+            if FileManager.default.fileExists(atPath: url.path(percentEncoded: false)) {
+                try FileManager.default.removeItem(at: url)
+            }
+            return
+        }
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let sealed = try sealing.seal(try JSONEncoder().encode(headers))
+        try sealed.write(to: url, options: .atomic)
     }
 
     public func storedServerIDs() throws -> Set<UUID> {
@@ -66,12 +92,19 @@ public final class EncryptedFileCredentialStore: CredentialStoring, @unchecked S
         defer { lock.unlock() }
         let names = (try? FileManager.default.contentsOfDirectory(atPath: directory.path(percentEncoded: false))) ?? []
         return Set(names.compactMap { name in
-            guard name.hasSuffix(".sealed") else { return nil }
-            return UUID(uuidString: String(name.dropLast(".sealed".count)))
+            // Headers left with no sign-in are swept as a sign-in is.
+            for suffix in [".headers.sealed", ".sealed"] where name.hasSuffix(suffix) {
+                return UUID(uuidString: String(name.dropLast(suffix.count)))
+            }
+            return nil
         })
     }
 
     private func file(for serverID: UUID) -> URL {
         directory.appending(path: "\(serverID.uuidString).sealed")
+    }
+
+    private func headersFile(for serverID: UUID) -> URL {
+        directory.appending(path: "\(serverID.uuidString).headers.sealed")
     }
 }

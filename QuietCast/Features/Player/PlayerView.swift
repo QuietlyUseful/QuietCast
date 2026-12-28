@@ -62,8 +62,7 @@ struct PlayerView: View {
                             controller: controller,
                             artworkURL: resolvedArtwork,
                             fitting: Self.fittingHeight(in: proxy.size),
-                            spacing: Self.rowSpacing(in: proxy.size, typeSize: typeSize),
-                            chooseSpeaker: { activeSheet = .speakers }
+                            spacing: Self.rowSpacing(in: proxy.size, typeSize: typeSize)
                         )
                         .padding(.horizontal, 24)
                         .padding(.vertical, Self.verticalPadding)
@@ -85,10 +84,9 @@ struct PlayerView: View {
                 .navigationTitle("Now Playing")
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
+                    outputButton
                     dismissButton
-                    moreButton
                     queueButton
-                    lyricsButton
                     originTitle
                 }
             } else if let item = controller.item {
@@ -139,10 +137,9 @@ struct PlayerView: View {
                 .navigationTitle("Now Playing")
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
+                    outputButton
                     dismissButton
-                    moreButton
                     queueButton
-                    lyricsButton
                     originTitle
                 }
             } else {
@@ -202,20 +199,7 @@ struct PlayerView: View {
             }
             resolvedArtwork = await servers.artworkURL(for: item)
         }
-        .confirmationDialog(
-            "Remove this download?",
-            isPresented: $confirmingRemoveDownload,
-            titleVisibility: .visible
-        ) {
-            Button("Remove download", role: .destructive) {
-                guard let item = controller.item else { return }
-                QuietHaptics.removal.play()
-                Task { await downloads.remove(item.id) }
-            }
-            Button("Cancel", role: .cancel) {}
-        } message: {
-            Text("The audio file is deleted from this device. It stays on your server.")
-        }
+        .confirmsRemovingDownload(isPresented: $confirmingRemoveDownload, of: controller)
     }
 
     private var sheetAccent: Color {
@@ -234,29 +218,37 @@ struct PlayerView: View {
         QuietCoverStack(fitting: fitting, spacing: spacing) {
             artwork(for: item)
 
-            VStack(spacing: spacing) {
-                PlayerTitles(item: item, links: PlayerLinks(current: controller.queue.current, item: item))
+            // Five bands under the cover, and no more (1.4, the quiet
+            // player): what it is, where it comes from, where in it, the
+            // transport, and four actions. A band is a kind of thing, not a
+            // row: the last may be two rows at a large text size.
+            PlayerBandStack(spacing: spacing, budget: PlayerBandStack.budget(fitting: fitting, spacing: spacing)) {
+                PlayerTitles(item: item, links: links)
+                    .playerBand("player.titles")
 
-                PlayerInfoLine(item: item)
+                PlayerInfoLine(item: item, chapter: controller.currentChapter?.title)
+                    .playerBand("player.status")
 
-                if let chapter = controller.currentChapter {
-                    Text(chapter.title)
-                        .font(QuietTypography.caption)
-                        .foregroundStyle(QuietColours.textSecondary)
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 5)
-                        .quietGlassControl(interactive: false)
+                VStack(spacing: QuietMetrics.Spacing.row) {
+                    scrubber
+                    seekUndo
                 }
+                .playerBand("player.scrubber")
 
-                scrubber
-                seekUndo
                 musicTransport
-                // Not through CarPlay, where the car sets the volume and the system
-                // slider hides itself (`PlaybackController.phoneSetsVolume`).
-                if controller.phoneSetsVolume {
-                    QuietVolumeSlider(tint: QuietAccent(item.kind).colour)
-                }
-                musicControlRow
+                    .playerBand("player.transport")
+
+                // The volume slider that was here is in the Output sheet:
+                // the phone's own buttons set the volume, and a row of the
+                // player's height was a second way to do it.
+                PlayerActionsBand(
+                    controller: controller,
+                    actions: actions(for: item),
+                    accent: sheetAccent,
+                    download: download,
+                    links: links,
+                    perform: perform
+                )
             }
         }
     }
@@ -288,131 +280,76 @@ struct PlayerView: View {
         return size.height < 740 ? 16 : 22
     }
 
-    // MARK: - Music actions
+    // MARK: - Actions
 
-    /// Speed, the sleep timer and download.
-    ///
-    /// Music had none of the three while spoken audio had all of them, and there
-    /// was never a reason for it: `PlaybackController` applies speed and the
-    /// timer to whatever is loaded, and `DownloadManager` takes any resolved
-    /// item. The asymmetry was simply where the work had stopped — and it landed
-    /// on the player this app opens most.
-    ///
-    /// One row of small circular controls, not a grid of labelled slabs.
-    ///
-    /// This was three full-width rounded rectangles in a 2 + 1 arrangement — the
-    /// last one orphaned across the bottom — which read as a settings form
-    /// stapled under a player, competed with the transport for weight, and cost
-    /// roughly 110pt of the height the album cover needed. The apps this one is
-    /// measured against all use a single row of small glass buttons here.
-    ///
-    /// Download keeps a value line under its glyph because it is the only one
-    /// that reports progress, and "42 %" is worth reading at a glance.
-    ///
-    /// One row, or two when one does not fit. At an accessibility text size
-    /// the five circles were wider than the screen and the row simply ran off
-    /// both edges, speed half gone on one side and AirPlay wholly gone on the
-    /// other (seen at accessibility-extra-large on iOS 27, 2026-10-03). The
-    /// audiobook player already wrapped; this is the same `ViewThatFits`.
-    private var musicControlRow: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: 14) {
-                musicPrimaryControls
-                musicSecondaryControls
-            }
-            VStack(spacing: 12) {
-                HStack(spacing: 14) { musicPrimaryControls }
-                HStack(spacing: 14) { musicSecondaryControls }
-            }
-        }
-    }
-
-    /// Speed, the sleep timer and download.
-    @ViewBuilder
-    private var musicPrimaryControls: some View {
-        let download = PlayerDownloadState(
-            manifest: controller.item.flatMap { downloads.manifest(for: $0.id) }
+    /// What is under the transport and what is behind More: Core's answer
+    /// (`PlayerActions`), from what this song's server can do.
+    private func actions(for item: PlaybackItem) -> PlayerActions {
+        PlayerActions(
+            kind: item.kind,
+            storesFavourites: controller.currentFavourite != nil,
+            hasChapters: !item.chapters.isEmpty,
+            offersBookmarks: false,
+            hasLyrics: lyrics != nil,
+            offersAddToPlaylist: offersAddToPlaylist
         )
-
-        Group {
-            PlayerAction.icon(
-                "gauge.with.dots.needle.50percent",
-                label: "Playback speed",
-                value: controller.speed == .x1 ? nil : controller.speed.label,
-                isActive: controller.speed != .x1,
-                accent: sheetAccent
-            ) {
-                activeSheet = .speed
-            }
-
-            PlayerAction.icon(
-                "moon",
-                label: "Sleep timer",
-                value: controller.sleepTimer == nil ? nil : sleepTitle,
-                isActive: controller.sleepTimer != nil,
-                accent: sheetAccent
-            ) {
-                activeSheet = .sleep
-            }
-
-            PlayerAction.icon(
-                download.symbol,
-                label: "Download",
-                value: download.rowValue,
-                isActive: download.isDownloaded,
-                accent: sheetAccent
-            ) {
-                guard let item = controller.item else { return }
-                if download.isDownloaded {
-                    // A mis-tap here throws away a file the listener may be
-                    // offline and relying on, so it asks first — the same rule
-                    // the spoken player follows.
-                    confirmingRemoveDownload = true
-                } else {
-                    Task {
-                        switch await downloads.download(item) {
-                        case .needsPro: activeSheet = .pro
-                        default: QuietHaptics.toggle.play()
-                        }
-                    }
-                }
-            }
-            .accessibilityHint(download.accessibilityHint)
-        }
     }
 
-    /// The star and the route picker.
-    @ViewBuilder
-    private var musicSecondaryControls: some View {
-        Group {
-            // Only where the server can honour it. `setFavourite` and the star
-            // in a Library row have both existed since favourites were built;
-            // the player was the one screen that showed neither, so the state
-            // was visible everywhere except where you are actually listening.
-            if let isFavourite = controller.currentFavourite {
-                PlayerAction.icon(
-                    isFavourite ? "star.fill" : "star",
-                    label: isFavourite ? "Remove from favourites" : "Add to favourites",
-                    value: nil,
-                    isActive: isFavourite,
-                    accent: sheetAccent
-                ) {
-                    QuietHaptics.toggle.play()
-                    Task { await controller.toggleCurrentFavourite() }
-                }
-            }
-
-            // The app had no way to move audio to a speaker at all.
-            PlayerOutputButton(accent: sheetAccent) { activeSheet = .speakers }
-        }
+    private var download: PlayerDownloadState {
+        PlayerDownloadState(manifest: controller.item.flatMap { downloads.manifest(for: $0.id) })
     }
 
-    /// Core's (`PlayerDisplay`), which Android's player shows too.
-    private var sleepTitle: String {
-        PlayerDisplay.sleepTitle(remaining: controller.sleepRemaining, timer: controller.sleepTimer, item: controller.item)
+    /// What each of the music player's actions does, from the row or from
+    /// More's menu.
+    private func perform(_ action: PlayerActions.Action) {
+        switch action {
+        case .favourite:
+            QuietHaptics.toggle.play()
+            Task { await controller.toggleCurrentFavourite() }
+        case .download:
+            download.act(
+                on: controller.item,
+                in: downloads,
+                confirmRemoval: { confirmingRemoveDownload = true },
+                needsPro: { activeSheet = .pro }
+            )
+        case .sleep: activeSheet = .sleep
+        case .speed: activeSheet = .speed
+        case .addToPlaylist: activeSheet = .addToPlaylist
+        case .lyrics: activeSheet = .lyrics
+        case .chapters, .addBookmark, .bookmarks, .markPlayed, .more:
+            // A book's and a podcast's, in `SpokenPlayerView`.
+            break
+        }
     }
 
     // MARK: - Pieces
+    // MARK: - Pieces
+
+    /// Where this plays: the volume, the phone's own outputs and, with Music
+    /// Assistant connected, its speakers, on one sheet (`SpeakerSheet`).
+    ///
+    /// In the bar since 1.4. It was the last of the round controls under the
+    /// transport, and with Music Assistant not connected it was the system's
+    /// own picker there: two different controls in one place, and a sixth
+    /// button in a row that is now four.
+    @ToolbarContentBuilder
+    private var outputButton: some ToolbarContent {
+        ToolbarItem(placement: .topBarTrailing) {
+            Button {
+                activeSheet = .speakers
+            } label: {
+                Image(systemName: "airplayaudio")
+                    .font(.system(size: 15, weight: .semibold))
+                    .quietHitTarget()
+            }
+            .buttonStyle(.plain)
+            .foregroundStyle(QuietColours.textSecondary)
+            .accessibilityLabel("Output")
+            .accessibilityHint("Choose where this plays.")
+            .accessibilityIdentifier("player.output")
+        }
+    }
 
     /// A chevron, not "Done".
     ///
@@ -420,45 +357,6 @@ struct PlayerView: View {
     /// the player is not a form — nothing here is being confirmed. Every player
     /// worth comparing this one to collapses on a downward chevron, which also
     /// says which direction the sheet will go.
-    /// Go to album, Go to artist (a book's page and author, an episode's
-    /// show) and Add to playlist. Hidden when there is nothing to offer.
-    @ToolbarContentBuilder
-    private var moreButton: some ToolbarContent {
-        let destinations = [links.title, links.subtitle].compactMap { $0 }
-        if !destinations.isEmpty || offersAddToPlaylist {
-            ToolbarItem(placement: .topBarTrailing) {
-                Menu {
-                    ForEach(Array(destinations.enumerated()), id: \.offset) { _, destination in
-                        Button {
-                            QuietHaptics.selection.play()
-                            router.open(destination)
-                        } label: {
-                            Label {
-                                PlayerTitles.goTo(destination)
-                            } icon: {
-                                Image(systemName: PlayerTitles.symbol(for: destination))
-                            }
-                        }
-                    }
-                    if offersAddToPlaylist {
-                        Button {
-                            activeSheet = .addToPlaylist
-                        } label: {
-                            Label(EntryAction.addToPlaylist.title, systemImage: "text.badge.plus")
-                        }
-                    }
-                } label: {
-                    Image(systemName: "ellipsis")
-                        .font(.system(size: 15, weight: .semibold))
-                        .quietHitTarget()
-                }
-                .buttonStyle(.plain)
-                .foregroundStyle(QuietColours.textSecondary)
-                .accessibilityLabel("More")
-            }
-        }
-    }
-
     @ToolbarContentBuilder
     private var dismissButton: some ToolbarContent {
         ToolbarItem(placement: .topBarTrailing) {
@@ -480,26 +378,6 @@ struct PlayerView: View {
     /// Spotify both give at the top of their players, which this one had none
     /// of. Only when the caller knew the collection, and never for a book,
     /// which is its own origin.
-    /// Lyrics, beside the queue: the row under the transport has no room
-    /// left for a sixth control on a 375pt phone.
-    @ToolbarContentBuilder
-    private var lyricsButton: some ToolbarContent {
-        if lyrics != nil {
-            ToolbarItem(placement: .topBarLeading) {
-                Button {
-                    activeSheet = .lyrics
-                } label: {
-                    Image(systemName: "quote.bubble")
-                        .font(QuietTypography.headline)
-                        .quietHitTarget()
-                }
-                .buttonStyle(.plain)
-                .foregroundStyle(QuietColours.textSecondary)
-                .accessibilityLabel("Lyrics")
-            }
-        }
-    }
-
     @ToolbarContentBuilder
     private var originTitle: some ToolbarContent {
         if let origin = controller.origin, origin.id != controller.item?.id {
@@ -662,7 +540,7 @@ struct PlayerView: View {
 
             Spacer(minLength: 8)
 
-            playButton
+            PlayerPlayButton(controller: controller, accent: sheetAccent)
 
             Spacer(minLength: 8)
 
@@ -721,43 +599,6 @@ struct PlayerView: View {
     }
 
 
-
-    /// The one control on the screen that has to be unmissable.
-    ///
-    /// It was neutral glass on the accent wash, which in light mode is a white
-    /// circle on a very pale blue ground — the *least* contrast on the screen,
-    /// given to the most important button on it. The spoken player, meanwhile,
-    /// drew a solid dark circle and read correctly. Both now take the kind's
-    /// accent as a filled disc, so they agree and so the control is legible in
-    /// either appearance.
-    private var playButton: some View {
-        Button {
-            QuietHaptics.toggle.play()
-            controller.togglePlayPause()
-        } label: {
-            ZStack {
-                if controller.status == .loading {
-                    // A slow server otherwise looks like a dead play button and
-                    // gets tapped again, which pauses what had just started —
-                    // the same fault the mini player already guards against.
-                    ProgressView()
-                        .controlSize(.large)
-                        .tint(.white)
-                } else {
-                    Image(systemName: controller.isPlaying ? "pause.fill" : "play.fill")
-                        .font(.system(size: 30, weight: .medium))
-                        .contentTransition(.symbolEffect(.replace))
-                }
-            }
-            .foregroundStyle(.white)
-            .frame(width: 72, height: 72)
-            .background(sheetAccent, in: Circle())
-            .contentShape(Circle())
-        }
-        .buttonStyle(.quietPress)
-        .shadow(color: sheetAccent.opacity(0.35), radius: 12, y: 5)
-        .accessibilityLabel(controller.isPlaying ? "Pause" : "Play")
-    }
 
     private func transportButton(
         _ systemImage: String,

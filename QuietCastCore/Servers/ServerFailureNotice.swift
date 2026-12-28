@@ -20,15 +20,22 @@ public struct ServerFailureNotice: Identifiable, Equatable, Sendable {
     }
 
     /// Nil unless the connection has failed.
-    public init?(_ connection: ServerStore.Connection) {
+    ///
+    /// `signedInByKey` has no default: the sentence about a refused sign-in
+    /// names what to type, and a key is not a password.
+    public init?(_ connection: ServerStore.Connection, signedInByKey: Bool) {
         guard case let .failed(error) = connection.status else { return nil }
         id = connection.id
         kind = connection.descriptor.kind
         needsSignIn = error.needsServerPage
         title = CoreStrings.text("\(kind.displayName) isn't connected")
-        message = needsSignIn && error.isAuthenticationFailure
-            ? CoreStrings.text("Your sign-in expired. Enter your password to reconnect.")
-            : ServerErrorText.message(for: error)
+        message = if needsSignIn, error.isAuthenticationFailure {
+            signedInByKey
+                ? ServerErrorText.rejectedKey
+                : CoreStrings.text("Your sign-in expired. Enter your password to reconnect.")
+        } else {
+            ServerErrorText.message(for: error)
+        }
     }
 }
 
@@ -46,7 +53,7 @@ extension ServerStore {
 
     /// A strip for each of them.
     public var failureNotices: [ServerFailureNotice] {
-        connections.compactMap(ServerFailureNotice.init)
+        connections.compactMap { ServerFailureNotice($0, signedInByKey: signsInByAPIKey($0.id)) }
     }
 
     /// Whether a saved server is not answering at this moment, for a reason

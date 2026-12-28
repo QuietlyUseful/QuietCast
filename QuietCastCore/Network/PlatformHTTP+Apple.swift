@@ -42,6 +42,37 @@ enum PlatformHTTP {
         if inet_pton(AF_INET6, host, &v6) == 1 { return withUnsafeBytes(of: v6) { Array($0) } }
         return nil
     }
+
+    /// The addresses a name resolves to from where the phone is now, as
+    /// text, or `nil` when it does not resolve (1.4, `HostResolver`).
+    ///
+    /// **Blocks**: `getaddrinfo` waits on the network. Never called on the
+    /// main actor, and always under a time limit (`HostResolver.system`).
+    /// It asks the resolver the phone already uses for the listener's own
+    /// server's name, which is the question every request to it asks.
+    static func resolvedAddresses(of host: String) -> [String]? {
+        var hints = addrinfo()
+        hints.ai_family = AF_UNSPEC
+        hints.ai_socktype = SOCK_STREAM
+        var result: UnsafeMutablePointer<addrinfo>?
+        guard getaddrinfo(host, nil, &hints, &result) == 0, let first = result else { return nil }
+        defer { freeaddrinfo(first) }
+        var found: [String] = []
+        var next: UnsafeMutablePointer<addrinfo>? = first
+        while let info = next {
+            var text = [CChar](repeating: 0, count: Int(NI_MAXHOST))
+            if getnameinfo(
+                info.pointee.ai_addr, info.pointee.ai_addrlen, &text, socklen_t(text.count), nil, 0, NI_NUMERICHOST
+            ) == 0 {
+                // A link-local address comes back as `fe80::1%en0`.
+                let numeric = String(decoding: text.prefix { $0 != 0 }.map { UInt8(bitPattern: $0) }, as: UTF8.self)
+                let address = numeric.split(separator: "%").first.map(String.init) ?? ""
+                if !address.isEmpty, !found.contains(address) { found.append(address) }
+            }
+            next = info.pointee.ai_next
+        }
+        return found.isEmpty ? nil : found
+    }
 }
 
 /// TLS trust evaluation for self-hosted servers.

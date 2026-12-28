@@ -65,6 +65,108 @@ struct PinnedStreamTests {
         #expect(server.requests.contains { $0.header("Range")?.hasPrefix("bytes=") == true })
     }
 
+    /// 1.4, F12 (§3.115). The server here is the gateway: it gives the file
+    /// only to a request carrying the token, as Cloudflare Access does.
+    @Test("A stream behind a gateway plays, every range carrying the listener's headers")
+    @MainActor
+    func gatedStreamPlays() async throws {
+        let audio = try Self.toneWAV()
+        let file = LocalTLSServer.file(audio, contentType: "audio/wav")
+        let server = try LocalTLSServer(identity: .first, handler: { request in
+            request.header("CF-Access-Client-Secret") == "s3cret" ? file(request) : .json("{}", status: 403)
+        })
+        let port = try await server.start()
+        defer { server.stop() }
+        let fingerprint = try LocalTLSServer.Identity.first.fingerprint()
+        let transport = PinnedStreamTransport(pin: { $0.port == Int(port) ? fingerprint : nil })
+        defer { transport.invalidate() }
+        let base = URL(string: "https://127.0.0.1:\(port)")!
+        let source = base.appending(path: "api/items/1/file/0.wav")
+
+        // Without them: refused, so the test below is not passing on a
+        // server that gives the file to anyone.
+        let refused = AVPlayerItem(asset: PinnedStreamAsset(source: source, transport: transport))
+        let stranger = AVPlayer(playerItem: refused)
+        stranger.volume = 0
+        stranger.play()
+        #expect(await Self.settle(refused) == .failed)
+        stranger.pause()
+
+        RequestHeaders.shared.set([RequestHeader(name: "CF-Access-Client-Secret", value: "s3cret")], for: base)
+        defer { RequestHeaders.shared.set([], for: base) }
+        let before = server.requests.count
+        let item = AVPlayerItem(asset: PinnedStreamAsset(source: source, transport: transport))
+        let player = AVPlayer(playerItem: item)
+        player.volume = 0
+        player.play()
+        #expect(await Self.settle(item) == .readyToPlay)
+        try await Self.waitFor { player.currentTime().seconds > 0.3 }
+        player.pause()
+        #expect(player.currentTime().seconds > 0.3)
+
+        let asked = server.requests.dropFirst(before)
+        #expect(!asked.isEmpty)
+        #expect(asked.allSatisfy { $0.header("CF-Access-Client-Secret") == "s3cret" })
+    }
+
+    /// The launch purge runs off the main thread since 1.4 (FI4). A stream
+    /// played by AVFoundation's own networking reads the system's cookie
+    /// jar, so its asset is not made until the purge has finished; a file on
+    /// the device reads nothing and does not wait.
+    @Test("A stream's asset is not made before the launch purge has finished; a file's is")
+    @MainActor
+    func aStreamWaitsForThePurge() async throws {
+        let gate = LegacyHTTPState.OnceGate()
+        let purging = DispatchSemaphore(value: 0)
+        let release = DispatchSemaphore(value: 0)
+        // The purge, held open on a thread of its own.
+        Thread.detachNewThread {
+            gate.run {
+                purging.signal()
+                release.wait()
+            }
+        }
+        await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+            DispatchQueue.global().async {
+                purging.wait()
+                continuation.resume()
+            }
+        }
+
+        final class Flag: @unchecked Sendable {
+            private let lock = NSLock()
+            private var value = false
+            func set() { lock.withLock { value = true } }
+            var isSet: Bool { lock.withLock { value } }
+        }
+        let made = Flag()
+        let pins = PinnedHosts()
+        let stream = URL(string: "https://music.example.test/rest/stream.view?id=1")!
+        Thread.detachNewThread {
+            _ = PinnedStream.playerItem(for: stream, pins: pins, purged: { gate.run {} })
+            made.set()
+        }
+
+        // A file never comes this way, purge or no purge.
+        let file = URL(fileURLWithPath: "/tmp/track.flac")
+        let fileItem = PinnedStream.playerItem(for: file, pins: pins, purged: {
+            Issue.record("a file on the device waited for the purge")
+        })
+        #expect(fileItem.asset is AVURLAsset)
+
+        try await Task.sleep(for: .milliseconds(300))
+        #expect(!made.isSet, "a remote asset was made while the purge was still running")
+
+        release.signal()
+        for _ in 0..<100 where !made.isSet { try await Task.sleep(for: .milliseconds(20)) }
+        #expect(made.isSet, "and it is made once the purge has finished")
+
+        // After that it is a lock and a flag: the work is not run again.
+        var ranAgain = false
+        gate.run { ranAgain = true }
+        #expect(!ranAgain)
+    }
+
     @Test("Only a pinned server's streams go through the loader")
     @MainActor
     func onlyPinnedStreamsUseTheLoader() {

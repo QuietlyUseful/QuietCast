@@ -1,6 +1,5 @@
 {
   "New episode available": {
-    "ar": "حلقة جديدة متاحة",
     "de": "Neue Folge verfügbar",
     "es": "Nuevo episodio disponible",
     "fr": "Nouvel épisode disponible",
@@ -11,7 +10,6 @@
   },
   "%lld new episodes": {
     "en": {"one": "%lld new episode", "other": "%lld new episodes"},
-    "ar": {"zero": "لا حلقات جديدة", "one": "حلقة جديدة واحدة", "two": "حلقتان جديدتان", "few": "%lld حلقات جديدة", "many": "%lld حلقة جديدة", "other": "%lld حلقة جديدة"},
     "de": {"one": "%lld neue Folge", "other": "%lld neue Folgen"},
     "es": {"one": "%lld episodio nuevo", "other": "%lld episodios nuevos"},
     "fr": {"one": "%lld nouvel épisode", "other": "%lld nouveaux épisodes"},
@@ -21,7 +19,6 @@
     "tr": {"one": "%lld yeni bölüm", "other": "%lld yeni bölüm"}
   },
   "Tap to see what's new.": {
-    "ar": "اضغط لترى الجديد.",
     "de": "Tippe, um zu sehen, was neu ist.",
     "es": "Toca para ver las novedades.",
     "fr": "Touchez pour voir les nouveautés.",
@@ -31,7 +28,6 @@
     "tr": "Yenilikleri görmek için dokunun."
   },
   "From %@.": {
-    "ar": "من %@.",
     "de": "Aus %@.",
     "es": "De %@.",
     "fr": "De %@.",
@@ -41,7 +37,6 @@
     "tr": "Kaynak: %@."
   },
   "Across %@ and %@.": {
-    "ar": "من %@ و%@.",
     "de": "Aus %@ und %@.",
     "es": "De %@ y %@.",
     "fr": "De %@ et %@.",
@@ -51,7 +46,6 @@
     "tr": "Kaynak: %@ ve %@."
   },
   "Across %@, %@ and %@.": {
-    "ar": "من %@ و%@ و%@.",
     "de": "Aus %@, %@ und %@.",
     "es": "De %@, %@ y %@.",
     "fr": "De %@, %@ et %@.",
@@ -61,7 +55,6 @@
     "tr": "Kaynak: %@, %@ ve %@."
   },
   "Across %@ and %lld others.": {
-    "ar": "من %@ و%lld برامج أخرى.",
     "de": "Aus %@ und %lld weiteren.",
     "es": "De %@ y %lld más.",
     "fr": "De %@ et %lld autres.",
@@ -71,7 +64,6 @@
     "tr": "Kaynak: %@ ve %lld program daha."
   },
   "Nothing new.": {
-    "ar": "لا جديد.",
     "de": "Nichts Neues.",
     "es": "No hay nada nuevo.",
     "fr": "Rien de nouveau.",
@@ -82,7 +74,6 @@
   },
   "Found %lld new episodes.": {
     "en": {"one": "Found %lld new episode.", "other": "Found %lld new episodes."},
-    "ar": {"zero": "لم يُعثر على حلقات جديدة.", "one": "عُثر على حلقة جديدة واحدة.", "two": "عُثر على حلقتين جديدتين.", "few": "عُثر على %lld حلقات جديدة.", "many": "عُثر على %lld حلقة جديدة.", "other": "عُثر على %lld حلقة جديدة."},
     "de": {"one": "%lld neue Folge gefunden.", "other": "%lld neue Folgen gefunden."},
     "es": {"one": "Se encontró %lld episodio nuevo.", "other": "Se encontraron %lld episodios nuevos."},
     "fr": {"one": "%lld nouvel épisode trouvé.", "other": "%lld nouveaux épisodes trouvés."},

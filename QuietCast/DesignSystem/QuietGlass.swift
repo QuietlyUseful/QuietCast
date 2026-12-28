@@ -52,6 +52,17 @@ extension View {
         )
     }
 
+    /// The one action of an empty state: prominent, and a full-size target.
+    ///
+    /// `.glassProminent` alone is about 29 points high at the usual text
+    /// size, under an explanation whose whole point is that button. In one
+    /// place, so "Connect a server" is the same button on Home, in the
+    /// Library and in Search.
+    func quietEmptyStateAction() -> some View {
+        buttonStyle(.glassProminent)
+            .controlSize(.large)
+    }
+
     /// An opaque content card. Deliberately *not* glass — see `QuietGlass`.
     ///
     /// Replaces the mock's `background:#1e2229; border:1px solid #3a4452`. The

@@ -22,6 +22,14 @@ public enum Showcase {
     static let musicServerID = UUID(uuid: (0x5C, 0x0F, 0xFE, 0xE0, 0, 0, 0x40, 0, 0x80, 0, 0, 0, 0, 0, 0, 0x01))
     static let booksServerID = UUID(uuid: (0x5C, 0x0F, 0xFE, 0xE0, 0, 0, 0x40, 0, 0x80, 0, 0, 0, 0, 0, 0, 0x02))
 
+    /// `-quietcastShowcaseAtHome`: each server has a main address and one at
+    /// home, and is reached by the one at home. For the picture of a server's
+    /// page (the App Store's, and any tour that wants "Reached by"). Nothing
+    /// is asked over the network: both questions are answered here.
+    static var isAtHome: Bool {
+        ProcessInfo.processInfo.arguments.contains("-quietcastShowcaseAtHome")
+    }
+
     private static let suite = "quietcast.showcase"
 
     private static func address(_ host: String) -> URL {
@@ -47,11 +55,13 @@ public enum Showcase {
         let descriptors = [
             ServerDescriptor(
                 id: musicServerID, kind: .navidrome, displayName: "Music",
-                baseURL: address("music.home.arpa"), username: "listener"
+                baseURL: address(isAtHome ? "music.example.com" : "music.home.arpa"), username: "listener",
+                homeURL: isAtHome ? URL(string: "http://192.168.1.20:4533") : nil
             ),
             ServerDescriptor(
                 id: booksServerID, kind: .audiobookshelf, displayName: "Books",
-                baseURL: address("books.home.arpa"), username: "listener"
+                baseURL: address(isAtHome ? "books.example.com" : "books.home.arpa"), username: "listener",
+                homeURL: isAtHome ? URL(string: "http://192.168.1.20:13378") : nil
             )
         ]
         if let data = try? JSONEncoder().encode(descriptors) {
@@ -66,6 +76,10 @@ public enum Showcase {
             defaults: defaults
         )
         servers.serverFactory = { descriptor, _, _ in ShowcaseServer(descriptor: descriptor) }
+        if isAtHome {
+            servers.askHome = { _, _, _ in .server }
+            servers.askMain = { _, _, _ in .server }
+        }
 
         // Pages cached by an earlier showcase launch may describe an earlier
         // version of the library.

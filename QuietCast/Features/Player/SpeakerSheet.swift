@@ -1,12 +1,14 @@
 import QuietCastCore
 import SwiftUI
 
-/// Where this plays: the phone's own outputs, and the speakers Music Assistant
-/// has (§3.101).
+/// Where this plays, and how loud: the phone's volume, its own outputs, and
+/// the speakers Music Assistant has (§3.101).
 ///
-/// One sheet behind one button. A second button beside AirPlay would have been
-/// a seventh in the book player's row, which wraps at that and takes the height
-/// from the cover; and "where does this come out" is one question.
+/// One sheet behind one button, in the player's bar since 1.4: "where does
+/// this come out" is one question. The volume slider is here and no longer
+/// on the player, where it was a row of the screen's height for something
+/// the phone's own buttons do. A speaker's own volume is in its controls
+/// (`SpeakerRemoteSheet`), where it can be set.
 struct SpeakerSheet: View {
     @Environment(SpeakerStore.self) private var speakers: SpeakerStore?
     let controller: PlaybackController
@@ -15,16 +17,46 @@ struct SpeakerSheet: View {
     var onHandedOver: (Speaker) -> Void
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.dynamicTypeSize) private var textSize
     @State private var failure: String?
+
+    /// Half a screen holds the volume, the phone's own row and the first
+    /// speakers at ordinary text sizes. At an accessibility size it held the
+    /// first two and none of the speakers, with nothing but a clipped heading
+    /// to say there were any (the large tour, 28 December): there the sheet
+    /// opens whole.
+    private var heights: Set<PresentationDetent> {
+        textSize.isAccessibilitySize ? [.large] : [.medium, .large]
+    }
 
     var body: some View {
         NavigationStack {
             List {
+                // Not through CarPlay, where the car sets the volume and the
+                // system slider hides itself (`PlaybackController.phoneSetsVolume`).
+                if controller.phoneSetsVolume {
+                    Section("Volume") {
+                        QuietVolumeSlider(tint: accent)
+                            .accessibilityIdentifier("output.volume")
+                    }
+                }
                 Section("This iPhone") {
                     HStack {
-                        Text("AirPlay and Bluetooth")
-                            .foregroundStyle(QuietColours.textPrimary)
-                            .accessibilityHidden(true)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("AirPlay and Bluetooth")
+                                .foregroundStyle(QuietColours.textPrimary)
+                                .accessibilityHidden(true)
+                            // What it is coming out of now, when that is not
+                            // the phone: Core's, kept on a route change, so
+                            // nothing here asks the audio session.
+                            if let output = controller.outputName {
+                                Text(output)
+                                    .font(QuietTypography.caption)
+                                    .foregroundStyle(QuietColours.textSecondary)
+                                    .lineLimit(1)
+                                    .accessibilityLabel(Text("Playing on \(output)"))
+                            }
+                        }
                         Spacer()
                         QuietRoutePicker.control(tint: accent)
                     }
@@ -41,7 +73,7 @@ struct SpeakerSheet: View {
                 }
             }
             .quietSheetGround()
-            .navigationTitle("Play on")
+            .navigationTitle("Output")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
@@ -49,7 +81,7 @@ struct SpeakerSheet: View {
             .refreshable { await speakers?.refresh() }
             .task { await speakers?.refresh() }
         }
-        .presentationDetents([.medium, .large])
+        .presentationDetents(heights)
         .interactiveDismissDisabled(speakers?.sendingTo != nil)
     }
 
@@ -119,23 +151,6 @@ struct SpeakerSheet: View {
                 QuietHaptics.failure.play()
                 failure = (error as? SpeakerError ?? .unreachable).message
             }
-        }
-    }
-}
-
-/// The output button in both players: the system's own picker, or, with Music
-/// Assistant connected, the sheet that holds it and the speakers.
-struct PlayerOutputButton: View {
-    @Environment(SpeakerStore.self) private var speakers: SpeakerStore?
-    let accent: Color
-    let choose: () -> Void
-
-    var body: some View {
-        if speakers?.isConnected == true {
-            PlayerAction.icon("hifispeaker", label: "Play on a speaker", accent: accent, action: choose)
-        } else {
-            QuietRoutePicker.control(tint: QuietColours.textPrimary)
-                .quietGlassControl(in: Circle())
         }
     }
 }

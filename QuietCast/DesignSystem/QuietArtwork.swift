@@ -53,6 +53,24 @@ struct QuietArtwork: View {
 
     private var accent: QuietAccent { kind.map(QuietAccent.init) ?? .music }
 
+    @Environment(\.colorScheme) private var colourScheme
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    /// A hairline round every cover.
+    ///
+    /// A black cover on the dark page had no edge at all: the book "REF 230"
+    /// was white words floating on the screen, in the grid, on its own page
+    /// and in the mini player (seen in the dark tour, 2026-12-27). A white
+    /// cover does the same on the light page. Faint enough to go unseen on a
+    /// cover with a colour of its own, and stronger under Increase Contrast,
+    /// where an edge is what was asked for.
+    private var edgeColour: Color {
+        let increased = contrast == .increased
+        return colourScheme == .dark
+            ? Color.white.opacity(increased ? 0.32 : 0.1)
+            : Color.black.opacity(increased ? 0.28 : 0.07)
+    }
+
     /// The one outline everything here clips and tints against, so the cover,
     /// the now-playing scrim and the circle cannot disagree about the edge.
     private var shape: AnyShape {
@@ -99,6 +117,9 @@ struct QuietArtwork: View {
                 }
             }
             .clipShape(shape)
+            // Inside the outline, so the cover is the size it was: a one
+            // point line on the edge, and the half outside it clipped away.
+            .overlay { shape.stroke(edgeColour, lineWidth: 1).clipShape(shape) }
             .overlay(alignment: .topTrailing) {
                 if isDownloaded {
                     Image(systemName: "arrow.down.circle.fill")

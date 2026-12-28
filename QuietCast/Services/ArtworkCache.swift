@@ -24,6 +24,35 @@ actor ArtworkCache {
 
     private init(store: ArtworkStore) {
         self.store = store
+        // The store forgets a cover whose picture changed under its name (a
+        // playlist's, after its songs change). The decoded copies here are
+        // of the old picture, and so is whatever each view is holding.
+        NotificationCenter.default.addObserver(
+            forName: ArtworkStore.didForgetCovers, object: store, queue: nil
+        ) { [weak self] note in
+            guard let keys = note.userInfo?[ArtworkStore.forgottenKeys] as? Set<String> else { return }
+            Task { await self?.coversWereForgotten(keys) }
+        }
+    }
+
+    /// Posted on the main actor once the decoded copies of some covers have
+    /// gone, with their cache keys under `ArtworkStore.forgottenKeys`: an
+    /// `ArtworkImage` drawing one of them loads it again.
+    static let coversChanged = Notification.Name("QuietCast.ArtworkCache.coversChanged")
+
+    private func coversWereForgotten(_ keys: Set<String>) async {
+        #if canImport(UIKit)
+        // All of them: the cache is keyed by size as well and cannot be asked
+        // which sizes it holds. Rare (a playlist was edited), and what is
+        // left on disk decodes again.
+        images.removeAllObjects()
+        #endif
+        await MainActor.run {
+            NotificationCenter.default.post(
+                name: Self.coversChanged, object: nil,
+                userInfo: [ArtworkStore.forgottenKeys: keys]
+            )
+        }
     }
 
     #if canImport(UIKit)
@@ -148,6 +177,15 @@ struct ArtworkImage: View {
         .task(id: url) {
             await load()
         }
+        // The picture behind this URL changed (`ArtworkCache.coversChanged`).
+        // The one on screen stays until the new one is here: `load` clears
+        // only for a different URL.
+        .onReceive(NotificationCenter.default.publisher(for: ArtworkCache.coversChanged)) { note in
+            guard let url,
+                  let keys = note.userInfo?[ArtworkStore.forgottenKeys] as? Set<String>,
+                  keys.contains(ArtworkCache.cacheKey(for: url)) else { return }
+            Task { await reload() }
+        }
         .accessibilityHidden(true)
     }
 
@@ -179,31 +217,57 @@ struct ArtworkImage: View {
         }
     }
 
+    /// Fetches the cover on screen again, after the picture behind its URL
+    /// changed. Only what is on screen now, and only replaced by a picture:
+    /// this runs outside `.task(id:)`, so the view may have moved on to
+    /// another cover by the time it returns, and a fetch that fails (no
+    /// signal) leaves the old cover where it is.
+    private func reload() async {
+        guard let url, loadedURL == url else { return }
+        guard let loaded = try? await ArtworkCache.shared.image(for: url, maxPixelSize: maxPixelSize) else { return }
+        guard loadedURL == url else { return }
+        image = loaded
+    }
+
     /// The initial goes once a cover is drawn over it. Invisible under the
     /// cover and hidden from VoiceOver, it was still text to Apple's
     /// accessibility audit, which measured its contrast against the cover and
     /// reported a failed "T" on every Treasure Island in the app.
     private func placeholder(showsInitial: Bool) -> some View {
         let trimmed = title.trimmingCharacters(in: .whitespacesAndNewlines)
-        return ZStack {
-            LinearGradient(
-                colors: placeholderColours(for: trimmed),
-                startPoint: .topLeading,
-                endPoint: .bottomTrailing
-            )
-            if !showsInitial {
-                EmptyView()
-            } else if let initial = trimmed.first {
-                Text(String(initial).uppercased())
-                    .font(.system(.title2, design: .rounded, weight: .bold))
-                    .foregroundStyle(.white)
-                    .shadow(color: .black.opacity(0.18), radius: 2, y: 1)
-            } else if let fallbackSymbol {
-                Image(systemName: fallbackSymbol)
-                    .font(.system(size: 22, weight: .medium))
-                    .foregroundStyle(.white.opacity(0.9))
+        // **Sized from the cover, not from the text size.** The initial was
+        // 22pt whatever it was drawn on: right in a 44pt row thumbnail, and a
+        // speck in the middle of a genre's 186pt header or a grid tile (seen
+        // on Rock, 2026-12-27). A cover is a picture, so its letter scales
+        // with it, as the initials in Contacts do.
+        return GeometryReader { proxy in
+            let side = min(proxy.size.width, proxy.size.height)
+            ZStack {
+                LinearGradient(
+                    colors: placeholderColours(for: trimmed),
+                    startPoint: .topLeading,
+                    endPoint: .bottomTrailing
+                )
+                if !showsInitial {
+                    EmptyView()
+                } else if let initial = trimmed.first {
+                    Text(String(initial).uppercased())
+                        .font(.system(size: Self.monogramSize(for: side), weight: .bold, design: .rounded))
+                        .foregroundStyle(.white)
+                        .shadow(color: .black.opacity(0.18), radius: max(1, side / 60), y: max(0.5, side / 120))
+                } else if let fallbackSymbol {
+                    Image(systemName: fallbackSymbol)
+                        .font(.system(size: Self.monogramSize(for: side), weight: .medium))
+                        .foregroundStyle(.white.opacity(0.9))
+                }
             }
+            .frame(width: proxy.size.width, height: proxy.size.height)
         }
+    }
+
+    /// Two fifths of the cover, and never smaller than can be read.
+    static func monogramSize(for side: CGFloat) -> CGFloat {
+        max(13, (side * 0.4).rounded())
     }
 
     private func placeholderColours(for title: String) -> [Color] {

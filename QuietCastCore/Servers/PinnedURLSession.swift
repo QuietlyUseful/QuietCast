@@ -45,11 +45,9 @@ public final class PinnedHosts: @unchecked Sendable {
     /// Every pin the descriptors record, by host and port.
     static func pins(for descriptors: [ServerDescriptor]) -> [PinScope: String] {
         var pins: [PinScope: String] = [:]
+        // Both of a server's addresses, each with its own.
         for descriptor in descriptors {
-            guard let scope = PinScope(url: descriptor.baseURL),
-                  let fingerprint = descriptor.pinnedCertificateSHA256
-            else { continue }
-            pins[scope] = fingerprint
+            pins.merge(descriptor.pins) { _, new in new }
         }
         return pins
     }
@@ -113,7 +111,7 @@ public enum PinnedURLSession {
 
     /// Made on first use, which on Android is after the bridge has installed
     /// its transport (`PlatformHTTP.install`, from `Application.onCreate`).
-    static let shared: any HTTPTransport = PlatformHTTP.makeTransport(policy)
+    static let shared: any HTTPTransport = HTTPTransports.make(policy)
 
     /// Fetches `url`, signed by whichever of the listener's servers it is on.
     ///
@@ -192,12 +190,23 @@ public final class SigningServers: @unchecked Sendable {
         self.servers = servers
     }
 
-    /// `url` as the request to send: signed by the server it is on, if any.
+    /// `url` as the request to send: signed by the server it is on, if any,
+    /// and sent to whichever of that server's addresses is in use.
+    ///
+    /// **Moved even when there is nothing to sign.** A cover's address is
+    /// kept in cached pages, saved queues and download records, so it names
+    /// the address the server had when it was first seen: one written at
+    /// home has to be fetched from the other once the listener has left
+    /// (`ServerRoute.rebased`).
     func request(for url: URL) async -> URLRequest {
-        guard let owner = owner(of: url), let signed = await owner.signedRequest(for: url) else {
-            return URLRequest(url: url)
-        }
-        return signed
+        guard let owner = owner(of: url) else { return URLRequest(url: url) }
+        let moved = owner.route.rebased(url) ?? url
+        return await owner.signedRequest(for: moved) ?? URLRequest(url: moved)
+    }
+
+    /// `url` at the address its server is using now, or as it is.
+    public func current(_ url: URL) -> URL {
+        owner(of: url)?.route.rebased(url) ?? url
     }
 
     /// The server whose address `url` is under, the longest match winning.
@@ -205,11 +214,15 @@ public final class SigningServers: @unchecked Sendable {
     /// Longest, because two servers can share a host: Navidrome at
     /// `https://home.example` and Audiobookshelf at `https://home.example/abs`
     /// both contain a URL under `/abs`, and it is only the second's.
+    ///
+    /// Under **any** of a server's addresses, not only the one in use: see
+    /// `request(for:)`.
     func owner(of url: URL) -> (any MediaServer)? {
         lock.lock()
         defer { lock.unlock() }
         return servers
-            .filter { ServerOrigin.contains(url, base: $0.descriptor.baseURL) }
-            .max { $0.descriptor.baseURL.path().count < $1.descriptor.baseURL.path().count }
+            .compactMap { server in server.route.depth(containing: url).map { (server, $0) } }
+            .max { $0.1 < $1.1 }?
+            .0
     }
 }

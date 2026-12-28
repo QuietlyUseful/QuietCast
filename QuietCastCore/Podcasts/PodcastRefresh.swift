@@ -128,6 +128,11 @@ public enum PodcastRefresh {
         // `DownloadManager.download` for want of a server.
         await services.prepareForBackgroundWork()
 
+        // A place the last pause could not send (§3.113). The servers are
+        // attached now, and this wake may be the only time the app runs
+        // before the listener picks the book up on something else.
+        await services.progress.flush()
+
         await services.keepNextListen()
         guard wantsDownloads || wantsAnnouncements else { return 0 }
 

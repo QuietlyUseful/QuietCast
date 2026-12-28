@@ -107,7 +107,7 @@ struct SearchView: View {
                     Text(unansweredMessage)
                 } actions: {
                     Button("Try again") { store.search(query) }
-                        .buttonStyle(.glassProminent)
+                        .quietEmptyStateAction()
                 }
             case .nothingFound:
                 if offersFindNewPodcasts {
@@ -217,7 +217,7 @@ struct SearchView: View {
                         }
                     }
                 }
-                .buttonStyle(.glassProminent)
+                .quietEmptyStateAction()
             }
         } else {
             ContentUnavailableView {
@@ -230,7 +230,7 @@ struct SearchView: View {
                 Button("Connect a server") {
                     router.route(to: .serverSetup)
                 }
-                .buttonStyle(.glassProminent)
+                .quietEmptyStateAction()
             }
         }
     }

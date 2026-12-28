@@ -45,6 +45,12 @@ public protocol AudioSessionControlling: Sendable {
     /// Whether the phone's volume is the volume the listener hears: false
     /// through CarPlay, which sets its own. Read again on every route change.
     var phoneSetsVolume: Bool { get }
+
+    /// What the audio is coming out of, when it is not the phone itself:
+    /// headphones, a speaker, a car, by the name the system gives it. `nil`
+    /// for the phone's own speaker. Read again on every route change, with
+    /// `phoneSetsVolume`, and never from a view.
+    var outputName: String? { get }
 }
 
 /// Something that happened to the session without this app asking.

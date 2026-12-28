@@ -30,7 +30,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[2]
 PHRASES = pathlib.Path(__file__).resolve().parent / "siri-phrases.json"
 SOURCE = ROOT / "QuietCast" / "AppIntents" / "QuietCastShortcuts.swift"
 CATALOG = ROOT / "QuietCast" / "AppShortcuts.xcstrings"
-REQUIRED = {"ar", "de", "es", "fr", "it", "nl", "pt-BR", "tr"}
+REQUIRED = {"de", "es", "fr", "it", "nl", "pt-BR", "tr"}
 PLACEHOLDER = re.compile(r"\$\{\w+\}")
 
 

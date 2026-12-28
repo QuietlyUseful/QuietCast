@@ -98,7 +98,7 @@ def units(localization):
 # Every locale the app ships. `en-GB` is deliberately absent: the source
 # strings are already British, so it falls back to them and carrying a
 # duplicate copy would be one more thing to keep in step.
-REQUIRED = {"ar", "de", "es", "fr", "it", "nl", "pt-BR", "tr"}
+REQUIRED = {"de", "es", "fr", "it", "nl", "pt-BR", "tr"}
 
 
 # The sentences iOS shows when it asks for a permission. They live in

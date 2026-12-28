@@ -68,14 +68,19 @@ public struct HTTPTransportPolicy: @unchecked Sendable {
     /// other, and redirects may not leave it, because it carries the
     /// listener's credentials.
     static func server(_ descriptor: ServerDescriptor, protocolClasses: [AnyClass]? = nil) -> HTTPTransportPolicy {
-        let expected = PinScope(url: descriptor.baseURL)
-        let fingerprint = descriptor.pinnedCertificateSHA256
+        server(ServerHTTPClient.Routing(ServerRoute(descriptor)), protocolClasses: protocolClasses)
+    }
+
+    /// The same, for a server that may move between its addresses or be told
+    /// of a new one: the pins are read from its route at each handshake.
+    static func server(_ routing: ServerHTTPClient.Routing, protocolClasses: [AnyClass]? = nil) -> HTTPTransportPolicy {
         var policy = HTTPTransportPolicy(
-            // Never apply a pin to an address it was not recorded for.
+            // Never apply a pin to an address it was not recorded for: each
+            // of a server's addresses has its own (`ServerDescriptor.pins`).
             // `PinScope` compares the host in lower case: a host is not case
             // sensitive, and the one typed into the address field need not
             // match the one the handshake names.
-            pin: { scope in scope == expected ? fingerprint : nil },
+            pin: { scope in routing.route.pins[scope] },
             allowsCrossHostRedirects: false,
             requestTimeout: 20,
             resourceTimeout: 120,

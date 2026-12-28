@@ -19,7 +19,9 @@ struct TransportSecurityTests {
         "100.100.100.100", "8.8.8.8", "[fd00::1]", "[2001:db8::1]",
         "localhost", "nas", "navidrome.local", "nas.lan", "music.home.arpa", "server.internal",
         "box.localdomain", "nas.tail1234.ts.net", "music.example.com",
-        "[fe80::1]", "[::ffff:192.168.1.10]", "100.64.0.1", "[::1]", "0.0.0.0"
+        "[fe80::1]", "[::ffff:192.168.1.10]", "100.64.0.1", "[::1]", "0.0.0.0",
+        // Either side of Tailscale's range, its last address, its IPv6, and its name itself.
+        "100.63.255.255", "100.128.0.1", "100.127.255.254", "[fd7a:115c:a1e0::1]", "ts.net"
     ]
 
     /// Whether `URLSession` refused `http://<host>` on ATS grounds.
@@ -73,8 +75,17 @@ struct TransportSecurityTests {
             #expect(PlaintextPolicy.app.allowsPlaintext(to: host) == !(refused[host] ?? false), "\(host): iOS \(refused[host] == true ? "refuses" : "allows") it")
         }
         // The setup screen's warning rests on these two facts above all.
-        #expect(refused["100.100.100.100"] == true, "Tailscale's range is not local to App Transport Security")
         #expect(refused["192.168.255.254"] == false)
+        // Tailscale, since 1.4: its names and its range by the two
+        // exceptions, and not an address either side of the range.
+        #expect(refused["100.100.100.100"] == false)
+        #expect(refused["100.64.0.1"] == false)
+        #expect(refused["100.127.255.254"] == false)
+        #expect(refused["nas.tail1234.ts.net"] == false)
+        #expect(refused["100.63.255.255"] == true, "the address before Tailscale's range")
+        #expect(refused["100.128.0.1"] == true, "the address after Tailscale's range")
+        #expect(refused["nas.lan"] == true)
+        #expect(refused["music.example.com"] == true)
     }
 
     /// `AVPlayer` follows the same rules (measured for every address above on
@@ -82,7 +93,7 @@ struct TransportSecurityTests {
     /// does not exist keeps the player trying for a minute.
     @Test("The player refuses what the session refuses")
     func playerFollowsTheSameRules() async {
-        for host in ["nas.lan", "100.64.0.1", "music.example.com"] {
+        for host in ["nas.lan", "100.128.0.1", "music.example.com"] {
             #expect(await Self.playerRefuses(host), "\(host)")
         }
     }
@@ -92,8 +103,16 @@ struct TransportSecurityTests {
     /// (see the audit's R3), so it has to be made on purpose and this updated
     /// with it (pre-submission hardening TR5).
     @Test("The app's transport security settings are the ones decided")
-    func settingsAreTheDecidedOnes() {
-        let settings = Bundle.main.infoDictionary?["NSAppTransportSecurity"] as? [String: Bool]
-        #expect(settings == ["NSAllowsLocalNetworking": true])
+    func settingsAreTheDecidedOnes() throws {
+        let settings = try #require(Bundle.main.infoDictionary?["NSAppTransportSecurity"] as? [String: Any])
+        #expect(Set(settings.keys) == ["NSAllowsLocalNetworking", "NSExceptionDomains"])
+        #expect(settings["NSAllowsLocalNetworking"] as? Bool == true)
+        // Tailscale, decided by the developer on 2026-12-27 (§3.116): its
+        // names and its address range, and nothing else.
+        let exceptions = try #require(settings["NSExceptionDomains"] as? [String: [String: Bool]])
+        #expect(exceptions == [
+            "ts.net": ["NSExceptionAllowsInsecureHTTPLoads": true, "NSIncludesSubdomains": true],
+            "100.64.0.0/10": ["NSExceptionAllowsInsecureHTTPLoads": true]
+        ])
     }
 }

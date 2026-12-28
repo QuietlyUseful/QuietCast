@@ -32,14 +32,13 @@ MODULES = [os.path.join(ROOT, f"android/{module}/src/main/res") for module in ("
 # The tables' locale → Android's resource qualifier.
 LOCALES = {
     "en-US": "en-rUS", "de": "de", "es": "es", "fr": "fr", "it": "it",
-    "nl": "nl", "pt-BR": "pt-rBR", "tr": "tr", "ar": "ar",
+    "nl": "nl", "pt-BR": "pt-rBR", "tr": "tr",
 }
 # Every CLDR plural category each language uses, which Android asks for.
 PLURAL_FORMS = {
     "en-US": ["one", "other"], "de": ["one", "other"], "es": ["one", "many", "other"],
     "fr": ["one", "many", "other"], "it": ["one", "many", "other"], "nl": ["one", "other"],
     "pt-BR": ["one", "many", "other"], "tr": ["one", "other"],
-    "ar": ["zero", "one", "two", "few", "many", "other"],
 }
 
 

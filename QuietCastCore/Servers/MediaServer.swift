@@ -14,6 +14,16 @@ public struct ServerDescriptor: Hashable, Codable, Sendable, Identifiable {
     /// `nil` means standard trust evaluation applies. See `ServerTrust`.
     public var pinnedCertificateSHA256: String?
     public var addedAt: Date
+    /// A second address for the same server, on the listener's own network:
+    /// used whenever it answers, and `baseURL` the rest of the time (1.4,
+    /// `ServerRoute`). Same shape as `baseURL`. `nil` for a server with one
+    /// address, which is every server saved before 1.4: both of these are
+    /// optional so that list still decodes.
+    public var homeURL: URL?
+    /// The pin for `homeURL`, which may present a different certificate from
+    /// `baseURL`: a self-signed one at home and a public one outside is the
+    /// usual arrangement.
+    public var homePinnedCertificateSHA256: String?
 
     public init(
         id: UUID = UUID(),
@@ -22,7 +32,9 @@ public struct ServerDescriptor: Hashable, Codable, Sendable, Identifiable {
         baseURL: URL,
         username: String,
         pinnedCertificateSHA256: String? = nil,
-        addedAt: Date = Date()
+        addedAt: Date = Date(),
+        homeURL: URL? = nil,
+        homePinnedCertificateSHA256: String? = nil
     ) {
         self.id = id
         self.kind = kind
@@ -31,6 +43,81 @@ public struct ServerDescriptor: Hashable, Codable, Sendable, Identifiable {
         self.username = username
         self.pinnedCertificateSHA256 = pinnedCertificateSHA256
         self.addedAt = addedAt
+        self.homeURL = homeURL
+        self.homePinnedCertificateSHA256 = homePinnedCertificateSHA256
+    }
+
+    /// Every address this server is known at, the home one first: the order
+    /// they are preferred in.
+    public var addresses: [URL] { [homeURL, baseURL].compactMap { $0 } }
+
+    /// The pins this server records, each for its own host and port and no
+    /// other.
+    public var pins: [PinScope: String] {
+        var pins: [PinScope: String] = [:]
+        if let scope = PinScope(url: baseURL), let fingerprint = pinnedCertificateSHA256 {
+            pins[scope] = fingerprint
+        }
+        if let homeURL, let scope = PinScope(url: homeURL), let fingerprint = homePinnedCertificateSHA256 {
+            pins[scope] = fingerprint
+        }
+        return pins
+    }
+}
+
+/// Where a server's requests go, of the addresses it is known at.
+///
+/// **One live object for each saved server, whichever address it is reached
+/// by** (§3.105): an Audiobookshelf sign-in is one rotating refresh token, so
+/// a second object made for the second address would be refused later, or
+/// would have the first refused. The object stays and its route moves.
+///
+/// `ServerStore` decides (`AddressProbe`, `ServerStore.settleRoute`); a server
+/// is only ever told.
+public struct ServerRoute: Hashable, Sendable {
+    /// Where requests go now. One of `addresses`.
+    public let active: URL
+    /// Every address the server is known at.
+    public let addresses: [URL]
+    /// The pins recorded for those addresses.
+    public let pins: [PinScope: String]
+
+    /// The route a descriptor starts on: its main address, which is the one
+    /// that is meant to answer anywhere.
+    public init(_ descriptor: ServerDescriptor) {
+        self.init(descriptor, active: descriptor.baseURL)
+    }
+
+    /// - Parameter active: used only if it is one of the descriptor's
+    ///   addresses: a route never leaves the server it was made for.
+    public init(_ descriptor: ServerDescriptor, active: URL) {
+        addresses = descriptor.addresses
+        self.active = addresses.contains(active) ? active : descriptor.baseURL
+        pins = descriptor.pins
+    }
+
+    public var isAtHome: Bool { addresses.count > 1 && active == addresses.first }
+
+    /// `url` moved to the address in use, if it is under any of this server's
+    /// addresses, and `nil` if it is not this server's at all.
+    ///
+    /// A cover's address is written into a cached page, a saved queue and a
+    /// download's record when it is first seen, and a stream's into the
+    /// player, so each names whichever address was in use then. Moved here,
+    /// at the moment it is fetched, none of them has to be found and rewritten
+    /// when the listener walks out of the house.
+    public func rebased(_ url: URL) -> URL? {
+        if ServerOrigin.contains(url, base: active) { return url }
+        for address in addresses where address != active {
+            if let moved = ServerOrigin.rebase(url, from: address, to: active) { return moved }
+        }
+        return nil
+    }
+
+    /// The longest of this server's addresses that `url` is under, as a
+    /// length: for choosing between two servers on one host.
+    func depth(containing url: URL) -> Int? {
+        addresses.filter { ServerOrigin.contains(url, base: $0) }.map { $0.path().count }.max()
     }
 }
 
@@ -336,19 +423,51 @@ public struct BrowsePage: Hashable, Codable, Sendable {
     /// Defaults to `entries.count`, which is right for every adapter that does
     /// not filter, so no existing construction site had to change.
     public let consumedCount: Int
+    /// The cover of the thing these are the contents of, **as the server has
+    /// it now**, where the server said so with the contents. `nil` means it
+    /// did not, which is every page but a Navidrome playlist's.
+    ///
+    /// A playlist's cover is made from its songs, and Navidrome names each
+    /// version of it differently (`pl-<id>_<stamp>`). The entry a page was
+    /// opened from carries the name it had when the list was fetched, so a
+    /// playlist made a minute ago and filled since went on showing the
+    /// server's blank disc: the picture for the old name, correctly cached
+    /// (seen in the tour's new playlist, 2026-12-27).
+    public let parentArtwork: ArtworkRef?
 
     public init(
         entries: [MediaEntry],
         offset: Int,
         totalCount: Int? = nil,
         hasMore: Bool,
-        consumedCount: Int? = nil
+        consumedCount: Int? = nil,
+        parentArtwork: ArtworkRef? = nil
     ) {
         self.entries = entries
         self.offset = offset
         self.totalCount = totalCount
         self.hasMore = hasMore
         self.consumedCount = consumedCount ?? entries.count
+        self.parentArtwork = parentArtwork
+    }
+
+    /// The same page, saying what its parent's cover is.
+    public func with(parentArtwork: ArtworkRef?) -> BrowsePage {
+        BrowsePage(
+            entries: entries,
+            offset: offset,
+            totalCount: totalCount,
+            hasMore: hasMore,
+            consumedCount: consumedCount,
+            parentArtwork: parentArtwork
+        )
+    }
+
+    /// The cover a page about `entry` should draw: the server's newer one
+    /// when this page names one that differs, and otherwise nothing new.
+    public func newerArtwork(than entry: MediaEntry) -> ArtworkRef? {
+        guard let parentArtwork, parentArtwork != .none, parentArtwork != entry.artwork else { return nil }
+        return parentArtwork
     }
 
     public static let empty = BrowsePage(entries: [], offset: 0, totalCount: 0, hasMore: false)
@@ -535,7 +654,21 @@ public extension Dictionary where Key == MediaKind, Value == any MediaServer {
 
 public protocol MediaServer: Actor {
     nonisolated var descriptor: ServerDescriptor { get }
+
+    /// Where this server's requests go now, and every address it is known
+    /// at. `ServerRoute(descriptor)` for a server with one address.
+    nonisolated var route: ServerRoute { get }
+
+    /// Moves this server to another of its addresses, or tells it about a
+    /// home address added or removed since it was made. Only `ServerStore`
+    /// calls this, and nothing else decides.
+    nonisolated func follow(_ route: ServerRoute)
     var capabilities: ServerCapabilities { get async }
+
+    /// The account the server says this session belongs to, where it says:
+    /// an Audiobookshelf API key carries no name of its own. `nil` when the
+    /// server was not asked or does not say.
+    var signedInUsername: String? { get async }
 
     /// Establishes a session, or throws telling the user exactly what to fix.
     func authenticate() async throws
@@ -771,6 +904,8 @@ public protocol MediaServer: Actor {
 }
 
 public extension MediaServer {
+    var signedInUsername: String? { get async { nil } }
+
     nonisolated var id: UUID { descriptor.id }
     nonisolated var kind: ServerKind { descriptor.kind }
 
@@ -897,6 +1032,9 @@ public extension MediaServer {
     /// Nothing to sign with: a server whose covers need no credential, such as
     /// the showcase's files, and every stand-in in the tests.
     func signedRequest(for url: URL) async -> URLRequest? { nil }
+
+    nonisolated var route: ServerRoute { ServerRoute(descriptor) }
+    nonisolated func follow(_ route: ServerRoute) {}
 
     /// A server whose stream URLs never expire has nothing to renew.
     func refreshedTimeline(for item: PlaybackItem) async throws -> Timeline? { nil }

@@ -176,7 +176,7 @@ struct SleepTimerStopTests {
     /// The option's name is how a listener tells where it stops, so two
     /// stops with one name is B1 again in that language. Turkish said
     /// "Bölüm sonu" for both chapter and episode: one word for both.
-    @Test("The four End of names differ in every language", arguments: ["ar", "de", "en", "es", "fr", "it", "nl", "pt-BR", "tr"])
+    @Test("The four End of names differ in every language", arguments: ["de", "en", "es", "fr", "it", "nl", "pt-BR", "tr"])
     func namesDifferInEveryLanguage(_ language: String) {
         let locale = Locale(identifier: language)
         let names = [

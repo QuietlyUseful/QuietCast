@@ -1,0 +1,227 @@
+{
+  "Request headers": {
+    "de": "Anfrage-Header",
+    "es": "Cabeceras de petición",
+    "fr": "En-têtes de requête",
+    "it": "Intestazioni di richiesta",
+    "nl": "Verzoekheaders",
+    "pt-BR": "Cabeçalhos de requisição",
+    "tr": "İstek başlıkları"
+  },
+  "For a server behind an access gateway such as Cloudflare Access.": {
+    "de": "Für einen Server hinter einem Zugangs-Gateway wie Cloudflare Access.",
+    "es": "Para un servidor detrás de una pasarela de acceso como Cloudflare Access.",
+    "fr": "Pour un serveur derrière une passerelle d’accès comme Cloudflare Access.",
+    "it": "Per un server dietro un gateway di accesso come Cloudflare Access.",
+    "nl": "Voor een server achter een toegangsgateway zoals Cloudflare Access.",
+    "pt-BR": "Para um servidor atrás de um gateway de acesso como o Cloudflare Access.",
+    "tr": "Cloudflare Access gibi bir erişim ağ geçidinin arkasındaki sunucular için."
+  },
+  "None": {
+    "de": "Keine",
+    "es": "Ninguna",
+    "fr": "Aucun",
+    "it": "Nessuna",
+    "nl": "Geen",
+    "pt-BR": "Nenhum",
+    "tr": "Yok"
+  },
+  "Value": {
+    "de": "Wert",
+    "es": "Valor",
+    "fr": "Valeur",
+    "it": "Valore",
+    "nl": "Waarde",
+    "pt-BR": "Valor",
+    "tr": "Değer"
+  },
+  "Remove header": {
+    "de": "Header entfernen",
+    "es": "Quitar cabecera",
+    "fr": "Supprimer l’en-tête",
+    "it": "Rimuovi intestazione",
+    "nl": "Header verwijderen",
+    "pt-BR": "Remover cabeçalho",
+    "tr": "Başlığı kaldır"
+  },
+  "Add Cloudflare Access headers": {
+    "de": "Cloudflare-Access-Header hinzufügen",
+    "es": "Añadir las cabeceras de Cloudflare Access",
+    "fr": "Ajouter les en-têtes Cloudflare Access",
+    "it": "Aggiungi le intestazioni di Cloudflare Access",
+    "nl": "Cloudflare Access-headers toevoegen",
+    "pt-BR": "Adicionar os cabeçalhos do Cloudflare Access",
+    "tr": "Cloudflare Access başlıklarını ekle"
+  },
+  "Add a header": {
+    "de": "Header hinzufügen",
+    "es": "Añadir una cabecera",
+    "fr": "Ajouter un en-tête",
+    "it": "Aggiungi un’intestazione",
+    "nl": "Header toevoegen",
+    "pt-BR": "Adicionar um cabeçalho",
+    "tr": "Başlık ekle"
+  },
+  "Sent with every request to this server's main address: sign-in, covers, streams and downloads. Never to its address at home. The values are kept in this device's keychain.": {
+    "de": "Wird mit jeder Anfrage an die Hauptadresse dieses Servers gesendet: Anmeldung, Cover, Streams und Downloads. Nie an seine Adresse zu Hause. Die Werte liegen im Schlüsselbund dieses Geräts.",
+    "es": "Se envían con cada petición a la dirección principal de este servidor: inicio de sesión, portadas, reproducción y descargas. Nunca a su dirección en casa. Los valores se guardan en el llavero de este dispositivo.",
+    "fr": "Envoyés avec chaque requête vers l’adresse principale de ce serveur : connexion, pochettes, lecture et téléchargements. Jamais vers son adresse à la maison. Les valeurs sont conservées dans le trousseau de cet appareil.",
+    "it": "Inviate con ogni richiesta all’indirizzo principale di questo server: accesso, copertine, riproduzione e download. Mai al suo indirizzo di casa. I valori restano nel portachiavi di questo dispositivo.",
+    "nl": "Worden met elk verzoek naar het hoofdadres van deze server gestuurd: inloggen, hoezen, streams en downloads. Nooit naar het adres thuis. De waarden staan in de sleutelhanger van dit apparaat.",
+    "pt-BR": "Enviados com cada requisição ao endereço principal deste servidor: login, capas, reprodução e downloads. Nunca ao endereço de casa. Os valores ficam nas chaves deste dispositivo.",
+    "tr": "Bu sunucunun ana adresine giden her istekle gönderilir: oturum açma, kapaklar, yayınlar ve indirmeler. Evdeki adresine asla gönderilmez. Değerler bu aygıtın anahtar zincirinde saklanır."
+  },
+  "These are sent when you press Connect.": {
+    "de": "Sie werden gesendet, wenn du auf Verbinden tippst.",
+    "es": "Se envían cuando pulsas Conectar.",
+    "fr": "Ils sont envoyés lorsque vous touchez Se connecter.",
+    "it": "Vengono inviate quando tocchi Connetti.",
+    "nl": "Ze worden verstuurd wanneer je op Verbinden tikt.",
+    "pt-BR": "São enviados quando você toca em Conectar.",
+    "tr": "Bağlan’a bastığınızda gönderilirler."
+  },
+  "%@ is there twice.": {
+    "de": "%@ steht zweimal da.",
+    "es": "%@ está dos veces.",
+    "fr": "%@ figure deux fois.",
+    "it": "%@ compare due volte.",
+    "nl": "%@ staat er twee keer.",
+    "pt-BR": "%@ aparece duas vezes.",
+    "tr": "%@ iki kez yazılmış."
+  },
+  "%@ isn't a valid header name: letters, digits and hyphens, with no spaces or colon.": {
+    "de": "%@ ist kein gültiger Header-Name: Buchstaben, Ziffern und Bindestriche, ohne Leerzeichen oder Doppelpunkt.",
+    "es": "%@ no es un nombre de cabecera válido: letras, cifras y guiones, sin espacios ni dos puntos.",
+    "fr": "%@ n’est pas un nom d’en-tête valide : lettres, chiffres et tirets, sans espace ni deux-points.",
+    "it": "%@ non è un nome di intestazione valido: lettere, cifre e trattini, senza spazi né due punti.",
+    "nl": "%@ is geen geldige headernaam: letters, cijfers en streepjes, zonder spaties of dubbele punt.",
+    "pt-BR": "%@ não é um nome de cabeçalho válido: letras, dígitos e hifens, sem espaços nem dois-pontos.",
+    "tr": "%@ geçerli bir başlık adı değil: harf, rakam ve kısa çizgi; boşluk ya da iki nokta olmadan."
+  },
+  "%@ needs a value.": {
+    "de": "%@ braucht einen Wert.",
+    "es": "%@ necesita un valor.",
+    "fr": "%@ a besoin d’une valeur.",
+    "it": "%@ ha bisogno di un valore.",
+    "nl": "%@ heeft een waarde nodig.",
+    "pt-BR": "%@ precisa de um valor.",
+    "tr": "%@ için bir değer gerekli."
+  },
+  "A header needs a name.": {
+    "de": "Ein Header braucht einen Namen.",
+    "es": "Una cabecera necesita un nombre.",
+    "fr": "Un en-tête a besoin d’un nom.",
+    "it": "Un’intestazione ha bisogno di un nome.",
+    "nl": "Een header heeft een naam nodig.",
+    "pt-BR": "Um cabeçalho precisa de um nome.",
+    "tr": "Başlık için bir ad gerekli."
+  },
+  "QuietCast sends %@ itself, so it can't be set here.": {
+    "de": "QuietCast sendet %@ selbst, daher lässt es sich hier nicht festlegen.",
+    "es": "QuietCast envía %@ por su cuenta, así que no se puede definir aquí.",
+    "fr": "QuietCast envoie %@ lui-même ; il ne peut donc pas être défini ici.",
+    "it": "QuietCast invia %@ da sé, quindi non si può impostare qui.",
+    "nl": "QuietCast stuurt %@ zelf, dus die kan hier niet worden ingesteld.",
+    "pt-BR": "O QuietCast envia %@ por conta própria, então não dá para definir aqui.",
+    "tr": "QuietCast %@ başlığını kendisi gönderir; burada ayarlanamaz."
+  },
+  "QuietCast signs in to Audiobookshelf with the Authorization header, so it can't be set here.": {
+    "de": "QuietCast meldet sich bei Audiobookshelf mit dem Authorization-Header an, daher lässt er sich hier nicht festlegen.",
+    "es": "QuietCast inicia sesión en Audiobookshelf con la cabecera Authorization, así que no se puede definir aquí.",
+    "fr": "QuietCast se connecte à Audiobookshelf avec l’en-tête Authorization ; il ne peut donc pas être défini ici.",
+    "it": "QuietCast accede ad Audiobookshelf con l’intestazione Authorization, quindi non si può impostare qui.",
+    "nl": "QuietCast logt bij Audiobookshelf in met de Authorization-header, dus die kan hier niet worden ingesteld.",
+    "pt-BR": "O QuietCast entra no Audiobookshelf com o cabeçalho Authorization, então não dá para definir aqui.",
+    "tr": "QuietCast, Audiobookshelf’te Authorization başlığıyla oturum açar; burada ayarlanamaz."
+  },
+  "Removed. Nothing extra is sent to this server.": {
+    "de": "Entfernt. An diesen Server wird nichts Zusätzliches gesendet.",
+    "es": "Quitadas. No se envía nada adicional a este servidor.",
+    "fr": "Supprimés. Rien de plus n’est envoyé à ce serveur.",
+    "it": "Rimosse. A questo server non viene inviato nulla in più.",
+    "nl": "Verwijderd. Er wordt niets extra’s naar deze server gestuurd.",
+    "pt-BR": "Removidos. Nada a mais é enviado a este servidor.",
+    "tr": "Kaldırıldı. Bu sunucuya ek hiçbir şey gönderilmiyor."
+  },
+  "Saved, but the address still doesn't answer as your server. Check each name and value against your gateway.": {
+    "de": "Gespeichert, aber die Adresse antwortet weiterhin nicht als dein Server. Vergleiche jeden Namen und Wert mit deinem Gateway.",
+    "es": "Guardadas, pero la dirección sigue sin responder como tu servidor. Comprueba cada nombre y valor con tu pasarela.",
+    "fr": "Enregistrés, mais l’adresse ne répond toujours pas comme votre serveur. Vérifiez chaque nom et chaque valeur auprès de votre passerelle.",
+    "it": "Salvate, ma l’indirizzo continua a non rispondere come il tuo server. Controlla ogni nome e valore con il tuo gateway.",
+    "nl": "Bewaard, maar het adres antwoordt nog steeds niet als je server. Controleer elke naam en waarde bij je gateway.",
+    "pt-BR": "Salvos, mas o endereço ainda não responde como o seu servidor. Confira cada nome e valor com o seu gateway.",
+    "tr": "Kaydedildi, ancak adres hâlâ sunucunuz olarak yanıt vermiyor. Her adı ve değeri ağ geçidinizle karşılaştırın."
+  },
+  "Saved. The main address can't be reached from this network, so these haven't been tried yet.": {
+    "de": "Gespeichert. Die Hauptadresse ist aus diesem Netzwerk nicht erreichbar, daher wurden sie noch nicht ausprobiert.",
+    "es": "Guardadas. La dirección principal no es accesible desde esta red, así que aún no se han probado.",
+    "fr": "Enregistrés. L’adresse principale est injoignable depuis ce réseau ; ils n’ont donc pas encore été essayés.",
+    "it": "Salvate. L’indirizzo principale non è raggiungibile da questa rete, quindi non sono ancora state provate.",
+    "nl": "Bewaard. Het hoofdadres is vanaf dit netwerk niet bereikbaar, dus ze zijn nog niet geprobeerd.",
+    "pt-BR": "Salvos. O endereço principal não pode ser alcançado desta rede, então ainda não foram testados.",
+    "tr": "Kaydedildi. Ana adrese bu ağdan ulaşılamıyor; bu yüzden henüz denenmediler."
+  },
+  "Saved. Your server answers with these.": {
+    "de": "Gespeichert. Dein Server antwortet damit.",
+    "es": "Guardadas. Tu servidor responde con ellas.",
+    "fr": "Enregistrés. Votre serveur répond avec eux.",
+    "it": "Salvate. Il tuo server risponde con queste.",
+    "nl": "Bewaard. Je server antwoordt hiermee.",
+    "pt-BR": "Salvos. Seu servidor responde com eles.",
+    "tr": "Kaydedildi. Sunucunuz bunlarla yanıt veriyor."
+  },
+  "That API key was rejected. Check that it has not expired or been switched off.": {
+    "de": "Dieser API-Schlüssel wurde abgelehnt. Prüfe, ob er abgelaufen ist oder deaktiviert wurde.",
+    "es": "Esa clave de API ha sido rechazada. Comprueba que no haya caducado ni se haya desactivado.",
+    "fr": "Cette clé d’API a été refusée. Vérifiez qu’elle n’a pas expiré et qu’elle n’a pas été désactivée.",
+    "it": "Chiave API rifiutata. Controlla che non sia scaduta o disattivata.",
+    "nl": "Die API-sleutel is geweigerd. Controleer of hij niet is verlopen of uitgeschakeld.",
+    "pt-BR": "Essa chave de API foi rejeitada. Verifique se ela não expirou nem foi desativada.",
+    "tr": "Bu API anahtarı reddedildi. Süresinin dolmadığını ve kapatılmadığını denetleyin."
+  },
+  "The value of %@ holds a line break or a character that can't be sent.": {
+    "de": "Der Wert von %@ enthält einen Zeilenumbruch oder ein Zeichen, das sich nicht senden lässt.",
+    "es": "El valor de %@ contiene un salto de línea o un carácter que no se puede enviar.",
+    "fr": "La valeur de %@ contient un retour à la ligne ou un caractère qui ne peut pas être envoyé.",
+    "it": "Il valore di %@ contiene un’interruzione di riga o un carattere che non si può inviare.",
+    "nl": "De waarde van %@ bevat een regeleinde of een teken dat niet kan worden verstuurd.",
+    "pt-BR": "O valor de %@ contém uma quebra de linha ou um caractere que não pode ser enviado.",
+    "tr": "%@ değerinde satır sonu ya da gönderilemeyen bir karakter var."
+  },
+  "These couldn't be saved on this device.": {
+    "de": "Sie konnten auf diesem Gerät nicht gespeichert werden.",
+    "es": "No se han podido guardar en este dispositivo.",
+    "fr": "Impossible de les enregistrer sur cet appareil.",
+    "it": "Non è stato possibile salvarle su questo dispositivo.",
+    "nl": "Ze konden niet op dit apparaat worden bewaard.",
+    "pt-BR": "Não foi possível salvá-los neste dispositivo.",
+    "tr": "Bu aygıta kaydedilemediler."
+  },
+  "Your Audiobookshelf address. An admin makes a key in Audiobookshelf under Settings → API Keys and chooses whose it is. QuietCast signs in as that user, and the key can be switched off without changing a password.": {
+    "de": "Deine Audiobookshelf-Adresse. Ein Admin erstellt in Audiobookshelf unter Settings → API Keys einen Schlüssel und legt fest, wem er gehört. QuietCast meldet sich als dieser Benutzer an, und der Schlüssel lässt sich deaktivieren, ohne ein Passwort zu ändern.",
+    "es": "Tu dirección de Audiobookshelf. Un administrador crea una clave en Audiobookshelf, en Settings → API Keys, y elige de quién es. QuietCast inicia sesión como ese usuario, y la clave se puede desactivar sin cambiar ninguna contraseña.",
+    "fr": "Votre adresse Audiobookshelf. Un administrateur crée une clé dans Audiobookshelf, sous Settings → API Keys, et choisit à qui elle appartient. QuietCast se connecte en tant que cet utilisateur, et la clé peut être désactivée sans changer de mot de passe.",
+    "it": "Il tuo indirizzo Audiobookshelf. Un amministratore crea una chiave in Audiobookshelf, in Settings → API Keys, e sceglie a chi appartiene. QuietCast accede come quell’utente, e la chiave si può disattivare senza cambiare password.",
+    "nl": "Je Audiobookshelf-adres. Een beheerder maakt in Audiobookshelf een sleutel aan onder Settings → API Keys en kiest van wie hij is. QuietCast logt in als die gebruiker, en de sleutel kan worden uitgeschakeld zonder een wachtwoord te wijzigen.",
+    "pt-BR": "Seu endereço do Audiobookshelf. Um administrador cria uma chave no Audiobookshelf em Settings → API Keys e escolhe de quem ela é. O QuietCast entra como esse usuário, e a chave pode ser desativada sem mudar nenhuma senha.",
+    "tr": "Audiobookshelf adresiniz. Bir yönetici Audiobookshelf’te Settings → API Keys altında bir anahtar oluşturur ve kime ait olduğunu seçer. QuietCast o kullanıcı olarak oturum açar ve anahtar, parola değiştirmeden kapatılabilir."
+  },
+  "Your server's address answered with a web page instead of the server: usually the sign-in page of an access gateway such as Authelia, Authentik or Cloudflare Access, or a Wi-Fi network's own sign-in. QuietCast can't sign in there. If the gateway takes a service token, add its headers under Request headers; otherwise let QuietCast's paths through, or connect by an address that skips it.": {
+    "de": "Die Adresse deines Servers hat mit einer Webseite statt mit dem Server geantwortet: meist die Anmeldeseite eines Zugangs-Gateways wie Authelia, Authentik oder Cloudflare Access, oder die Anmeldung eines WLANs. Dort kann sich QuietCast nicht anmelden. Wenn das Gateway ein Service-Token annimmt, trage dessen Header unter Anfrage-Header ein; andernfalls lass die Pfade von QuietCast durch, oder verbinde dich über eine Adresse, die das Gateway umgeht.",
+    "es": "La dirección de tu servidor respondió con una página web en lugar del servidor: normalmente la página de inicio de sesión de una pasarela de acceso como Authelia, Authentik o Cloudflare Access, o la de una red Wi-Fi. QuietCast no puede iniciar sesión ahí. Si la pasarela acepta un token de servicio, añade sus cabeceras en Cabeceras de petición; si no, deja pasar las rutas de QuietCast o conéctate por una dirección que la evite.",
+    "fr": "L’adresse de votre serveur a répondu par une page web au lieu du serveur : généralement la page de connexion d’une passerelle d’accès comme Authelia, Authentik ou Cloudflare Access, ou celle d’un réseau Wi-Fi. QuietCast ne peut pas s’y connecter. Si la passerelle accepte un jeton de service, ajoutez ses en-têtes dans En-têtes de requête ; sinon, laissez passer les chemins de QuietCast, ou connectez-vous par une adresse qui la contourne.",
+    "it": "L’indirizzo del tuo server ha risposto con una pagina web invece del server: di solito la pagina di accesso di un gateway come Authelia, Authentik o Cloudflare Access, o quella di una rete Wi-Fi. QuietCast non può accedere lì. Se il gateway accetta un token di servizio, aggiungi le sue intestazioni in Intestazioni di richiesta; altrimenti lascia passare i percorsi di QuietCast, oppure connettiti con un indirizzo che la aggira.",
+    "nl": "Het adres van je server antwoordde met een webpagina in plaats van de server: meestal de inlogpagina van een toegangsgateway zoals Authelia, Authentik of Cloudflare Access, of die van een wifinetwerk. QuietCast kan daar niet inloggen. Als de gateway een servicetoken aanneemt, voeg dan de headers ervan toe onder Verzoekheaders; laat anders de paden van QuietCast door, of verbind via een adres dat het omzeilt.",
+    "pt-BR": "O endereço do seu servidor respondeu com uma página da web em vez do servidor: geralmente a página de login de um gateway de acesso como Authelia, Authentik ou Cloudflare Access, ou o login de uma rede Wi-Fi. O QuietCast não consegue entrar ali. Se o gateway aceita um token de serviço, adicione os cabeçalhos dele em Cabeçalhos de requisição; caso contrário, deixe os caminhos do QuietCast passarem ou conecte por um endereço que o contorne.",
+    "tr": "Sunucunuzun adresi sunucu yerine bir web sayfasıyla yanıt verdi: genellikle Authelia, Authentik ya da Cloudflare Access gibi bir erişim ağ geçidinin oturum açma sayfası veya bir Wi-Fi ağının kendi oturum açma sayfası. QuietCast orada oturum açamaz. Ağ geçidi bir hizmet belirteci kabul ediyorsa başlıklarını İstek başlıkları altına ekleyin; aksi halde QuietCast’in yollarının geçmesine izin verin ya da onu atlayan bir adresle bağlanın."
+  },
+  "QuietCast signs in to Navidrome and Audiobookshelf themselves. It cannot get past a sign-in page or password prompt that a reverse proxy, or an access gateway such as Authelia, Authentik or Cloudflare Access, puts in front of them, and when one of those refuses, QuietCast says so rather than calling it a wrong password. If the gateway takes a service token or a header of its own, add it on the server's page under Request headers, where there is a button for Cloudflare Access. Otherwise let QuietCast's paths through without it (/rest for Navidrome; /api, /login and /auth for Audiobookshelf), or connect by an address that skips it, such as the server's address on your home network. QuietCast cannot send client certificates.": {
+    "de": "QuietCast meldet sich bei Navidrome und Audiobookshelf selbst an. An einer Anmeldeseite oder Passwortabfrage, die ein Reverse Proxy oder eine Zugangsschranke wie Authelia, Authentik oder Cloudflare Access davorsetzt, kommt es nicht vorbei, und wenn so etwas ablehnt, sagt QuietCast das, statt es ein falsches Passwort zu nennen. Wenn das Gateway ein Service-Token oder einen eigenen Header annimmt, trage ihn auf der Seite des Servers unter Anfrage-Header ein; für Cloudflare Access gibt es dort eine Taste. Andernfalls lass die Pfade von QuietCast ohne diese Abfrage durch (/rest für Navidrome; /api, /login und /auth für Audiobookshelf), oder verbinde dich über eine Adresse, die sie umgeht, etwa die Adresse des Servers in deinem Heimnetz. QuietCast kann keine Client-Zertifikate senden.",
+    "es": "QuietCast inicia sesión en Navidrome y Audiobookshelf directamente. No puede pasar una página de acceso ni una petición de contraseña que un proxy inverso, o una pasarela de acceso como Authelia, Authentik o Cloudflare Access, ponga delante de ellos, y cuando una de ellas lo rechaza, QuietCast lo dice en vez de llamarlo contraseña incorrecta. Si la pasarela acepta un token de servicio o una cabecera propia, añádela en la página del servidor, en Cabeceras de petición, donde hay un botón para Cloudflare Access. Si no, deja pasar las rutas de QuietCast sin ella (/rest para Navidrome; /api, /login y /auth para Audiobookshelf) o conéctate por una dirección que la evite, como la dirección del servidor en tu red doméstica. QuietCast no puede enviar certificados de cliente.",
+    "fr": "QuietCast se connecte directement à Navidrome et à Audiobookshelf. Il ne peut pas franchir une page de connexion ou une demande de mot de passe qu’un proxy inverse, ou une passerelle d’accès comme Authelia, Authentik ou Cloudflare Access, place devant eux, et quand l’un d’eux refuse, QuietCast le dit au lieu de parler d’un mauvais mot de passe. Si la passerelle accepte un jeton de service ou un en-tête qui lui est propre, ajoutez-le sur la page du serveur, dans En-têtes de requête, où se trouve un bouton pour Cloudflare Access. Sinon, laissez passer les chemins de QuietCast sans elle (/rest pour Navidrome ; /api, /login et /auth pour Audiobookshelf), ou connectez-vous par une adresse qui la contourne, comme l’adresse du serveur sur votre réseau domestique. QuietCast ne peut pas envoyer de certificats client.",
+    "it": "QuietCast accede direttamente a Navidrome e Audiobookshelf. Non può superare una pagina di accesso o una richiesta di password che un reverse proxy, o un gateway di accesso come Authelia, Authentik o Cloudflare Access, mette davanti a loro, e quando uno di questi rifiuta, QuietCast lo dice invece di parlare di password sbagliata. Se il gateway accetta un token di servizio o una propria intestazione, aggiungila nella pagina del server, in Intestazioni di richiesta, dove c’è un pulsante per Cloudflare Access. Altrimenti lascia passare i percorsi di QuietCast senza di essa (/rest per Navidrome; /api, /login e /auth per Audiobookshelf), oppure connettiti con un indirizzo che la aggira, come l’indirizzo del server sulla tua rete di casa. QuietCast non può inviare certificati client.",
+    "nl": "QuietCast meldt zich zelf aan bij Navidrome en Audiobookshelf. Het kan niet langs een aanmeldpagina of wachtwoordvraag die een reverse proxy, of een toegangspoort zoals Authelia, Authentik of Cloudflare Access, ervoor zet, en als zoiets weigert, zegt QuietCast dat in plaats van het een verkeerd wachtwoord te noemen. Als de gateway een servicetoken of een eigen header aanneemt, voeg die dan toe op de pagina van de server onder Verzoekheaders; daar staat een knop voor Cloudflare Access. Laat anders de paden van QuietCast er zonder door (/rest voor Navidrome; /api, /login en /auth voor Audiobookshelf), of verbind via een adres dat het omzeilt, zoals het adres van de server op je thuisnetwerk. QuietCast kan geen clientcertificaten sturen.",
+    "pt-BR": "O QuietCast faz login diretamente no Navidrome e no Audiobookshelf. Ele não consegue passar por uma página de login ou um pedido de senha que um proxy reverso, ou um gateway de acesso como Authelia, Authentik ou Cloudflare Access, coloque na frente deles, e quando um desses recusa, o QuietCast avisa em vez de chamar de senha errada. Se o gateway aceita um token de serviço ou um cabeçalho próprio, adicione-o na página do servidor, em Cabeçalhos de requisição, onde há um botão para o Cloudflare Access. Caso contrário, deixe os caminhos do QuietCast passarem sem ele (/rest no Navidrome; /api, /login e /auth no Audiobookshelf) ou conecte por um endereço que o contorne, como o endereço do servidor na sua rede de casa. O QuietCast não consegue enviar certificados de cliente.",
+    "tr": "QuietCast, Navidrome ve Audiobookshelf’e doğrudan oturum açar. Bir ters vekil sunucunun ya da Authelia, Authentik veya Cloudflare Access gibi bir erişim ağ geçidinin önlerine koyduğu oturum açma sayfasını veya parola isteğini aşamaz; bunlardan biri reddettiğinde QuietCast bunu yanlış parola diye göstermek yerine açıkça söyler. Ağ geçidi bir hizmet belirteci ya da kendi başlığını kabul ediyorsa bunu sunucunun sayfasında İstek başlıkları altına ekleyin; orada Cloudflare Access için bir düğme var. Aksi halde QuietCast’in yollarının onsuz geçmesine izin verin (Navidrome için /rest; Audiobookshelf için /api, /login ve /auth) ya da onu atlayan bir adresle, örneğin sunucunun ev ağınızdaki adresiyle bağlanın. QuietCast istemci sertifikaları gönderemez."
+  }
+}

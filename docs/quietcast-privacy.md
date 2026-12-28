@@ -37,6 +37,7 @@ must all say this before 1.3 ships**; the in-app two do (state-of-the-app
 |---|---|
 | Server addresses, usernames | On device (`ServerStore`, in `UserDefaults`). An address with a password in it is refused, so none of them holds one |
 | Passwords and tokens | **Keychain**, keyed by server id: never in app storage. True since 2026-10-03; before that, copies sat in saved cover URLs, the system's URL cache and its cookie jar (state-of-the-app §3.73) |
+| Request headers a listener adds for a server behind an access gateway (1.4) | **Keychain**, in a service of their own beside the sign-in. Sent only to that server's main address, never to its address at home, and taken off a request that a redirect sends elsewhere (state-of-the-app §3.115) |
 | Playback positions | On device, and pushed to Audiobookshelf |
 | Downloaded audio | App container, Application Support, excluded from iCloud backup |
 | Browse results | On-device cache (Caches), discardable |
@@ -54,7 +55,8 @@ something handed over is playing there. With the speaker's controls open
 (§3.110) it is also asked how loud that speaker is, and it is sent a volume, a
 skip or a change of track when the listener makes one. The token has a Keychain service of its own
 (`PlatformCredentials.speakers()`) and goes only to that address. Plain HTTP is
-used only where iOS counts the address as local.
+used only where iOS lets it through: an address it counts as local or, from
+1.4, a tailnet's name or address (state-of-the-app §3.116).
 
 **Positions leave the device**, to Audiobookshelf only, because resuming a book
 on another device is the point of the feature. Music positions do not: Subsonic
@@ -212,7 +214,8 @@ storage summaries triggers a required-reason API declaration.
 
 ## Deletion
 
-- Removing a server clears its Keychain credential, its live connection, its
+- Removing a server clears its Keychain credential, any request headers kept
+  with it, its live connection, its
   cached browse results, and the resume records of its part-finished downloads,
   each of which holds a signed request (from 2026-10-03).
 - From 2026-10-03, each launch also empties the system's shared URL cache and

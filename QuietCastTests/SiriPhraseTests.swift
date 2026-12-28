@@ -17,7 +17,10 @@ import Testing
 @Suite("Siri is offered phrases in every language the app ships in")
 struct SiriPhraseTests {
 
-    private static let languages = ["ar", "de", "es", "fr", "it", "nl", "pt-BR", "tr"]
+    /// The seven the app is translated into. **Not Arabic**: QuietCast is not
+    /// made in it (2026-12-26), and this list still naming it was the one
+    /// thing the removal missed, found by the first full run after it.
+    private static let languages = ["de", "es", "fr", "it", "nl", "pt-BR", "tr"]
 
     /// The compiled table for one language: `"#!SET#!_<first English
     /// phrase>[n]"` to the nth phrase in that language.
@@ -47,6 +50,7 @@ struct SiriPhraseTests {
                 #expect(table[shortcut] != nil, "\(language) has no phrase for \(shortcut)")
             }
         }
+        #expect(Self.phrases(in: "ar").isEmpty, "Siri is offered Arabic phrases, which QuietCast is not made in")
     }
     #endif
 

@@ -78,6 +78,13 @@ ALLOWED_WHOLE = {
     # SpeakerStoreTests: an address with a username and password in it, which
     # the Music Assistant finder must refuse to offer (1.3.2).
     "192.168.1.9",
+    # 1.4, an address at home and Tailscale: the examples the app's own help
+    # and strings show a listener ("such as http://100.101.102.103:4533"),
+    # and the invented addresses its tests use. Each was read where it stands
+    # before it was added here; none is anyone's server.
+    "100.101.102.103", "example.ts.net", "tailnet-name.ts.net",
+    "100.127.255.255",          # the last address of Tailscale's range
+    "10.0.0.5", "192.168.1.1", "192.168.1.11", "192.168.254.253",
 }
 
 

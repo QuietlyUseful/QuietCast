@@ -398,6 +398,10 @@ struct ResumeAfterConnectingTests {
         }
         var pushed: [LocalProgress] { lock.withLock { sent } }
         func push(_ progress: [LocalProgress]) { lock.withLock { sent += progress } }
+        /// How many times the server was sent anything, heard or not.
+        private var tries = 0
+        var attempts: Int { lock.withLock { tries } }
+        func tried() { lock.withLock { tries += 1 } }
         /// No signal: what is sent does not arrive.
         private var deaf = false
         var refusesWhatIsSent: Bool {
@@ -432,6 +436,7 @@ struct ResumeAfterConnectingTests {
         func artworkURL(for id: MediaID, size: Int) async throws -> URL { descriptor.baseURL }
         func fetchProgress(since: Date?) async throws -> [RemoteProgress] { places?.remote ?? [] }
         func pushProgress(_ progress: [LocalProgress]) async throws {
+            places?.tried()
             if places?.refusesWhatIsSent == true { throw ServerError.network(detail: "no signal") }
             places?.push(progress)
         }
@@ -878,6 +883,37 @@ struct ResumeAfterConnectingTests {
             "three seconds after a pause at \(paused)s the server had been sent \(places.pushed.map(\.position))"
         )
         #expect(heldAwake.contains("Send a paused position"), "the push was not given background time: \(heldAwake)")
+    }
+
+    /// §3.113: the last pause of a drive, 2026-12-27. The save was refused as
+    /// the car disconnected and the network changed under it, the retry was
+    /// a timer, and iOS suspended the app: the server stayed 2 minutes 36
+    /// seconds behind until the app was next opened.
+    @Test("A pause the server did not hear is sent again a moment later, in the same background time")
+    func aPauseNotHeardIsSentAgain() async throws {
+        let places = Places()
+        let (services, entry, directory) = try await servicesHoldingABook(finished: false, position: 5, places: places)
+        defer { services.player.stop(); try? FileManager.default.removeItem(at: directory) }
+        services.runInBackground = { _, body in Task { await body() } }
+
+        _ = await services.resume(for: .appOpened)
+        try #require(await eventually { services.player.item?.id == entry.id && services.player.status == .paused }, "setup: the book was not cued")
+        await services.serversDidChange()
+        services.player.resume()
+        try #require(await eventually { services.player.isPlaying && services.player.itemTime > 5.4 }, "setup: the book did not play on")
+
+        places.refusesWhatIsSent = true
+        let before = places.attempts
+        services.player.pause()
+        let paused = services.player.itemTime
+        try #require(await eventually { places.attempts > before }, "setup: the pause was not sent at all")
+        // The phone is on the next network now.
+        places.refusesWhatIsSent = false
+
+        #expect(
+            await eventually(within: 5) { places.pushed.contains { $0.id == entry.id && abs($0.position - paused) < 0.2 } },
+            "five seconds after a pause at \(paused)s the server had been sent \(places.pushed.map(\.position)) in \(places.attempts - before) tries"
+        )
     }
 
     /// What the two above must not cost. A server's rule marks a book finished

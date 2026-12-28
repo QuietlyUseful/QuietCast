@@ -1,6 +1,5 @@
 {
   "This part isn't downloaded, and your server can't be reached.": {
-    "ar": "هذا الجزء غير منزَّل، ويتعذّر الوصول إلى خادمك.",
     "de": "Dieser Teil ist nicht geladen, und dein Server ist nicht erreichbar.",
     "es": "Esta parte no está descargada y no se puede conectar con tu servidor.",
     "fr": "Cette partie n'est pas téléchargée et votre serveur est injoignable.",
@@ -10,7 +9,6 @@
     "tr": "Bu bölüm indirilmemiş ve sunucuna ulaşılamıyor."
   },
   "Couldn't reach your server to play this.": {
-    "ar": "تعذّر الوصول إلى خادمك لتشغيل هذا.",
     "de": "Dein Server ist nicht erreichbar, um das abzuspielen.",
     "es": "No se pudo conectar con tu servidor para reproducir esto.",
     "fr": "Impossible de joindre votre serveur pour lire ceci.",

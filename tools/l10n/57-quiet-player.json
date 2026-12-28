@@ -1,0 +1,245 @@
+{
+  "Output": {
+    "de": "Ausgabe",
+    "es": "Salida",
+    "fr": "Sortie",
+    "it": "Uscita",
+    "nl": "Uitvoer",
+    "pt-BR": "Saída",
+    "tr": "Çıkış"
+  },
+  "Add bookmark": {
+    "de": "Lesezeichen hinzufügen",
+    "es": "Añadir marcador",
+    "fr": "Ajouter un signet",
+    "it": "Aggiungi segnalibro",
+    "nl": "Bladwijzer toevoegen",
+    "pt-BR": "Adicionar marcador",
+    "tr": "Yer imi ekle"
+  },
+  "Bookmark added": {
+    "de": "Lesezeichen hinzugefügt",
+    "es": "Marcador añadido",
+    "fr": "Signet ajouté",
+    "it": "Segnalibro aggiunto",
+    "nl": "Bladwijzer toegevoegd",
+    "pt-BR": "Marcador adicionado",
+    "tr": "Yer imi eklendi"
+  },
+  "Choose Add bookmark under More in the player to mark where you are.": {
+    "de": "Wähle im Player unter „Mehr“ die Option „Lesezeichen hinzufügen“, um deine Stelle zu markieren.",
+    "es": "Elige Añadir marcador en Más, en el reproductor, para marcar dónde estás.",
+    "fr": "Choisissez Ajouter un signet sous Plus, dans le lecteur, pour marquer où vous en êtes.",
+    "it": "Scegli Aggiungi segnalibro sotto Altro, nel player, per segnare dove sei.",
+    "nl": "Kies Bladwijzer toevoegen onder Meer in de speler om je plek te markeren.",
+    "pt-BR": "Escolha Adicionar marcador em Mais, no player, para marcar onde você está.",
+    "tr": "Bulunduğunuz yeri işaretlemek için oynatıcıda Daha Fazla altında Yer imi ekle’yi seçin."
+  },
+  "Shows what the file is.": {
+    "de": "Zeigt, was für eine Datei das ist.",
+    "es": "Muestra qué archivo es.",
+    "fr": "Affiche le type de fichier.",
+    "it": "Mostra che file è.",
+    "nl": "Toont wat voor bestand het is.",
+    "pt-BR": "Mostra que arquivo é.",
+    "tr": "Dosyanın ne olduğunu gösterir."
+  },
+  "Connection details": {
+    "de": "Verbindungsdaten",
+    "es": "Datos de conexión",
+    "fr": "Détails de connexion",
+    "it": "Dati di connessione",
+    "nl": "Verbindingsgegevens",
+    "pt-BR": "Dados da conexão",
+    "tr": "Bağlantı ayrıntıları"
+  },
+  "Advanced": {
+    "de": "Erweitert",
+    "es": "Avanzado",
+    "fr": "Avancé",
+    "it": "Avanzate",
+    "nl": "Geavanceerd",
+    "pt-BR": "Avançado",
+    "tr": "Gelişmiş"
+  },
+  "Add an address": {
+    "de": "Adresse hinzufügen",
+    "es": "Añadir una dirección",
+    "fr": "Ajouter une adresse",
+    "it": "Aggiungi un indirizzo",
+    "nl": "Adres toevoegen",
+    "pt-BR": "Adicionar um endereço",
+    "tr": "Adres ekle"
+  },
+  "Use this": {
+    "de": "Diese verwenden",
+    "es": "Usar esta",
+    "fr": "Utiliser celle-ci",
+    "it": "Usa questo",
+    "nl": "Gebruik dit",
+    "pt-BR": "Usar este",
+    "tr": "Bunu kullan"
+  },
+  "From the address at home of your other server. It is saved only if this server answers there.": {
+    "de": "Aus der Adresse zu Hause deines anderen Servers. Sie wird nur gesichert, wenn dieser Server dort antwortet.",
+    "es": "A partir de la dirección en casa de tu otro servidor. Solo se guarda si este servidor responde ahí.",
+    "fr": "D’après l’adresse à la maison de votre autre serveur. Elle n’est enregistrée que si ce serveur y répond.",
+    "it": "Dall’indirizzo a casa dell’altro tuo server. Viene salvato solo se questo server risponde lì.",
+    "nl": "Afgeleid van het adres thuis van je andere server. Het wordt alleen bewaard als deze server daar antwoordt.",
+    "pt-BR": "A partir do endereço em casa do seu outro servidor. Ele só é salvo se este servidor responder lá.",
+    "tr": "Diğer sunucunuzun evdeki adresinden. Yalnızca bu sunucu orada yanıt verirse kaydedilir."
+  },
+  "Request headers are for a server behind an access gateway such as Cloudflare Access. At home is for a second address on your own network.": {
+    "de": "Anfrage-Header sind für einen Server hinter einem Zugangs-Gateway wie Cloudflare Access. „Zu Hause“ ist für eine zweite Adresse in deinem eigenen Netzwerk.",
+    "es": "Las cabeceras de petición son para un servidor tras una pasarela de acceso como Cloudflare Access. En casa es para una segunda dirección en tu propia red.",
+    "fr": "Les en-têtes de requête servent à un serveur placé derrière une passerelle d’accès comme Cloudflare Access. À la maison sert à une seconde adresse sur votre propre réseau.",
+    "it": "Le intestazioni di richiesta servono per un server dietro un gateway di accesso come Cloudflare Access. A casa serve per un secondo indirizzo sulla tua rete.",
+    "nl": "Verzoekheaders zijn voor een server achter een toegangsgateway zoals Cloudflare Access. Thuis is voor een tweede adres op je eigen netwerk.",
+    "pt-BR": "Os cabeçalhos de requisição são para um servidor atrás de um gateway de acesso como o Cloudflare Access. Em casa é para um segundo endereço na sua própria rede.",
+    "tr": "İstek başlıkları, Cloudflare Access gibi bir erişim ağ geçidinin arkasındaki sunucu içindir. Evde, kendi ağınızdaki ikinci bir adres içindir."
+  },
+  "An audiobook can be several hundred megabytes, and downloads carry on in the background where you would not see the usage until afterwards.": {
+    "de": "Ein Hörbuch kann mehrere hundert Megabyte groß sein, und Downloads laufen im Hintergrund weiter, wo du den Verbrauch erst hinterher siehst.",
+    "es": "Un audiolibro puede ocupar varios cientos de megabytes, y las descargas siguen en segundo plano, donde no verías el consumo hasta después.",
+    "fr": "Un livre audio peut peser plusieurs centaines de mégaoctets, et les téléchargements se poursuivent en arrière-plan, où vous ne verriez la consommation qu’après coup.",
+    "it": "Un audiolibro può pesare diverse centinaia di megabyte, e i download proseguono in background, dove il consumo si nota solo dopo.",
+    "nl": "Een luisterboek kan enkele honderden megabytes zijn, en downloads gaan op de achtergrond door, waar je het verbruik pas achteraf ziet.",
+    "pt-BR": "Um audiolivro pode ter várias centenas de megabytes, e os downloads continuam em segundo plano, onde você só veria o consumo depois.",
+    "tr": "Bir sesli kitap birkaç yüz megabayt olabilir ve indirmeler arka planda sürer; kullanımı ancak sonradan görürsünüz."
+  },
+  "Books and podcasts always download at full quality: Audiobookshelf sends the original file whatever is asked.": {
+    "de": "Bücher und Podcasts werden immer in voller Qualität geladen: Audiobookshelf sendet unabhängig von der Anfrage die Originaldatei.",
+    "es": "Los libros y los pódcast siempre se descargan con la calidad completa: Audiobookshelf envía el archivo original se pida lo que se pida.",
+    "fr": "Les livres et les podcasts sont toujours téléchargés en qualité maximale : Audiobookshelf envoie le fichier d’origine quoi qu’on demande.",
+    "it": "Libri e podcast si scaricano sempre alla massima qualità: Audiobookshelf invia il file originale qualunque cosa si chieda.",
+    "nl": "Boeken en podcasts worden altijd op volledige kwaliteit gedownload: Audiobookshelf stuurt het oorspronkelijke bestand, wat je ook vraagt.",
+    "pt-BR": "Livros e podcasts sempre baixam em qualidade total: o Audiobookshelf envia o arquivo original seja lá o que for pedido.",
+    "tr": "Kitaplar ve podcast’ler her zaman tam kalitede iner: Audiobookshelf ne istenirse istensin özgün dosyayı gönderir."
+  },
+  "Change these only if your library has moved or your account was renamed. Downloads, places and the address at home stay with it. For a different server, remove this one and add it again.": {
+    "de": "Ändere das nur, wenn deine Mediathek umgezogen ist oder dein Konto umbenannt wurde. Downloads, Hörpositionen und die Adresse zu Hause bleiben erhalten. Für einen anderen Server entferne diesen und füge ihn neu hinzu.",
+    "es": "Cambia esto solo si tu biblioteca se ha mudado o tu cuenta ha cambiado de nombre. Las descargas, las posiciones y la dirección en casa se conservan. Para otro servidor, quita este y añádelo de nuevo.",
+    "fr": "Ne modifiez ceci que si votre bibliothèque a déménagé ou si votre compte a été renommé. Les téléchargements, les positions et l’adresse à la maison sont conservés. Pour un autre serveur, supprimez celui-ci et ajoutez-le de nouveau.",
+    "it": "Modifica questi dati solo se la tua libreria è stata spostata o il tuo account è stato rinominato. Download, posizioni e indirizzo a casa restano. Per un server diverso, rimuovi questo e aggiungilo di nuovo.",
+    "nl": "Wijzig dit alleen als je bibliotheek is verhuisd of je account een andere naam heeft gekregen. Downloads, luisterposities en het adres thuis blijven behouden. Voor een andere server verwijder je deze en voeg je hem opnieuw toe.",
+    "pt-BR": "Mude isto só se a sua biblioteca mudou de lugar ou a sua conta foi renomeada. Downloads, posições e o endereço em casa continuam com ela. Para outro servidor, remova este e adicione de novo.",
+    "tr": "Bunları yalnızca arşiviniz taşındıysa veya hesabınızın adı değiştiyse değiştirin. İndirilenler, kaldığınız yerler ve evdeki adres korunur. Farklı bir sunucu için bunu kaldırıp yeniden ekleyin."
+  },
+  "In use": {
+    "de": "In Verwendung",
+    "es": "En uso",
+    "fr": "Utilisés",
+    "it": "In uso",
+    "nl": "In gebruik",
+    "pt-BR": "Em uso",
+    "tr": "Kullanımda"
+  },
+  "Not set": {
+    "de": "Nicht festgelegt",
+    "es": "Sin definir",
+    "fr": "Non définie",
+    "it": "Non impostato",
+    "nl": "Niet ingesteld",
+    "pt-BR": "Não definido",
+    "tr": "Ayarlanmadı"
+  },
+  "Not needed here": {
+    "de": "Hier nicht nötig",
+    "es": "No hace falta aquí",
+    "fr": "Inutile ici",
+    "it": "Qui non serve",
+    "nl": "Hier niet nodig",
+    "pt-BR": "Não é necessário aqui",
+    "tr": "Burada gerekmez"
+  },
+  "No notifications or downloads": {
+    "de": "Keine Mitteilungen oder Downloads",
+    "es": "Sin notificaciones ni descargas",
+    "fr": "Ni notifications ni téléchargements",
+    "it": "Nessuna notifica né download",
+    "nl": "Geen meldingen of downloads",
+    "pt-BR": "Sem notificações nem downloads",
+    "tr": "Bildirim veya indirme yok"
+  },
+  "Nothing answered there just now.": {
+    "de": "Dort hat gerade nichts geantwortet.",
+    "es": "Ahora mismo no ha respondido nada ahí.",
+    "fr": "Rien n’y a répondu pour l’instant.",
+    "it": "Lì non ha risposto nulla, per ora.",
+    "nl": "Daar antwoordde zojuist niets.",
+    "pt-BR": "Nada respondeu lá agora.",
+    "tr": "Şu anda orada hiçbir şey yanıt vermedi."
+  },
+  "On this network your server is already reached directly. You only need an address here if you use a different one at home.": {
+    "de": "In diesem Netzwerk wird dein Server bereits direkt erreicht. Du brauchst hier nur eine Adresse, wenn du zu Hause eine andere verwendest.",
+    "es": "En esta red ya se llega a tu servidor directamente. Solo necesitas una dirección aquí si usas otra distinta en casa.",
+    "fr": "Sur ce réseau, votre serveur est déjà joint directement. Une adresse n’est utile ici que si vous en utilisez une autre à la maison.",
+    "it": "Su questa rete il tuo server è già raggiunto direttamente. Qui serve un indirizzo solo se a casa ne usi uno diverso.",
+    "nl": "Op dit netwerk wordt je server al rechtstreeks bereikt. Je hebt hier alleen een adres nodig als je thuis een ander gebruikt.",
+    "pt-BR": "Nesta rede o seu servidor já é alcançado diretamente. Você só precisa de um endereço aqui se usa outro em casa.",
+    "tr": "Bu ağda sunucunuza zaten doğrudan ulaşılıyor. Buraya yalnızca evde farklı bir adres kullanıyorsanız adres gerekir."
+  },
+  "There's a space in the address. Take it out, then press Save again.": {
+    "de": "In der Adresse ist ein Leerzeichen. Entferne es und tippe dann erneut auf „Sichern“.",
+    "es": "Hay un espacio en la dirección. Quítalo y vuelve a pulsar «Guardar».",
+    "fr": "L’adresse contient une espace. Supprimez-la, puis appuyez de nouveau sur « Enregistrer ».",
+    "it": "C’è uno spazio nell’indirizzo. Toglilo, poi premi di nuovo «Salva».",
+    "nl": "Er staat een spatie in het adres. Haal die weg en tik dan opnieuw op ‘Bewaar’.",
+    "pt-BR": "Há um espaço no endereço. Remova-o e toque em “Salvar” de novo.",
+    "tr": "Adreste bir boşluk var. Boşluğu silin, ardından yeniden “Kaydet”e dokunun."
+  },
+  "Try %@": {
+    "de": "%@ ausprobieren",
+    "es": "Probar %@",
+    "fr": "Essayer %@",
+    "it": "Prova %@",
+    "nl": "Probeer %@",
+    "pt-BR": "Tentar %@",
+    "tr": "%@ adresini dene"
+  },
+  "Your API key is asked for only when you change something here.": {
+    "de": "Dein API-Schlüssel wird nur abgefragt, wenn du hier etwas änderst.",
+    "es": "Tu clave de API solo se pide cuando cambias algo aquí.",
+    "fr": "Votre clé d’API n’est demandée que si vous modifiez quelque chose ici.",
+    "it": "La chiave API viene chiesta solo quando cambi qualcosa qui.",
+    "nl": "Je API-sleutel wordt alleen gevraagd als je hier iets wijzigt.",
+    "pt-BR": "Sua chave de API só é pedida quando você muda algo aqui.",
+    "tr": "API anahtarınız yalnızca burada bir şey değiştirdiğinizde istenir."
+  },
+  "Your password is asked for only when you change something here.": {
+    "de": "Dein Passwort wird nur abgefragt, wenn du hier etwas änderst.",
+    "es": "Tu contraseña solo se pide cuando cambias algo aquí.",
+    "fr": "Votre mot de passe n’est demandé que si vous modifiez quelque chose ici.",
+    "it": "La password viene chiesta solo quando cambi qualcosa qui.",
+    "nl": "Je wachtwoord wordt alleen gevraagd als je hier iets wijzigt.",
+    "pt-BR": "Sua senha só é pedida quando você muda algo aqui.",
+    "tr": "Parolanız yalnızca burada bir şey değiştirdiğinizde istenir."
+  },
+  "Music Assistant didn't accept that access token. Check that all of it was copied, and that it has not been removed in Music Assistant.": {
+    "de": "Music Assistant hat dieses Zugriffstoken nicht akzeptiert. Prüfe, ob es vollständig kopiert wurde und in Music Assistant nicht entfernt worden ist.",
+    "es": "Music Assistant no ha aceptado ese token de acceso. Comprueba que se ha copiado entero y que no se ha eliminado en Music Assistant.",
+    "fr": "Music Assistant n’a pas accepté ce jeton d’accès. Vérifiez qu’il a été copié en entier et qu’il n’a pas été supprimé dans Music Assistant.",
+    "it": "Music Assistant non ha accettato quel token di accesso. Controlla che sia stato copiato per intero e che non sia stato rimosso in Music Assistant.",
+    "nl": "Music Assistant accepteerde dat toegangstoken niet. Controleer of het helemaal is gekopieerd en of het niet is verwijderd in Music Assistant.",
+    "pt-BR": "O Music Assistant não aceitou esse token de acesso. Confira se ele foi copiado inteiro e se não foi removido no Music Assistant.",
+    "tr": "Music Assistant bu erişim belirtecini kabul etmedi. Tamamının kopyalandığını ve Music Assistant’ta kaldırılmadığını denetleyin."
+  },
+  "While something is playing, open the player and tap Output at the top to choose where it carries on.": {
+    "de": "Öffne während der Wiedergabe den Player und tippe oben auf „Ausgabe“, um zu wählen, wo es weitergeht.",
+    "es": "Mientras suena algo, abre el reproductor y toca Salida, arriba, para elegir dónde continúa.",
+    "fr": "Pendant la lecture, ouvrez le lecteur et touchez Sortie, en haut, pour choisir où elle continue.",
+    "it": "Durante la riproduzione apri il lettore e tocca Uscita, in alto, per scegliere dove continuare.",
+    "nl": "Open tijdens het afspelen de speler en tik bovenaan op Uitvoer om te kiezen waar het verdergaat.",
+    "pt-BR": "Com algo tocando, abra o player e toque em Saída, no alto, para escolher onde continuar.",
+    "tr": "Bir şey çalarken oynatıcıyı açın ve nerede devam edeceğini seçmek için üstteki Çıkış’a dokunun."
+  },
+  "QuietCast can hand what you are listening to over to a speaker through Music Assistant, a free server you run yourself. In Music Assistant, add the same Navidrome and Audiobookshelf servers as music sources. In QuietCast, open Settings → Servers → Music Assistant. It is usually found for you; sign in with your Music Assistant username and password. Then, while something is playing, open the player, tap Output at the top and choose a speaker. It carries on from the same place, and stops on this iPhone. To bring it back, tap Play here at the bottom of the screen.": {
+    "de": "QuietCast kann das, was du hörst, über Music Assistant an einen Lautsprecher übergeben, einen kostenlosen Server, den du selbst betreibst. Füge in Music Assistant dieselben Navidrome- und Audiobookshelf-Server als Musikquellen hinzu. Öffne in QuietCast Einstellungen → Server → Music Assistant. Es wird meist automatisch gefunden; melde dich mit deinem Benutzernamen und Passwort für Music Assistant an. Öffne dann während der Wiedergabe den Player, tippe oben auf „Ausgabe“ und wähle einen Lautsprecher. Es geht an derselben Stelle weiter und stoppt auf diesem iPhone. Um es zurückzuholen, tippe unten auf dem Bildschirm auf „Hier abspielen“.",
+    "es": "QuietCast puede pasar lo que escuchas a un altavoz mediante Music Assistant, un servidor gratuito que gestionas tú. En Music Assistant, añade los mismos servidores de Navidrome y Audiobookshelf como fuentes de música. En QuietCast, abre Ajustes → Servidores → Music Assistant. Normalmente se encuentra solo; inicia sesión con tu usuario y contraseña de Music Assistant. Después, mientras suena algo, abre el reproductor, toca Salida, arriba, y elige un altavoz. Sigue desde el mismo punto y se detiene en este iPhone. Para traerlo de vuelta, toca Reproducir aquí en la parte inferior de la pantalla.",
+    "fr": "QuietCast peut transférer ce que vous écoutez vers une enceinte grâce à Music Assistant, un serveur gratuit que vous hébergez vous-même. Dans Music Assistant, ajoutez les mêmes serveurs Navidrome et Audiobookshelf comme sources de musique. Dans QuietCast, ouvrez Réglages → Serveurs → Music Assistant. Il est généralement trouvé pour vous ; connectez-vous avec votre nom d’utilisateur et votre mot de passe Music Assistant. Ensuite, pendant la lecture, ouvrez le lecteur, touchez Sortie, en haut, et choisissez une enceinte. La lecture continue au même endroit et s’arrête sur cet iPhone. Pour la récupérer, touchez Lire ici en bas de l’écran.",
+    "it": "QuietCast può passare ciò che ascolti a un altoparlante tramite Music Assistant, un server gratuito che gestisci tu. In Music Assistant aggiungi gli stessi server Navidrome e Audiobookshelf come sorgenti musicali. In QuietCast apri Impostazioni → Server → Music Assistant. Di solito viene trovato da solo; accedi con il nome utente e la password di Music Assistant. Poi, durante la riproduzione, apri il lettore, tocca Uscita, in alto, e scegli un altoparlante. Continua dallo stesso punto e si ferma su questo iPhone. Per riportarla qui, tocca Riproduci qui in fondo allo schermo.",
+    "nl": "QuietCast kan wat je luistert overdragen aan een speaker via Music Assistant, een gratis server die je zelf beheert. Voeg in Music Assistant dezelfde Navidrome- en Audiobookshelf-servers toe als muziekbronnen. Open in QuietCast Instellingen → Servers → Music Assistant. Hij wordt meestal vanzelf gevonden; log in met je gebruikersnaam en wachtwoord van Music Assistant. Open daarna tijdens het afspelen de speler, tik bovenaan op Uitvoer en kies een speaker. Het gaat verder vanaf hetzelfde punt en stopt op deze iPhone. Tik onder aan het scherm op Hier afspelen om het terug te halen.",
+    "pt-BR": "O QuietCast pode passar o que você está ouvindo para uma caixa de som pelo Music Assistant, um servidor gratuito que você mesmo mantém. No Music Assistant, adicione os mesmos servidores Navidrome e Audiobookshelf como fontes de música. No QuietCast, abra Ajustes → Servidores → Music Assistant. Normalmente ele é encontrado sozinho; entre com o seu usuário e a sua senha do Music Assistant. Depois, com algo tocando, abra o player, toque em Saída, no alto, e escolha uma caixa de som. Continua do mesmo ponto e para neste iPhone. Para trazer de volta, toque em Tocar aqui na parte de baixo da tela.",
+    "tr": "QuietCast, dinlediğinizi kendi çalıştırdığınız ücretsiz bir sunucu olan Music Assistant aracılığıyla bir hoparlöre aktarabilir. Music Assistant’ta aynı Navidrome ve Audiobookshelf sunucularını müzik kaynağı olarak ekleyin. QuietCast’te Ayarlar → Sunucular → Music Assistant’ı açın. Genellikle kendiliğinden bulunur; Music Assistant kullanıcı adınız ve parolanızla giriş yapın. Sonra bir şey çalarken oynatıcıyı açın, üstteki Çıkış’a dokunun ve bir hoparlör seçin. Aynı yerden devam eder ve bu iPhone’da durur. Geri almak için ekranın altındaki Burada çal’a dokunun."
+  }
+}

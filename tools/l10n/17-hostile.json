@@ -1,6 +1,5 @@
 {
   "Chapter %lld": {
-    "ar": "الفصل %lld",
     "de": "Kapitel %lld",
     "es": "Capítulo %lld",
     "fr": "Chapitre %lld",
@@ -10,7 +9,6 @@
     "tr": "Bölüm %lld"
   },
   "The server redirected to a different address, which QuietCast doesn't follow. Check the server's address and its proxy settings.": {
-    "ar": "أعاد الخادم التوجيه إلى عنوان مختلف، ولا يتبعه QuietCast. تحقّق من عنوان الخادم وإعدادات الوكيل.",
     "de": "Der Server hat an eine andere Adresse weitergeleitet, der QuietCast nicht folgt. Prüfe die Adresse des Servers und seine Proxy-Einstellungen.",
     "es": "El servidor redirigió a otra dirección, y QuietCast no la sigue. Revisa la dirección del servidor y su configuración de proxy.",
     "fr": "Le serveur a redirigé vers une autre adresse, que QuietCast ne suit pas. Vérifiez l’adresse du serveur et ses réglages de proxy.",
@@ -20,7 +18,6 @@
     "tr": "Sunucu farklı bir adrese yönlendirdi ve QuietCast bunu izlemiyor. Sunucunun adresini ve proxy ayarlarını kontrol edin."
   },
   "The server sent far more than expected, so QuietCast stopped reading.": {
-    "ar": "أرسل الخادم أكثر بكثير من المتوقع، لذا توقّف QuietCast عن القراءة.",
     "de": "Der Server hat weit mehr gesendet als erwartet, daher hat QuietCast aufgehört zu lesen.",
     "es": "El servidor envió mucho más de lo esperado, así que QuietCast dejó de leer.",
     "fr": "Le serveur a envoyé bien plus que prévu, QuietCast a donc arrêté la lecture.",

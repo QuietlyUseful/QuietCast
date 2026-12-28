@@ -5,7 +5,7 @@
 **Everything that makes a decision lives in `QuietCastCore`. The app target
 holds views.** A view asks Core what to show and tells Core what was tapped. So
 almost all of the app's behaviour can be tested without a simulator screen or a
-view, and it is: more than 1,600 tests, most of them against Core.
+view, and it is: more than 1,700 tests, most of them against Core.
 
 ## Layout
 
@@ -15,8 +15,13 @@ QuietCastCore/            the framework: every decision
                           (NavidromeServer over the Subsonic API,
                           AudiobookshelfServer over its REST API); ServerStore
                           (which servers you have added); the HTTP client,
-                          certificate pinning and credential redaction; the
-                          library, search and Home stores; LibraryCache
+                          certificate pinning and credential redaction; a
+                          server's two addresses (ServerRoute, AddressProbe)
+                          and its request headers; SpeakerStore (your Music
+                          Assistant); the library, search and Home stores;
+                          LibraryCache
+  Network/                the transport every request to a server is made
+                          through, and the watch for a change of network
   Playback/               PlaybackController (the transport, over AVQueuePlayer),
                           PlaybackQueue, TimelineCursor, the audio session,
                           PinnedStream (audio from self-signed servers),
@@ -30,6 +35,7 @@ QuietCastCore/            the framework: every decision
   Media/                  MediaID, Timeline, PlaybackItem, artwork and lyrics
   Podcasts/               new-episode detection and notifications
   Watch/                  what the phone tells the Watch, and when
+  Widgets/                what the widgets show, as a file both processes read
   Showcase/               an invented library used for the App Store pictures
                           (debug builds only)
   CarPlayContent.swift    what the car screen offers, as plain data
@@ -45,6 +51,7 @@ QuietCast/                the iPhone app: views
   Services/               artwork caches, notifications, background refresh
 
 QuietCastWatch/           the Apple Watch app: a remote for the phone's player
+QuietCastWidgets/         the Home Screen and Lock Screen widgets
 QuietCastTests/           unit, integration and snapshot tests
 QuietCastUITests/         drives the real app against public demo servers
 tools/                    the Xcode project generator; localisation tooling
@@ -75,6 +82,13 @@ Every request to a server that needs a credential is signed in one place
 (`PinnedURLSession`), for that request only. Anything that resolves artwork goes
 through one resolver. When a rule lived in two places, the copies drifted, and
 that is recorded in [CLAUDE.md](../CLAUDE.md) more than once.
+
+**A server may have two addresses, and it is still one server.** Since 1.4 a
+server can have an address at home beside its main one. The live object moves
+between them; nothing builds a second server or gives it a new id, so
+downloads, positions and queues stay where they are. A URL written down names
+the address it was made at, so anything fetched later is asked for again at
+the address in use.
 
 **Downloaded means downloaded.** Anything on disk plays from disk without asking
 the server first, because a slow connection does not fail a request, it holds

@@ -1,6 +1,5 @@
 {
   "Add songs": {
-    "ar": "إضافة أغانٍ",
     "de": "Songs hinzufügen",
     "es": "Añadir canciones",
     "fr": "Ajouter des morceaux",
@@ -10,7 +9,6 @@
     "tr": "Şarkı ekle"
   },
   "Search for a song or an album": {
-    "ar": "ابحث عن أغنية أو ألبوم",
     "de": "Nach einem Song oder Album suchen",
     "es": "Busca una canción o un álbum",
     "fr": "Rechercher un morceau ou un album",
@@ -20,7 +18,6 @@
     "tr": "Bir şarkı veya albüm ara"
   },
   "Anything you add goes straight into %@.": {
-    "ar": "كل ما تضيفه يذهب مباشرة إلى %@.",
     "de": "Alles, was du hinzufügst, landet direkt in %@.",
     "es": "Todo lo que añadas va directo a %@.",
     "fr": "Tout ce que vous ajoutez va directement dans %@.",
@@ -30,7 +27,6 @@
     "tr": "Eklediğiniz her şey doğrudan %@ içine gider."
   },
   "Nothing found for %@": {
-    "ar": "لم يُعثر على شيء لـ %@",
     "de": "Nichts gefunden für %@",
     "es": "No se encontró nada para %@",
     "fr": "Rien trouvé pour %@",
@@ -40,7 +36,6 @@
     "tr": "%@ için bir şey bulunamadı"
   },
   "Add": {
-    "ar": "إضافة",
     "de": "Hinzufügen",
     "es": "Añadir",
     "fr": "Ajouter",
@@ -50,7 +45,6 @@
     "tr": "Ekle"
   },
   "Added": {
-    "ar": "تمت الإضافة",
     "de": "Hinzugefügt",
     "es": "Añadido",
     "fr": "Ajouté",
@@ -60,7 +54,6 @@
     "tr": "Eklendi"
   },
   "Adding %@": {
-    "ar": "جارٍ إضافة %@",
     "de": "%@ wird hinzugefügt",
     "es": "Añadiendo %@",
     "fr": "Ajout de %@",
@@ -70,7 +63,6 @@
     "tr": "%@ ekleniyor"
   },
   "Find songs and albums here, or press and hold a song anywhere in QuietCast and choose Add to playlist.": {
-    "ar": "ابحث عن أغانٍ وألبومات هنا، أو اضغط مطولًا على أغنية في أي مكان في QuietCast واختر «إضافة إلى قائمة تشغيل».",
     "de": "Finde Songs und Alben hier, oder halte einen Song irgendwo in QuietCast gedrückt und wähle „Zur Playlist“.",
     "es": "Busca canciones y álbumes aquí, o mantén pulsada una canción en cualquier parte de QuietCast y elige «Añadir a lista».",
     "fr": "Trouvez des morceaux et des albums ici, ou maintenez un morceau appuyé n’importe où dans QuietCast et choisissez « Ajouter à une liste ».",
@@ -80,7 +72,6 @@
     "tr": "Burada şarkı ve albüm bulun ya da QuietCast'in herhangi bir yerinde bir şarkıyı basılı tutup \"Çalma listesine ekle\"yi seçin."
   },
   "Couldn't search": {
-    "ar": "تعذّر البحث",
     "de": "Suche nicht möglich",
     "es": "No se pudo buscar",
     "fr": "Recherche impossible",
@@ -90,7 +81,6 @@
     "tr": "Arama yapılamadı"
   },
   "Clear text": {
-    "ar": "مسح النص",
     "de": "Text löschen",
     "es": "Borrar texto",
     "fr": "Effacer le texte",

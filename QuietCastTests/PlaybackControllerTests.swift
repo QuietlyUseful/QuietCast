@@ -767,6 +767,149 @@ struct PlaybackControllerTests {
         #expect(controller.status == .failed("This file couldn't be played."))
     }
 
+    // MARK: - The speed chosen for a book (1.4)
+
+    @Test("A book starts at the speed last chosen for it; another starts at the default; the choice is the listener's")
+    func bookKeepsItsSpeed() async {
+        let (controller, _, _) = makeController()
+        let defaults = TestDefaults.named("quietcast.tests.speed.\(UUID().uuidString)")
+        controller.speedMemory = SpeedMemory(defaults: defaults)
+        let listening = ListeningSettings(defaults: defaults)
+        listening.defaultSpeed = PlaybackSpeed(1.2)
+        controller.listening = listening
+
+        await controller.play(book())
+        #expect(controller.speed == PlaybackSpeed(1.2), "nothing chosen yet: the default")
+        controller.setSpeed(PlaybackSpeed(1.6))
+
+        await controller.play(track())
+        #expect(controller.speed == PlaybackSpeed(1.2), "music is not given a book's speed")
+        controller.setSpeed(PlaybackSpeed(2))
+
+        await controller.play(book())
+        #expect(controller.speed == PlaybackSpeed(1.6), "the book comes back as it was left, not as the album was")
+
+        // After a relaunch too.
+        let (relaunched, _, _) = makeController()
+        relaunched.speedMemory = SpeedMemory(defaults: defaults)
+        relaunched.listening = listening
+        await relaunched.play(book())
+        #expect(relaunched.speed == PlaybackSpeed(1.6))
+    }
+
+    // MARK: - A server that moves between its addresses (1.4)
+
+    /// The listener walks out of the house mid-chapter: the stream names the
+    /// home address, which will not answer again until they are back.
+    @Test("A stream carries on from the server's other address, at the same place, still playing")
+    func streamFollowsAMovedServer() async {
+        let (controller, _, _) = makeController()
+        await controller.play(book())
+        controller.seek(to: 150)   // part 1, fifty seconds in
+        let before = controller.itemTime
+
+        controller.serverMoved { url in
+            url.host() == "example.test" ? URL(string: "http://192.168.1.10:4533" + url.path())! : nil
+        }
+
+        #expect(controller.item?.timeline.parts.map(\.source.url.absoluteString) == [
+            "http://192.168.1.10:4533/p0.mp3", "http://192.168.1.10:4533/p1.mp3", "http://192.168.1.10:4533/p2.mp3"
+        ])
+        #expect(controller.status == .playing)
+        #expect(controller.itemTime == before, "the listener's place is not the stream's to lose")
+        #expect(controller.item?.chapters.count == 3, "everything else about the item is as it was")
+    }
+
+    @Test("Home again with the old address still answering: what is playing is not touched, what follows it is moved")
+    func aPlayingStreamIsNotDisturbed() async {
+        let (controller, _, _) = makeController()
+        await controller.play(book())
+        controller.seek(to: 150)   // part 1
+        let playing = controller.item?.timeline.parts[1].source
+        let move: (URL) -> URL? = { url in
+            url.host() == "example.test" ? URL(string: "http://192.168.1.10:4533" + url.path())! : nil
+        }
+
+        controller.serverMoved(oldStillAnswers: true, move)
+
+        let parts = controller.item?.timeline.parts ?? []
+        #expect(parts.count == 3)
+        guard parts.count == 3 else { return }
+        #expect(parts[1].source == playing, "the part being heard is left to finish where it is")
+        #expect(parts[0].source.url.host() == "192.168.1.10")
+        #expect(parts[2].source.url.host() == "192.168.1.10", "the next part is asked for at home")
+        #expect(controller.status == .playing)
+
+        // Paused, nobody hears a reload: everything moves.
+        controller.pause()
+        controller.serverMoved(oldStillAnswers: true, move)
+        #expect(controller.item?.timeline.parts.allSatisfy { $0.source.url.host() == "192.168.1.10" } == true)
+        #expect(controller.status == .paused)
+    }
+
+    @Test("The app passes on that the old address still answers: a server moving home under a playing book leaves the part being heard")
+    func theAppPassesOnThatTheOldAddressAnswers() async throws {
+        let (controller, _, _) = makeController()
+        let directory = URL.temporaryDirectory.appending(path: "quietcast-moved-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let services = AppServices(
+            servers: ServerStore(credentials: InMemoryCredentialStore(), defaults: TestDefaults.named(UUID().uuidString)),
+            player: controller,
+            progress: ProgressCoordinator(store: ProgressStore(directory: directory)),
+            downloads: DownloadManager(
+                store: DownloadStore(rootDirectory: directory),
+                sessionIdentifier: "uk.co.quietlyuseful.quietcast.tests.\(UUID().uuidString)"
+            ),
+            listening: ListeningSettings(defaults: TestDefaults.named(UUID().uuidString)),
+            lastPlayed: PlaybackSnapshotStore(directory: directory),
+            pro: .ownedForTesting()
+        )
+        let home = try #require(URL(string: "http://192.168.1.10:4533"))
+        let descriptor = ServerDescriptor(
+            kind: .navidrome, displayName: "Test", baseURL: try #require(URL(string: "https://example.test")),
+            username: "jacob", homeURL: home
+        )
+        await controller.play(book())
+        controller.seek(to: 150)   // part 1
+        let playing = controller.item?.timeline.parts[1].source
+
+        let moved = try #require(services.servers.onServerMoved, "the app listens for a server that moves")
+        moved(descriptor, ServerRoute(descriptor), ServerRoute(descriptor, active: home), true)
+
+        let parts = controller.item?.timeline.parts ?? []
+        #expect(parts.count == 3)
+        guard parts.count == 3 else { return }
+        #expect(parts[1].source == playing, "a stream that is fine was reloaded because the phone came home")
+        #expect(parts[2].source.url.host() == "192.168.1.10", "what follows is asked for at home")
+    }
+
+    @Test("A paused stream moves too and stays paused; a file on disk and another server's stream are left alone")
+    func whatAMoveTouches() async {
+        let (controller, _, _) = makeController()
+        let streamed = book()
+        await controller.play(streamed)
+        controller.pause()
+
+        // Part 0 is downloaded, and falls back to the stream it replaced.
+        let file = URL(fileURLWithPath: "/tmp/quietcast-test/p0.m4b")
+        controller.adoptSources(from: streamed.timeline.replacingSource(atIndex: 0, with: .local(file)))
+
+        controller.serverMoved { url in
+            url.host() == "example.test" ? URL(string: "https://away.example.test" + url.path())! : nil
+        }
+        let parts = controller.item?.timeline.parts ?? []
+        #expect(parts.first?.source == .local(file), "what is on disk is not at an address")
+        #expect(parts.first?.fallback == .remote(URL(string: "https://away.example.test/p0.mp3")!),
+                "the stream a download falls back to has moved with the server")
+        #expect(parts.last?.source.url.host() == "away.example.test")
+        #expect(controller.status == .paused, "nobody asked for sound")
+
+        // A move that is some other server's changes nothing.
+        let settled = controller.item?.timeline
+        controller.serverMoved { _ in nil }
+        #expect(controller.item?.timeline == settled)
+    }
+
     // MARK: - The chapter on the lock screen and in the car
 
     /// A real 30-second file, chaptered so that a boundary falls one second
@@ -877,6 +1020,21 @@ struct PlaybackControllerTests {
         #expect(PlaybackController.phoneSetsVolume(outputs: [.builtInSpeaker]))
         #expect(PlaybackController.phoneSetsVolume(outputs: [.bluetoothA2DP]))
         #expect(!PlaybackController.phoneSetsVolume(outputs: [.carAudio]))
+    }
+
+    /// The Output sheet says what the audio is coming out of when that is
+    /// not the phone itself (1.4). Read on a route change and kept, never
+    /// asked of the audio session from a view.
+    @Test("An output is named unless it is the phone's own speaker")
+    func namesTheOutput() {
+        #expect(PlaybackController.outputName(of: [(type: .builtInSpeaker, name: "Speaker")]) == nil)
+        #expect(PlaybackController.outputName(of: [(type: .builtInReceiver, name: "Receiver")]) == nil)
+        #expect(PlaybackController.outputName(of: []) == nil)
+        #expect(PlaybackController.outputName(of: [(type: .bluetoothA2DP, name: "Kitchen")]) == "Kitchen")
+        #expect(PlaybackController.outputName(of: [(type: .airPlay, name: "Living Room")]) == "Living Room")
+        #expect(PlaybackController.outputName(of: [(type: .carAudio, name: "CarPlay")]) == "CarPlay")
+        #expect(PlaybackController.outputName(of: [(type: .headphones, name: "")]) == nil, "a name with nothing in it is not one")
+        #expect(PlaybackController.outputName(of: [(type: .builtInSpeaker, name: "Speaker"), (type: .airPlay, name: "Den")]) == "Den")
     }
 
     private func makeController() -> (PlaybackController, SpySession, SpyNowPlaying) {

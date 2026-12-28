@@ -1,4 +1,5 @@
 import Foundation
+import Synchronization
 
 /// The HTTP layer both adapters share.
 ///
@@ -8,8 +9,31 @@ import Foundation
 /// them what to do next.
 actor ServerHTTPClient {
     private let transport: any HTTPTransport
-    private let baseURL: URL
+    /// Where requests go, of the addresses this server is known at. Behind a
+    /// lock and read from anywhere: a URL is built outside the actor
+    /// (`url(path:)`), and the transport asks it for a pin from a delegate
+    /// queue.
+    private let routing: Routing
+    private nonisolated var baseURL: URL { routing.route.active }
     private let decoder: JSONDecoder
+
+    /// A server's route, shared between its client and its transport.
+    final class Routing: Sendable {
+        private let state: Mutex<ServerRoute>
+        init(_ route: ServerRoute) { state = Mutex(route) }
+        var route: ServerRoute {
+            get { state.withLock { $0 } }
+            set { state.withLock { $0 = newValue } }
+        }
+    }
+
+    /// Where this server's requests go now, and every address it has.
+    nonisolated var route: ServerRoute { routing.route }
+
+    /// Moves to another of the server's addresses. Requests in flight finish
+    /// where they were sent; everything built from here on goes to the new
+    /// one. See `ServerRoute`.
+    nonisolated func follow(_ route: ServerRoute) { routing.route = route }
 
     /// - Parameter protocolClasses: stand-ins for the network, for tests. A
     ///   `URLProtocol` registered globally is **not** consulted by a session
@@ -24,16 +48,16 @@ actor ServerHTTPClient {
         protocolClasses: [AnyClass]? = nil,
         maximumResponseBytes: Int = ServerHTTPClient.maximumResponseBytes
     ) {
-        baseURL = descriptor.baseURL
+        let routing = Routing(ServerRoute(descriptor))
+        self.routing = routing
         kind = descriptor.kind
-        isPinned = descriptor.pinnedCertificateSHA256 != nil
         self.decoder = decoder
         self.maximumResponseBytes = maximumResponseBytes
 
         // Ephemeral, with no URL cache, a pin for this server's own host and
         // port only, no redirect off it, and waiting for a network that is
         // still settling: `HTTPTransportPolicy.server`, `URLSessionTransport`.
-        transport = PlatformHTTP.makeTransport(.server(descriptor, protocolClasses: protocolClasses))
+        transport = HTTPTransports.make(.server(routing, protocolClasses: protocolClasses))
     }
 
     /// Who is asking, for the server's own logs (pre-submission hardening
@@ -54,14 +78,17 @@ actor ServerHTTPClient {
     /// `refusal(status:response:body:kind:)`.
     private let kind: ServerKind
 
-    /// Whether the listener pinned this server's certificate, which is what
-    /// makes a certificate failure mean "it changed" rather than "it is not
-    /// trusted". See `translate(_:host:pinned:)`.
-    private let isPinned: Bool
+    /// Whether the listener pinned the certificate of the address a request
+    /// went to, which is what makes a certificate failure mean "it changed"
+    /// rather than "it is not trusted". See `translate(_:host:pinned:)`.
+    private nonisolated func isPinned(_ url: URL?) -> Bool {
+        let route = routing.route
+        return PinScope(url: url ?? route.active).map { route.pins[$0] != nil } ?? false
+    }
 
     /// What this client's session keeps, for the tests that say it keeps
     /// nothing on disk.
-    nonisolated var configuration: URLSessionConfiguration? { (transport as? URLSessionTransport)?.configuration }
+    nonisolated var configuration: URLSessionConfiguration? { (transport.platform as? URLSessionTransport)?.configuration }
 
     /// Drops the cookies named, whichever host set them.
     ///
@@ -102,6 +129,8 @@ actor ServerHTTPClient {
         query: [URLQueryItem] = [],
         percentEncodedQuery: [URLQueryItem] = []
     ) throws -> URL {
+        // Read once: a route may move between two lines of this.
+        let baseURL = baseURL
         let trimmed = path.hasPrefix("/") ? String(path.dropFirst()) : path
         // Paths are built from what the server sends (an item's id, a track's
         // `contentUrl`), and `appending(path:)` keeps `..` as it is: a hostile
@@ -159,7 +188,7 @@ actor ServerHTTPClient {
             )
             throw error
         } catch {
-            let translated = Self.translate(error, host: request.url?.host() ?? baseURL.host() ?? "", pinned: isPinned)
+            let translated = Self.translate(error, host: request.url?.host() ?? baseURL.host() ?? "", pinned: isPinned(request.url))
             // The `URLError`'s code, never its description: the description is
             // the failing URL, query and all, and for Subsonic that is the
             // credential. The code is also the more exact diagnosis; the
@@ -383,6 +412,10 @@ actor ServerHTTPClient {
         }
     }
 
+    nonisolated static func tailnetNotAnswering(host: String) -> String {
+        CoreStrings.text("\(host) didn't respond. It's a Tailscale address, so check that Tailscale is connected on this device.")
+    }
+
     /// Maps `URLError` onto something a user can act on.
     ///
     /// - Parameter pinned: whether the listener pinned this server's
@@ -395,6 +428,20 @@ actor ServerHTTPClient {
         if error is CancellationError { return .cancelled }
         guard let urlError = error as? URLError else {
             return .network(detail: error.localizedDescription)
+        }
+
+        // A Tailscale address answers only while Tailscale is connected on
+        // the phone, and a tailnet's names do not resolve without it: "check
+        // the address for typos" and "if it's on your home network" both
+        // sent its owner the wrong way. Said as something to check, since the
+        // app cannot see whether it is on (1.4). Not for a refused
+        // connection: that reached the machine. **Asked before the switch**:
+        // a `where` after several patterns guards only the last of them, and
+        // the first draft told every listener whose server timed out to
+        // check Tailscale (`aSilentTailscaleAddressSaysSo` caught it).
+        let silent: Set<URLError.Code> = [.cannotFindHost, .timedOut, .notConnectedToInternet, .dnsLookupFailed, .networkConnectionLost]
+        if silent.contains(urlError.code), AddressScope(host: host) == .tailnet {
+            return .network(detail: Self.tailnetNotAnswering(host: host))
         }
 
         switch urlError.code {

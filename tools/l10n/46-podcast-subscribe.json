@@ -1,6 +1,5 @@
 {
   "Add a podcast": {
-    "ar": "إضافة بودكاست",
     "de": "Podcast hinzufügen",
     "es": "Añadir un pódcast",
     "fr": "Ajouter un podcast",
@@ -10,7 +9,6 @@
     "tr": "Podcast ekle"
   },
   "Podcast name or feed address": {
-    "ar": "اسم البودكاست أو عنوان الخلاصة",
     "de": "Podcast-Name oder Feed-Adresse",
     "es": "Nombre del pódcast o dirección del feed",
     "fr": "Nom du podcast ou adresse du flux",
@@ -20,7 +18,6 @@
     "tr": "Podcast adı veya akış adresi"
   },
   "Your Audiobookshelf server searches the podcast directory for you and keeps the shows you add, so they appear on all your devices.": {
-    "ar": "يبحث خادم Audiobookshelf لديك في دليل البودكاست نيابةً عنك ويحتفظ بالبرامج التي تضيفها، فتظهر على جميع أجهزتك.",
     "de": "Dein Audiobookshelf-Server durchsucht das Podcast-Verzeichnis für dich und behält die Sendungen, die du hinzufügst. So erscheinen sie auf allen deinen Geräten.",
     "es": "Tu servidor de Audiobookshelf busca en el directorio de pódcast por ti y guarda los programas que añades, así aparecen en todos tus dispositivos.",
     "fr": "Votre serveur Audiobookshelf cherche dans l’annuaire de podcasts pour vous et conserve les émissions que vous ajoutez : elles apparaissent sur tous vos appareils.",
@@ -30,7 +27,6 @@
     "tr": "Audiobookshelf sunucunuz podcast dizininde sizin için arama yapar ve eklediğiniz programları saklar; böylece tüm cihazlarınızda görünürler."
   },
   "Podcasts are added by your Audiobookshelf server's admin.": {
-    "ar": "تُضاف البودكاست من قِبل مشرف خادم Audiobookshelf لديك.",
     "de": "Podcasts werden vom Admin deines Audiobookshelf-Servers hinzugefügt.",
     "es": "Los pódcast los añade el administrador de tu servidor de Audiobookshelf.",
     "fr": "Les podcasts sont ajoutés par l’administrateur de votre serveur Audiobookshelf.",
@@ -40,7 +36,6 @@
     "tr": "Podcast’leri Audiobookshelf sunucunuzun yöneticisi ekler."
   },
   "Your Audiobookshelf server has no podcast library to add to. Make one on the server first.": {
-    "ar": "لا توجد على خادم Audiobookshelf لديك مكتبة بودكاست للإضافة إليها. أنشئ واحدة على الخادم أولاً.",
     "de": "Dein Audiobookshelf-Server hat keine Podcast-Bibliothek, zu der etwas hinzugefügt werden kann. Lege zuerst eine auf dem Server an.",
     "es": "Tu servidor de Audiobookshelf no tiene ninguna biblioteca de pódcast a la que añadir. Crea una primero en el servidor.",
     "fr": "Votre serveur Audiobookshelf n’a aucune bibliothèque de podcasts où ajouter. Créez-en une d’abord sur le serveur.",
@@ -50,7 +45,6 @@
     "tr": "Audiobookshelf sunucunuzda ekleme yapılacak bir podcast kitaplığı yok. Önce sunucuda bir tane oluşturun."
   },
   "Subscribe": {
-    "ar": "اشتراك",
     "de": "Abonnieren",
     "es": "Suscribirse",
     "fr": "S’abonner",
@@ -60,7 +54,6 @@
     "tr": "Abone ol"
   },
   "Subscribed": {
-    "ar": "تم الاشتراك",
     "de": "Abonniert",
     "es": "Suscrito",
     "fr": "Abonné",
@@ -70,7 +63,6 @@
     "tr": "Abone olundu"
   },
   "Get the latest episode now": {
-    "ar": "جلب أحدث حلقة الآن",
     "de": "Neueste Folge jetzt holen",
     "es": "Obtener ahora el último episodio",
     "fr": "Récupérer le dernier épisode maintenant",
@@ -80,7 +72,6 @@
     "tr": "En son bölümü şimdi al"
   },
   "Keep getting new episodes": {
-    "ar": "الاستمرار في جلب الحلقات الجديدة",
     "de": "Neue Folgen weiterhin holen",
     "es": "Seguir recibiendo episodios nuevos",
     "fr": "Continuer à recevoir les nouveaux épisodes",
@@ -90,7 +81,6 @@
     "tr": "Yeni bölümleri almaya devam et"
   },
   "Episodes are fetched by your server and kept there, ready to stream. Downloading them to this device is separate.": {
-    "ar": "يجلب خادمك الحلقات ويحتفظ بها هناك جاهزة للبث. تنزيلها إلى هذا الجهاز أمر منفصل.",
     "de": "Die Folgen werden von deinem Server geholt und dort bereitgehalten, bereit zum Streamen. Das Laden auf dieses Gerät ist davon getrennt.",
     "es": "Tu servidor obtiene los episodios y los guarda allí, listos para reproducir. Descargarlos en este dispositivo es aparte.",
     "fr": "Les épisodes sont récupérés par votre serveur et conservés là, prêts à être écoutés. Les télécharger sur cet appareil est une autre chose.",
@@ -100,7 +90,6 @@
     "tr": "Bölümler sunucunuz tarafından alınır ve orada, yayına hazır olarak saklanır. Bunları bu cihaza indirmek ayrı bir iştir."
   },
   "Add to": {
-    "ar": "إضافة إلى",
     "de": "Hinzufügen zu",
     "es": "Añadir a",
     "fr": "Ajouter à",
@@ -110,7 +99,6 @@
     "tr": "Şuraya ekle"
   },
   "Latest episodes": {
-    "ar": "أحدث الحلقات",
     "de": "Neueste Folgen",
     "es": "Últimos episodios",
     "fr": "Derniers épisodes",
@@ -120,7 +108,6 @@
     "tr": "Son bölümler"
   },
   "Find new podcasts for %@": {
-    "ar": "البحث عن بودكاست جديدة لـ %@",
     "de": "Neue Podcasts zu %@ finden",
     "es": "Buscar pódcast nuevos para %@",
     "fr": "Trouver de nouveaux podcasts pour %@",
@@ -130,7 +117,6 @@
     "tr": "%@ için yeni podcast’ler bul"
   },
   "Remove from server": {
-    "ar": "إزالة من الخادم",
     "de": "Vom Server entfernen",
     "es": "Quitar del servidor",
     "fr": "Retirer du serveur",
@@ -140,7 +126,6 @@
     "tr": "Sunucudan kaldır"
   },
   "Remove %@?": {
-    "ar": "إزالة %@؟",
     "de": "%@ entfernen?",
     "es": "¿Quitar %@?",
     "fr": "Retirer %@ ?",
@@ -150,7 +135,6 @@
     "tr": "%@ kaldırılsın mı?"
   },
   "This removes the podcast from your Audiobookshelf server for everyone who uses that library. Episodes already fetched stay in the server's folder.": {
-    "ar": "يزيل هذا البودكاست من خادم Audiobookshelf لديك لكل من يستخدم تلك المكتبة. الحلقات التي جُلبت من قبل تبقى في مجلد الخادم.",
     "de": "Damit wird der Podcast von deinem Audiobookshelf-Server entfernt, für alle, die diese Bibliothek nutzen. Bereits geholte Folgen bleiben im Ordner des Servers.",
     "es": "Esto quita el pódcast de tu servidor de Audiobookshelf para todos los que usan esa biblioteca. Los episodios ya obtenidos se quedan en la carpeta del servidor.",
     "fr": "Le podcast est retiré de votre serveur Audiobookshelf pour toutes les personnes qui utilisent cette bibliothèque. Les épisodes déjà récupérés restent dans le dossier du serveur.",
@@ -160,7 +144,6 @@
     "tr": "Bu işlem podcast’i, o kitaplığı kullanan herkes için Audiobookshelf sunucunuzdan kaldırır. Daha önce alınan bölümler sunucunun klasöründe kalır."
   },
   "Couldn't subscribe": {
-    "ar": "تعذّر الاشتراك",
     "de": "Abonnieren nicht möglich",
     "es": "No se pudo suscribir",
     "fr": "Abonnement impossible",
@@ -170,7 +153,6 @@
     "tr": "Abone olunamadı"
   },
   "%@ can't be added: its name can't be used for a folder on the server.": {
-    "ar": "تعذّرت إضافة %@: لا يمكن استخدام اسمه لمجلد على الخادم.",
     "de": "%@ kann nicht hinzugefügt werden: Der Name lässt sich nicht für einen Ordner auf dem Server verwenden.",
     "es": "No se puede añadir %@: su nombre no sirve para una carpeta en el servidor.",
     "fr": "Impossible d’ajouter %@ : son nom ne peut pas servir de nom de dossier sur le serveur.",
@@ -180,7 +162,6 @@
     "tr": "%@ eklenemiyor: adı sunucuda bir klasör için kullanılamıyor."
   },
   "Couldn't subscribe to %@. %@": {
-    "ar": "تعذّر الاشتراك في %1$@. %2$@",
     "de": "%1$@ konnte nicht abonniert werden. %2$@",
     "es": "No se pudo suscribir a %1$@. %2$@",
     "fr": "Impossible de s’abonner à %1$@. %2$@",
@@ -190,7 +171,6 @@
     "tr": "%1$@ için abone olunamadı. %2$@"
   },
   "Subscribed to %@": {
-    "ar": "تم الاشتراك في %@",
     "de": "%@ abonniert",
     "es": "Suscrito a %@",
     "fr": "Abonné à %@",
@@ -200,7 +180,6 @@
     "tr": "%@ için abone olundu"
   },
   "Subscribed to %@. Your server is fetching the latest episode.": {
-    "ar": "تم الاشتراك في %@. خادمك يجلب أحدث حلقة.",
     "de": "%@ abonniert. Dein Server holt die neueste Folge.",
     "es": "Suscrito a %@. Tu servidor está obteniendo el último episodio.",
     "fr": "Abonné à %@. Votre serveur récupère le dernier épisode.",
@@ -210,7 +189,6 @@
     "tr": "%@ için abone olundu. Sunucunuz en son bölümü alıyor."
   },
   "Subscribed to %@, but the latest episode couldn't be fetched.": {
-    "ar": "تم الاشتراك في %@، لكن تعذّر جلب أحدث حلقة.",
     "de": "%@ abonniert, aber die neueste Folge konnte nicht geholt werden.",
     "es": "Suscrito a %@, pero no se pudo obtener el último episodio.",
     "fr": "Abonné à %@, mais le dernier épisode n’a pas pu être récupéré.",
@@ -220,7 +198,6 @@
     "tr": "%@ için abone olundu, ancak en son bölüm alınamadı."
   },
   "%@ is already in your library.": {
-    "ar": "%@ موجود في مكتبتك من قبل.",
     "de": "%@ ist bereits in deiner Bibliothek.",
     "es": "%@ ya está en tu biblioteca.",
     "fr": "%@ est déjà dans votre bibliothèque.",
@@ -230,7 +207,6 @@
     "tr": "%@ zaten kitaplığınızda."
   },
   "Couldn't remove %@. %@": {
-    "ar": "تعذّرت إزالة %1$@. %2$@",
     "de": "%1$@ konnte nicht entfernt werden. %2$@",
     "es": "No se pudo quitar %1$@. %2$@",
     "fr": "Impossible de retirer %1$@. %2$@",
@@ -240,7 +216,6 @@
     "tr": "%1$@ kaldırılamadı. %2$@"
   },
   "The podcast's feed couldn't be read.": {
-    "ar": "تعذّرت قراءة خلاصة البودكاست.",
     "de": "Der Feed des Podcasts konnte nicht gelesen werden.",
     "es": "No se pudo leer el feed del pódcast.",
     "fr": "Le flux du podcast n’a pas pu être lu.",
@@ -250,7 +225,6 @@
     "tr": "Podcast’in akışı okunamadı."
   },
   "That podcast is already on your server.": {
-    "ar": "هذا البودكاست موجود على خادمك من قبل.",
     "de": "Dieser Podcast ist bereits auf deinem Server.",
     "es": "Ese pódcast ya está en tu servidor.",
     "fr": "Ce podcast est déjà sur votre serveur.",
@@ -260,7 +234,6 @@
     "tr": "Bu podcast zaten sunucunuzda."
   },
   "Your account on the Audiobookshelf server isn't allowed to remove things.": {
-    "ar": "حسابك على خادم Audiobookshelf غير مسموح له بإزالة العناصر.",
     "de": "Dein Konto auf dem Audiobookshelf-Server darf nichts entfernen.",
     "es": "Tu cuenta en el servidor de Audiobookshelf no tiene permiso para quitar cosas.",
     "fr": "Votre compte sur le serveur Audiobookshelf n’est pas autorisé à retirer des éléments.",
@@ -270,7 +243,6 @@
     "tr": "Audiobookshelf sunucusundaki hesabınızın öğe kaldırma izni yok."
   },
   "Only an admin of your Audiobookshelf server can add podcasts.": {
-    "ar": "لا يمكن إضافة البودكاست إلا لمشرف خادم Audiobookshelf لديك.",
     "de": "Nur ein Admin deines Audiobookshelf-Servers kann Podcasts hinzufügen.",
     "es": "Solo un administrador de tu servidor de Audiobookshelf puede añadir pódcast.",
     "fr": "Seul un administrateur de votre serveur Audiobookshelf peut ajouter des podcasts.",
@@ -280,7 +252,6 @@
     "tr": "Yalnızca Audiobookshelf sunucunuzun bir yöneticisi podcast ekleyebilir."
   },
   "Back": {
-    "ar": "رجوع",
     "de": "Zurück",
     "es": "Atrás",
     "fr": "Retour",
@@ -290,7 +261,6 @@
     "tr": "Geri"
   },
   "Loading": {
-    "ar": "جارٍ التحميل",
     "de": "Wird geladen",
     "es": "Cargando",
     "fr": "Chargement",
@@ -300,7 +270,6 @@
     "tr": "Yükleniyor"
   },
   "Adding a podcast": {
-    "ar": "إضافة بودكاست",
     "de": "Einen Podcast hinzufügen",
     "es": "Añadir un pódcast",
     "fr": "Ajouter un podcast",
@@ -310,7 +279,6 @@
     "tr": "Podcast ekleme"
   },
   "Podcasts are kept on your Audiobookshelf server. If you are its admin, choose Add a podcast at the start of Library → Podcasts, or search and choose Find new podcasts. Your server looks the show up in the podcast directory, adds it and fetches its episodes, so it appears on all your devices. Only the cover pictures on that screen come straight from the directory. If you are not the admin, ask whoever runs the server to add it.": {
-    "ar": "تُحفظ البودكاست على خادم Audiobookshelf لديك. إذا كنت مشرفه، فاختر «إضافة بودكاست» في بداية المكتبة ← البودكاست، أو ابحث واختر «البحث عن بودكاست جديدة». يبحث خادمك عن البرنامج في دليل البودكاست ويضيفه ويجلب حلقاته، فيظهر على جميع أجهزتك. صور الأغلفة في تلك الشاشة وحدها تأتي مباشرة من الدليل. إذا لم تكن المشرف، فاطلب ممن يدير الخادم إضافته.",
     "de": "Podcasts liegen auf deinem Audiobookshelf-Server. Wenn du dessen Admin bist, wähle „Podcast hinzufügen“ am Anfang von Mediathek → Podcasts oder suche und wähle „Neue Podcasts finden“. Dein Server schlägt die Sendung im Podcast-Verzeichnis nach, fügt sie hinzu und holt ihre Folgen, sodass sie auf allen deinen Geräten erscheint. Nur die Coverbilder auf diesem Bildschirm kommen direkt aus dem Verzeichnis. Wenn du nicht der Admin bist, bitte die Person, die den Server betreibt, sie hinzuzufügen.",
     "es": "Los pódcast se guardan en tu servidor de Audiobookshelf. Si eres su administrador, elige Añadir un pódcast al principio de Biblioteca → Pódcast, o busca y elige Buscar pódcast nuevos. Tu servidor busca el programa en el directorio de pódcast, lo añade y obtiene sus episodios, así aparece en todos tus dispositivos. Solo las portadas de esa pantalla vienen directamente del directorio. Si no eres el administrador, pide a quien lleva el servidor que lo añada.",
     "fr": "Les podcasts sont conservés sur votre serveur Audiobookshelf. Si vous en êtes l’administrateur, choisissez Ajouter un podcast au début de Bibliothèque → Podcasts, ou faites une recherche et choisissez Trouver de nouveaux podcasts. Votre serveur cherche l’émission dans l’annuaire de podcasts, l’ajoute et récupère ses épisodes : elle apparaît sur tous vos appareils. Seules les pochettes de cet écran viennent directement de l’annuaire. Si vous n’êtes pas l’administrateur, demandez à la personne qui gère le serveur de l’ajouter.",
@@ -320,7 +288,6 @@
     "tr": "Podcast’ler Audiobookshelf sunucunuzda tutulur. Yöneticisiyseniz Kitaplık → Podcast’ler bölümünün başındaki Podcast ekle’yi seçin veya arama yapıp Yeni podcast’ler bul’u seçin. Sunucunuz programı podcast dizininde arar, ekler ve bölümlerini alır; böylece tüm cihazlarınızda görünür. Yalnızca o ekrandaki kapak görselleri doğrudan dizinden gelir. Yönetici değilseniz, sunucuyu yöneten kişiden eklemesini isteyin."
   },
   "Only to the servers you connect, with one exception, described under Adding a podcast below. QuietCast has no accounts, no analytics, no crash reporting and no third-party services of any kind.": {
-    "ar": "إلى الخوادم التي تتصل بها فقط، مع استثناء واحد موضّح أدناه تحت «إضافة بودكاست». ليس في QuietCast حسابات ولا تحليلات ولا تقارير أعطال ولا أي خدمات من أطراف أخرى.",
     "de": "Nur an die Server, die du verbindest, mit einer Ausnahme, die unten unter „Einen Podcast hinzufügen“ beschrieben ist. QuietCast hat keine Konten, keine Analysen, keine Absturzberichte und keinerlei Dienste von Dritten.",
     "es": "Solo a los servidores que conectas, con una excepción, descrita más abajo en Añadir un pódcast. QuietCast no tiene cuentas, ni analíticas, ni informes de fallos, ni servicios de terceros de ningún tipo.",
     "fr": "Uniquement vers les serveurs que vous connectez, à une exception près, décrite plus bas sous Ajouter un podcast. QuietCast n’a ni comptes, ni statistiques, ni rapports de plantage, ni aucun service tiers.",
@@ -330,7 +297,6 @@
     "tr": "Yalnızca bağladığınız sunuculara; tek bir istisna dışında, o da aşağıda Podcast ekleme başlığında açıklanıyor. QuietCast’te hesap, analiz, çökme raporu veya herhangi bir üçüncü taraf hizmeti yoktur."
   },
   "If you are your Audiobookshelf server's admin and search for a podcast to add, your server does the searching. The cover pictures in those results are fetched by this iPhone from the podcast directory's image servers, which are Apple's, or from the podcast's own host. Nothing about you, your servers or your library is sent with them, and it happens only on that screen.": {
-    "ar": "إذا كنت مشرف خادم Audiobookshelf لديك وبحثت عن بودكاست لإضافته، فخادمك هو من يجري البحث. أما صور الأغلفة في تلك النتائج فيجلبها هذا الـ iPhone من خوادم صور دليل البودكاست، وهي تابعة لـ Apple، أو من مستضيف البودكاست نفسه. لا يُرسل معها أي شيء عنك أو عن خوادمك أو مكتبتك، ولا يحدث ذلك إلا في تلك الشاشة.",
     "de": "Wenn du Admin deines Audiobookshelf-Servers bist und nach einem Podcast zum Hinzufügen suchst, übernimmt dein Server die Suche. Die Coverbilder in diesen Ergebnissen lädt dieses iPhone von den Bildservern des Podcast-Verzeichnisses, die Apple gehören, oder vom eigenen Host des Podcasts. Dabei wird nichts über dich, deine Server oder deine Mediathek mitgesendet, und es geschieht nur auf diesem Bildschirm.",
     "es": "Si eres el administrador de tu servidor de Audiobookshelf y buscas un pódcast para añadirlo, la búsqueda la hace tu servidor. Las portadas de esos resultados las obtiene este iPhone de los servidores de imágenes del directorio de pódcast, que son de Apple, o del propio alojamiento del pódcast. Con ellas no se envía nada sobre ti, tus servidores o tu biblioteca, y solo ocurre en esa pantalla.",
     "fr": "Si vous êtes l’administrateur de votre serveur Audiobookshelf et que vous cherchez un podcast à ajouter, c’est votre serveur qui fait la recherche. Les pochettes de ces résultats sont récupérées par cet iPhone sur les serveurs d’images de l’annuaire de podcasts, qui sont ceux d’Apple, ou chez l’hébergeur du podcast. Rien sur vous, vos serveurs ou votre bibliothèque n’est envoyé avec ces demandes, et cela n’a lieu que sur cet écran.",
@@ -340,7 +306,6 @@
     "tr": "Audiobookshelf sunucunuzun yöneticisiyseniz ve eklemek için bir podcast ararsanız, aramayı sunucunuz yapar. Bu sonuçlardaki kapak görsellerini bu iPhone, Apple’a ait olan podcast dizini görsel sunucularından veya podcast’in kendi barındırıcısından alır. Bunlarla birlikte sizinle, sunucularınızla veya kitaplığınızla ilgili hiçbir şey gönderilmez ve bu yalnızca o ekranda olur."
   },
   "Find a podcast": {
-    "ar": "ابحث عن بودكاست",
     "de": "Einen Podcast finden",
     "es": "Busca un pódcast",
     "fr": "Trouver un podcast",
@@ -350,7 +315,6 @@
     "tr": "Bir podcast bulun"
   },
   "Check the spelling, or paste the address of the podcast's feed.": {
-    "ar": "تحقّق من الإملاء، أو الصق عنوان خلاصة البودكاست.",
     "de": "Prüfe die Schreibweise oder füge die Adresse des Podcast-Feeds ein.",
     "es": "Revisa la ortografía o pega la dirección del feed del pódcast.",
     "fr": "Vérifiez l’orthographe, ou collez l’adresse du flux du podcast.",
@@ -360,7 +324,6 @@
     "tr": "Yazımı denetleyin veya podcast’in akış adresini yapıştırın."
   },
   "Couldn't read this podcast": {
-    "ar": "تعذّرت قراءة هذا البودكاست",
     "de": "Dieser Podcast konnte nicht gelesen werden",
     "es": "No se pudo leer este pódcast",
     "fr": "Impossible de lire ce podcast",
@@ -370,7 +333,6 @@
     "tr": "Bu podcast okunamadı"
   },
   "About": {
-    "ar": "نبذة",
     "de": "Info",
     "es": "Acerca de",
     "fr": "À propos",
@@ -380,7 +342,6 @@
     "tr": "Hakkında"
   },
   "From the podcast directory": {
-    "ar": "من دليل البودكاست",
     "de": "Aus dem Podcast-Verzeichnis",
     "es": "Del directorio de pódcast",
     "fr": "Depuis l’annuaire de podcasts",

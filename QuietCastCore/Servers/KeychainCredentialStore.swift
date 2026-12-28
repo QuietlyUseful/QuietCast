@@ -66,13 +66,67 @@ public struct KeychainCredentialStore: CredentialStoring {
     }
 
     public func delete(for serverID: UUID) throws {
-        let status = SecItemDelete(baseQuery(for: serverID) as CFDictionary)
-        guard status == errSecSuccess || status == errSecItemNotFound else {
+        // The headers first: if the sign-in then fails to go, the next sweep
+        // finds it; the other way round leaves a gateway's token with no
+        // server, found only by `storedServerIDs` reading both.
+        for query in [headersQuery(for: serverID), baseQuery(for: serverID)] {
+            let status = SecItemDelete(query as CFDictionary)
+            guard status == errSecSuccess || status == errSecItemNotFound else {
+                throw KeychainError.status(status)
+            }
+        }
+    }
+
+    // MARK: - Request headers (1.4, F12)
+
+    public func requestHeaders(for serverID: UUID) throws -> [RequestHeader] {
+        var query = headersQuery(for: serverID)
+        query[kSecReturnData as String] = true
+        query[kSecMatchLimit as String] = kSecMatchLimitOne
+
+        var result: CFTypeRef?
+        let status = SecItemCopyMatching(query as CFDictionary, &result)
+        switch status {
+        case errSecSuccess:
+            guard let data = result as? Data else { throw KeychainError.unexpectedFormat }
+            return try JSONDecoder().decode([RequestHeader].self, from: data)
+        case errSecItemNotFound:
+            return []
+        default:
             throw KeychainError.status(status)
         }
     }
 
+    public func saveRequestHeaders(_ headers: [RequestHeader], for serverID: UUID) throws {
+        let query = headersQuery(for: serverID)
+        guard !headers.isEmpty else {
+            let status = SecItemDelete(query as CFDictionary)
+            guard status == errSecSuccess || status == errSecItemNotFound else {
+                throw KeychainError.status(status)
+            }
+            return
+        }
+        let updates: [String: Any] = [
+            kSecValueData as String: try JSONEncoder().encode(headers),
+            // As the sign-in: a download in the background sends them while
+            // the phone is locked, and they never leave this device.
+            kSecAttrAccessible as String: kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+        ]
+        let updateStatus = SecItemUpdate(query as CFDictionary, updates as CFDictionary)
+        if updateStatus == errSecSuccess { return }
+        guard updateStatus == errSecItemNotFound else { throw KeychainError.status(updateStatus) }
+
+        var insert = query
+        insert.merge(updates) { _, new in new }
+        let addStatus = SecItemAdd(insert as CFDictionary, nil)
+        guard addStatus == errSecSuccess else { throw KeychainError.status(addStatus) }
+    }
+
     public func storedServerIDs() throws -> Set<UUID> {
+        try accounts(in: service).union(try accounts(in: headersService))
+    }
+
+    private func accounts(in service: String) throws -> Set<UUID> {
         let query: [String: Any] = [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: service,
@@ -102,6 +156,18 @@ public struct KeychainCredentialStore: CredentialStoring {
         [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: service,
+            kSecAttrAccount as String: serverID.uuidString
+        ]
+    }
+
+    /// A service of their own, so the sign-in's item is one value as it
+    /// always was and a renewal never has to carry them.
+    private var headersService: String { service + ".headers" }
+
+    private func headersQuery(for serverID: UUID) -> [String: Any] {
+        [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: headersService,
             kSecAttrAccount as String: serverID.uuidString
         ]
     }

@@ -21,14 +21,48 @@ struct SpeakerRemoteSheet: View {
     let carryOnHere: () async -> Void
 
     @State private var cover: URL?
-    /// What the controls need, and what the sheet's own bars take: measured,
-    /// so the sheet opens at the height that shows all of it and no taller.
-    /// A fixed detent cut the last button off (the first photograph of this).
+    /// What the controls need: measured, so the sheet opens at the height
+    /// that shows all of it and no taller. A fixed detent cut the last
+    /// button off (the first photograph of this).
     @State private var contentHeight: CGFloat = 0
-    @State private var barsHeight: CGFloat = 0
+    /// The sheet's bar, as `QuietSheetHeight` keeps it.
+    ///
+    /// **Not the sheet's own insets, top and bottom, as they arrive.** That
+    /// was the first version, and the bottom inset of a sheet follows the
+    /// sheet's height: the height asked for changed the insets it was made
+    /// from, the system logged "presentation preference is rapidly
+    /// switching", and the glass redrew several times a frame on a real
+    /// iPhone (FI1, 28 December 2026).
+    @State private var bar: CGFloat?
+    /// The home indicator's strip, from the window: the sheet cannot move it.
+    @State private var windowBottom = QuietSheetHeight.windowBottom
+    /// The height in use, and which of the sheet's heights is showing. Held
+    /// here and moved together: a height that left the set while it was
+    /// showing left the choice of the next one to the system, a second way
+    /// for the sheet to change height by itself.
+    ///
+    /// It opens at `.medium` and moves once to what it measures. Opening
+    /// at the height it came to last time was tried (28 December 2026) and
+    /// was worse: the remembered height was made with the bar this sheet
+    /// had settled on, the first measurement of the next opening is made
+    /// with the usual one, and the sheet went there and back, which is the
+    /// warning this was written to stop.
+    @State private var fitted: CGFloat?
+    @State private var showing: PresentationDetent = .medium
 
     private var detents: Set<PresentationDetent> {
-        contentHeight > 0 ? [.height(contentHeight + barsHeight), .large] : [.medium, .large]
+        fitted.map { [.height($0), .large] } ?? [.medium, .large]
+    }
+
+    /// Takes a measurement and moves the sheet to what it comes to, in one
+    /// update. A listener who has pulled the sheet up to full height keeps it.
+    private func refit(content: CGFloat? = nil, barReading: CGFloat? = nil) {
+        if let content { contentHeight = content }
+        if let barReading { bar = QuietSheetHeight.bar(accepting: barReading, after: bar) }
+        let height = QuietSheetHeight.detent(content: contentHeight, bar: bar, windowBottom: windowBottom)
+        guard height != fitted else { return }
+        fitted = height
+        if showing != .large { showing = height.map { .height($0) } ?? .medium }
     }
 
     var body: some View {
@@ -38,11 +72,13 @@ struct SpeakerRemoteSheet: View {
                     content(handover)
                         .padding(.horizontal, QuietMetrics.screenInset)
                         .padding(.vertical, QuietMetrics.Spacing.section)
-                        .onGeometryChange(for: CGFloat.self) { $0.size.height.rounded(.up) } action: { contentHeight = $0 }
+                        .onGeometryChange(for: CGFloat.self) { $0.size.height.rounded(.up) } action: { refit(content: $0) }
                 }
             }
             .scrollBounceBehavior(.basedOnSize)
-            .onGeometryChange(for: CGFloat.self) { ($0.safeAreaInsets.top + $0.safeAreaInsets.bottom).rounded(.up) } action: { barsHeight = $0 }
+            // The top inset alone, which is the bar. The bottom one is not
+            // read at all.
+            .onGeometryChange(for: CGFloat.self) { $0.safeAreaInsets.top.rounded(.up) } action: { refit(barReading: $0) }
             .quietSheetGround()
             .navigationTitle(speakers.handover?.speakerName ?? "")
             .navigationBarTitleDisplayMode(.inline)
@@ -50,7 +86,7 @@ struct SpeakerRemoteSheet: View {
                 ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
             }
         }
-        .presentationDetents(detents)
+        .presentationDetents(detents, selection: $showing)
         // The speaker went on to something else, or it came back here.
         .onChange(of: speakers.handover == nil) { _, isGone in
             if isGone { dismiss() }

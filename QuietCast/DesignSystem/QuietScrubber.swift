@@ -22,6 +22,17 @@ struct QuietScrubber: View {
     let accent: Color
     /// Drawn inside the track when there is one — a chapter name.
     var label: String?
+    /// A short line drawn between the two times: how far through the whole
+    /// book, under a scrubber that spans one chapter (1.4).
+    ///
+    /// It had a row of its own lower down. Between the times it costs no
+    /// height where there is room, and where there is not (a large text
+    /// size, a long language) it goes under them on a line of its own.
+    var detail: String?
+    /// What VoiceOver calls `detail`, and what it says of it. The detail is
+    /// an element of its own: the scrubber's is the chapter's position.
+    var detailLabel: Text?
+    var detailValue: String?
     /// Called once, on release.
     let onSeek: (TimeInterval) -> Void
 
@@ -50,6 +61,58 @@ struct QuietScrubber: View {
     }
 
     var body: some View {
+        if let detail {
+            ViewThatFits(in: .horizontal) {
+                // Between the times, in the middle of the row whatever the
+                // two times' widths are. The hidden copies are what makes
+                // this count as too wide when the three would touch.
+                ZStack(alignment: .bottom) {
+                    track
+                    HStack(spacing: QuietMetrics.Spacing.row) {
+                        widestTime.hidden()
+                        detailLine(detail).fixedSize()
+                        widestTime.hidden()
+                    }
+                }
+                VStack(spacing: QuietMetrics.Spacing.tight) {
+                    track
+                    detailLine(detail)
+                }
+            }
+        } else {
+            track
+        }
+    }
+
+    private var elapsed: String { Timecode.short(fraction * span) }
+    private var remaining: String { "-\(Timecode.short(max(0, span - fraction * span)))" }
+
+    /// As wide as the wider of the two times, so the detail is centred on
+    /// the row and not between two times of different lengths.
+    private var widestTime: some View {
+        ZStack {
+            Text(elapsed)
+            Text(remaining)
+        }
+        .font(QuietTypography.timecode)
+        .monospacedDigit()
+    }
+
+    private func detailLine(_ detail: String) -> some View {
+        Text(detail)
+            .font(QuietTypography.caption)
+            .monospacedDigit()
+            .foregroundStyle(QuietColours.textSecondary)
+            .lineLimit(1)
+            .minimumScaleFactor(0.8)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(detailLabel ?? Text(detail))
+            .accessibilityValue(detailValue ?? "")
+            .accessibilityIdentifier("scrubber.detail")
+    }
+
+    /// The bar and its two times: the control itself.
+    private var track: some View {
         VStack(spacing: QuietMetrics.Spacing.tight) {
             GeometryReader { proxy in
                 ZStack(alignment: .leading) {
@@ -98,9 +161,9 @@ struct QuietScrubber: View {
             .animation(.spring(response: 0.25, dampingFraction: 0.8), value: isDragging)
 
             HStack {
-                Text(Timecode.short(fraction * span))
+                Text(elapsed)
                 Spacer(minLength: 8)
-                Text("-\(Timecode.short(max(0, span - fraction * span)))")
+                Text(remaining)
             }
             .font(QuietTypography.timecode)
             .monospacedDigit()

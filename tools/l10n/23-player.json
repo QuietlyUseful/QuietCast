@@ -1,7 +1,7 @@
 {
-  "Streaming": {"ar": "بث", "de": "Streaming", "es": "Transmitiendo", "fr": "En streaming", "it": "In streaming", "nl": "Streamen", "pt-BR": "Transmitindo", "tr": "Akış"},
-  "Shows the server's address.": {"ar": "يعرض عنوان الخادم.", "de": "Zeigt die Adresse des Servers.", "es": "Muestra la dirección del servidor.", "fr": "Affiche l’adresse du serveur.", "it": "Mostra l’indirizzo del server.", "nl": "Toont het adres van de server.", "pt-BR": "Mostra o endereço do servidor.", "tr": "Sunucunun adresini gösterir."},
-  "Playing from": {"ar": "التشغيل من", "de": "Wiedergabe aus", "es": "Reproduciendo de", "fr": "Lecture depuis", "it": "In riproduzione da", "nl": "Afspelen uit", "pt-BR": "Tocando de", "tr": "Çalınan yer"},
-  "Playing from %@": {"ar": "التشغيل من %@", "de": "Wiedergabe aus %@", "es": "Reproduciendo de %@", "fr": "Lecture depuis %@", "it": "In riproduzione da %@", "nl": "Afspelen uit %@", "pt-BR": "Tocando de %@", "tr": "Çalınan yer: %@"},
-  "Opens it.": {"ar": "يفتحه.", "de": "Öffnet es.", "es": "Lo abre.", "fr": "L’ouvre.", "it": "Lo apre.", "nl": "Opent het.", "pt-BR": "Abre.", "tr": "Açar."}
+  "Streaming": {"de": "Streaming", "es": "Transmitiendo", "fr": "En streaming", "it": "In streaming", "nl": "Streamen", "pt-BR": "Transmitindo", "tr": "Akış"},
+  "Shows the server's address.": {"de": "Zeigt die Adresse des Servers.", "es": "Muestra la dirección del servidor.", "fr": "Affiche l’adresse du serveur.", "it": "Mostra l’indirizzo del server.", "nl": "Toont het adres van de server.", "pt-BR": "Mostra o endereço do servidor.", "tr": "Sunucunun adresini gösterir."},
+  "Playing from": {"de": "Wiedergabe aus", "es": "Reproduciendo de", "fr": "Lecture depuis", "it": "In riproduzione da", "nl": "Afspelen uit", "pt-BR": "Tocando de", "tr": "Çalınan yer"},
+  "Playing from %@": {"de": "Wiedergabe aus %@", "es": "Reproduciendo de %@", "fr": "Lecture depuis %@", "it": "In riproduzione da %@", "nl": "Afspelen uit %@", "pt-BR": "Tocando de %@", "tr": "Çalınan yer: %@"},
+  "Opens it.": {"de": "Öffnet es.", "es": "Lo abre.", "fr": "L’ouvre.", "it": "Lo apre.", "nl": "Opent het.", "pt-BR": "Abre.", "tr": "Açar."}
 }

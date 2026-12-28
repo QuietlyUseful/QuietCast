@@ -71,5 +71,9 @@ public enum PlatformHTTP {
         if inet_pton(AF_INET6, host, &v6) == 1 { return withUnsafeBytes(of: v6) { Array($0) } }
         return nil
     }
+
+    /// Unknown on Android: nothing there asks (`HomeAddressAdvice` is the
+    /// iPhone's page), and "unknown" is never read as "reached directly".
+    static func resolvedAddresses(of host: String) -> [String]? { nil }
 }
 #endif

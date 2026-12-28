@@ -160,7 +160,7 @@ struct CredentialHygieneTests {
             kind: .audiobookshelf, displayName: "Books",
             baseURL: URL(string: "https://books.example.test")!, username: "jacob"
         ))
-        for configuration in [try #require(client.configuration), try #require(PinnedURLSession.shared as? URLSessionTransport).configuration] {
+        for configuration in [try #require(client.configuration), try #require(PinnedURLSession.shared.platform as? URLSessionTransport).configuration] {
             #expect(configuration.urlCache == nil, "a URL cache writes signed URLs and Authorization headers to Cache.db")
             #expect(configuration.httpCookieStorage !== HTTPCookieStorage.shared, "the shared jar persists Audiobookshelf's refresh_token")
             #if canImport(Darwin)

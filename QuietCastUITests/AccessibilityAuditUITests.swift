@@ -178,6 +178,17 @@ final class AccessibilityAuditUITests: XCTestCase {
                 robot.app.swipeDown(velocity: .fast)
                 robot.pause(1.5)
             }
+            // The two places the quiet player moved things to (1.4).
+            if robot.openOutput() {
+                robot.pause(2)
+                audit("output", robot)
+                robot.app.swipeDown(velocity: .fast)
+                robot.pause(1.5)
+            }
+            if robot.openPlayerMore() {
+                audit("player-music-more", robot)
+                robot.closeMenu()
+            }
             robot.closePlayer()
         }
         robot.pausePlayback()
@@ -196,6 +207,10 @@ final class AccessibilityAuditUITests: XCTestCase {
         if robot.openPlayer() {
             robot.pause(2)
             audit("player-book", robot)
+            if robot.openPlayerMore() {
+                audit("player-book-more", robot)
+                robot.closeMenu()
+            }
             robot.closePlayer()
         }
         robot.pausePlayback()

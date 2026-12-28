@@ -88,7 +88,7 @@ struct OfflineDownloadsView: View {
                             Button("Find something to download") {
                                 router.route(to: .library)
                             }
-                            .buttonStyle(.glassProminent)
+                            .quietEmptyStateAction()
                         }
                     } else {
                         list
@@ -230,6 +230,9 @@ struct OfflineDownloadsView: View {
             HStack(spacing: 8) {
                 Image(systemName: "internaldrive")
                     .foregroundStyle(QuietColours.textSecondary)
+                    // The symbol's own name is "Internal Hard Drive", and
+                    // the element these are combined into said it first.
+                    .accessibilityHidden(true)
                 Text(storageSummaryText)
                     .font(QuietTypography.itemTitle)
                     .foregroundStyle(QuietColours.textPrimary)
@@ -254,21 +257,21 @@ struct OfflineDownloadsView: View {
         Button {
             router.route(to: .pro(.downloads))
         } label: {
-            HStack(spacing: 8) {
-                Image(systemName: "seal")
-                    .foregroundStyle(QuietColours.accent)
-                    .accessibilityHidden(true)
-                Text("Free downloads left: \(pro.freeDownloadsLeft)")
-                    .font(QuietTypography.itemSubtitle)
-                    .foregroundStyle(QuietColours.textSecondary)
-                Spacer(minLength: 8)
-                Text("QuietCast Pro")
-                    .font(QuietTypography.itemSubtitle.weight(.semibold))
-                    .foregroundStyle(QuietColours.accent)
-                Image(systemName: "chevron.right")
-                    .font(.caption2.weight(.semibold))
-                    .foregroundStyle(QuietColours.accent)
-                    .accessibilityHidden(true)
+            // Side by side where both fit on a line each, and one over the
+            // other where they do not: at a large text size the two shared
+            // a row and each was broken across three lines.
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 8) {
+                    allowanceCount.lineLimit(1)
+                    Spacer(minLength: 8)
+                    allowanceLink
+                }
+                VStack(alignment: .leading, spacing: 4) {
+                    allowanceCount
+                    allowanceLink
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.vertical, 6)
             }
             .padding(.horizontal, 20)
             .frame(minHeight: QuietGlass.minimumHitTarget)
@@ -276,6 +279,30 @@ struct OfflineDownloadsView: View {
         }
         .buttonStyle(.quietPressRow)
         .accessibilityHint("Shows what QuietCast Pro adds.")
+    }
+
+    private var allowanceCount: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "seal")
+                .foregroundStyle(QuietColours.accent)
+                .accessibilityHidden(true)
+            Text("Free downloads left: \(pro.freeDownloadsLeft)")
+                .font(QuietTypography.itemSubtitle)
+                .foregroundStyle(QuietColours.textSecondary)
+        }
+    }
+
+    private var allowanceLink: some View {
+        HStack(spacing: 8) {
+            Text("QuietCast Pro")
+                .font(QuietTypography.itemSubtitle.weight(.semibold))
+                .foregroundStyle(QuietColours.accent)
+                .lineLimit(1)
+            Image(systemName: "chevron.right")
+                .font(.caption2.weight(.semibold))
+                .foregroundStyle(QuietColours.accent)
+                .accessibilityHidden(true)
+        }
     }
 
     // The words and the 90% line are Core's (`DownloadsDisplay`), Android's too.
@@ -432,7 +459,11 @@ struct OfflineDownloadsView: View {
                     groupRow(group)
                 }
             } header: {
-                Text(Self.title(for: section.kind))
+                // A heading sorts kinds apart. Over the only kind there is,
+                // "Music" above one card named nothing the card did not.
+                if sections.complete.count > 1 {
+                    Text(Self.title(for: section.kind))
+                }
             }
         }
         if let footerText {
@@ -522,7 +553,10 @@ struct OfflineDownloadsView: View {
                 Text(group.title)
                     .font(QuietTypography.itemTitle)
                     .foregroundStyle(QuietColours.textPrimary)
-                    .lineLimit(1)
+                    // Two lines: an album's name is what tells one download
+                    // from another, and at a large text size one line of it
+                    // was a dozen letters.
+                    .lineLimit(2)
                 Text(groupSubtitle(group))
                     .font(QuietTypography.compactItemSubtitle)
                     .foregroundStyle(QuietColours.textSecondary)

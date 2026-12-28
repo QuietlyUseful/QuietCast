@@ -10,9 +10,11 @@ import QuietCastCore
 /// the device is a strange thing to get wrong in the safe direction, but it
 /// contradicted the **Data Not Collected** nutrition label this app is entitled
 /// to tick, and a reviewer reading the two together would be right to ask.
+///
+/// "Replay onboarding" was the last row here until 1.4. It is not about
+/// privacy, and nobody looking for the introduction looked under it: it is
+/// the last row of Help.
 struct PrivacySettingsView: View {
-    let replayOnboarding: () -> Void
-
     var body: some View {
         List {
             Section {
@@ -34,7 +36,7 @@ struct PrivacySettingsView: View {
                 )
                 SettingsTextRow(
                     title: "Sign-in details",
-                    detail: "Server addresses are stored on this device. Your password or sign-in token is stored in the device Keychain, available only after you have unlocked this iPhone, and is never copied off it."
+                    detail: "Server addresses are stored on this device. Your password, sign-in token or API key is stored in the device Keychain, and so are any request headers you add for a server. They are available only after you have unlocked this iPhone and are never copied off it. Request headers are sent only to that server's main address."
                 )
                 SettingsTextRow(
                     title: "What is written back",
@@ -48,11 +50,6 @@ struct PrivacySettingsView: View {
                     title: "On this device",
                     detail: "Downloads, the queue and your listening positions are stored locally. Downloads are excluded from your iCloud backup — the audio is already on a server you own."
                 )
-            }
-            Section {
-                Button(action: replayOnboarding) {
-                    Label("Replay onboarding", systemImage: "arrow.counterclockwise")
-                }
             }
         }
         .quietSettingsScreen(title: "Privacy")

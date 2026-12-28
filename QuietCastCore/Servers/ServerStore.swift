@@ -78,6 +78,233 @@ public final class ServerStore {
         if let old = renewalGates.updateValue(gate, forKey: id), old !== gate { old.close() }
     }
 
+    // MARK: - A server with two addresses
+
+    /// Which address each server with a home address is on. Observed: a
+    /// server's page says which.
+    public private(set) var routes: [UUID: ServerRoute] = [:]
+
+    /// The address a saved server is being reached by. Read from what is
+    /// observed, so a view that shows it follows a move.
+    public func activeAddress(of id: UUID) -> URL? {
+        routes[id]?.active ?? connections.first { $0.id == id }?.descriptor.baseURL
+    }
+
+    /// How a home address is asked whether the server is there. A property so
+    /// a test can answer for the network, as with `serverFactory`.
+    @ObservationIgnored
+    var askHome: @Sendable (URL, ServerKind, String?) async -> AddressProbe.Answer = {
+        await AddressProbe.ask($0, as: $1, pin: $2)
+    }
+
+    /// False while the phone has mobile data and nothing else: an address on
+    /// the listener's own network cannot answer then, so it is not asked, and
+    /// a car that says "play" on the road does not wait for it. Kept current
+    /// by whatever watches the network (`NetworkWatch`).
+    @ObservationIgnored public var localNetworkInReach = true
+
+    /// Called when a live server has moved from one of its addresses to the
+    /// other, with where it was, where it is, and whether the address it
+    /// left still answers (it is asked only on the way home: the address for
+    /// outside usually works from inside too, and then nothing that is
+    /// playing needs disturbing). `AppServices` uses it to carry on what is
+    /// playing from the new one.
+    @ObservationIgnored public var onServerMoved: (@MainActor (ServerDescriptor, ServerRoute, ServerRoute, Bool) -> Void)?
+
+    /// How long **connecting** waits for the home address before it goes by
+    /// the main one.
+    ///
+    /// **Not the probe's own two seconds.** Connecting is what a car's Play
+    /// waits on, and an app that is not playing five seconds after Play loses
+    /// the car (§3.106). A server on the same network answers this question
+    /// in tens of milliseconds; one that has not answered by now is asked
+    /// again, unhurried, once the server is connected (`askAgainLater`), and
+    /// coming home then disturbs nothing that is playing.
+    static let connectPatience: Duration = .milliseconds(700)
+
+    /// Where a server should be reached: by its home address if it answers
+    /// there, and by its main one otherwise.
+    ///
+    /// - Parameter limit: how long to wait for the home address, when
+    ///   something is waiting on the answer. `nil` waits the probe's own time.
+    /// - Returns: `timedOut` when `limit` passed with no answer either way.
+    private func chooseRoute(
+        for descriptor: ServerDescriptor,
+        within limit: Duration? = nil
+    ) async -> (route: ServerRoute, timedOut: Bool) {
+        guard let home = descriptor.homeURL else { return (ServerRoute(descriptor), false) }
+        if !localNetworkInReach, home.host().map({ AddressScope(host: $0) == .local }) ?? false {
+            return (ServerRoute(descriptor), false)
+        }
+        let ask = askHome
+        let kind = descriptor.kind
+        let pin = descriptor.homePinnedCertificateSHA256
+        let answer: AddressProbe.Answer?
+        if let limit {
+            answer = await AppServices.answer(within: limit) { await ask(home, kind, pin) }
+        } else {
+            answer = await ask(home, kind, pin)
+        }
+        return (ServerRoute(descriptor, active: answer == .server ? home : descriptor.baseURL), answer == nil)
+    }
+
+    /// Puts `server` on the address that answers, and says whether it moved.
+    ///
+    /// - Parameter announce: whether the move is told to `onServerMoved`: for
+    ///   a server in use, and not for one still being signed in to.
+    @discardableResult
+    private func settleRoute(of server: any MediaServer, id: UUID, announce: Bool) async -> Bool {
+        guard let asked = connections.first(where: { $0.id == id })?.descriptor else { return false }
+        let chosen = await chooseRoute(for: asked).route
+        // On the way home, with someone to tell: does the address for
+        // outside still answer from here?
+        var oldStillAnswers = false
+        if announce, onServerMoved != nil, chosen.isAtHome, server.route.active == asked.baseURL {
+            oldStillAnswers = await askHome(asked.baseURL, asked.kind, asked.pinnedCertificateSHA256) == .server
+        }
+        // The listener may have changed or removed the address meanwhile.
+        guard connections.first(where: { $0.id == id })?.descriptor == asked else { return false }
+        return adopt(chosen, by: server, as: asked, announce: announce, oldStillAnswers: oldStillAnswers)
+    }
+
+    private func adopt(
+        _ chosen: ServerRoute,
+        by server: any MediaServer,
+        as descriptor: ServerDescriptor,
+        announce: Bool,
+        oldStillAnswers: Bool = false
+    ) -> Bool {
+        let old = server.route
+        routes[descriptor.id] = descriptor.homeURL == nil ? nil : chosen
+        guard chosen != old else { return false }
+        server.follow(chosen)
+        guard chosen.active != old.active else { return false }
+        ServerLog.connection.info(
+            "\(descriptor.kind.rawValue, privacy: .public) is now reached by its \(chosen.isAtHome ? "home" : "main", privacy: .public) address"
+        )
+        if announce { onServerMoved?(descriptor, old, chosen, oldStillAnswers) }
+        return true
+    }
+
+    @ObservationIgnored private var routeCheck: Task<Void, Never>?
+
+    /// The network changed: a moment later, each server with a home address
+    /// is asked again which one answers. A moment later because a change
+    /// arrives as a flurry, and an interface that has only just come up
+    /// refuses its first request.
+    public func networkChanged() {
+        guard connections.contains(where: { $0.descriptor.homeURL != nil }) else { return }
+        routeCheck?.cancel()
+        routeCheck = Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(600))
+            guard !Task.isCancelled else { return }
+            await self?.settleRoutes()
+        }
+    }
+
+    /// Connecting did not wait for a home address that was slow to answer
+    /// (`connectPatience`): it is asked again, with all the time it needs.
+    ///
+    /// **A server that cannot be reached is tried again only if this moved
+    /// it.** Trying again is connecting, which would come back here, and a
+    /// phone on a network where neither address answers would go round for
+    /// as long as it stayed there.
+    private func askAgainLater() {
+        guard askingAgain == nil else { return }
+        askingAgain = Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(600))
+            await self?.settleRoutes(retryingOnlyIfMoved: true)
+            self?.askingAgain = nil
+        }
+    }
+
+    @ObservationIgnored private var askingAgain: Task<Void, Never>?
+
+    /// Asks every server with a home address which of its addresses answers,
+    /// now, and moves the ones that have changed. One that could not be
+    /// reached at all is tried again afterwards, by its new address.
+    public func settleRoutes() async {
+        await settleRoutes(retryingOnlyIfMoved: false)
+    }
+
+    private func settleRoutes(retryingOnlyIfMoved: Bool) async {
+        var moved = false
+        for connection in connections where connection.descriptor.homeURL != nil {
+            guard let server = servers[connection.id] else { continue }
+            if await settleRoute(of: server, id: connection.id, announce: true) { moved = true }
+        }
+        guard !unreachableServerIDs.isEmpty, moved || !retryingOnlyIfMoved else { return }
+        await retryUnreachableServersNow()
+    }
+
+    /// Why a home address was not kept.
+    public enum HomeAddressProblem: Error, Equatable, Sendable {
+        /// It is the server's main address.
+        case sameAsMain
+        /// Something answered there, and it is not this kind of server.
+        case notThisServer
+        /// It presents a certificate that is not trusted: the listener is
+        /// shown it and may pin it.
+        case untrusted(UntrustedCertificateInfo?)
+        case noSuchServer
+    }
+
+    /// Records, changes or removes (`nil`) a saved server's home address.
+    ///
+    /// **No sign-in, and the server's id does not move**: it is the same
+    /// library and the same account by another door, and the id is what every
+    /// download, position and saved queue is filed under (§3.53).
+    ///
+    /// An address that does not answer is kept all the same, since the
+    /// listener may be adding it from somewhere else; one where something
+    /// else answers is not.
+    ///
+    /// - Returns: whether the server is being reached by it now.
+    @discardableResult
+    public func setHomeAddress(
+        _ address: URL?,
+        pinnedCertificateSHA256 pin: String? = nil,
+        for id: UUID,
+        answered: AddressProbe.Answer? = nil
+    ) async throws -> Bool {
+        guard let index = connections.firstIndex(where: { $0.id == id }) else { throw HomeAddressProblem.noSuchServer }
+        var descriptor = connections[index].descriptor
+        let home = address.map(Self.normalise)
+        var answer = AddressProbe.Answer.nothing
+        if let home {
+            // The same place however it is spelt: `https://x:443` is `https://x`.
+            guard ServerOrigin.origin(of: home) != ServerOrigin.origin(of: descriptor.baseURL)
+                || home.path() != descriptor.baseURL.path()
+            else { throw HomeAddressProblem.sameAsMain }
+            // `answered`: what the address said when the caller asked it a
+            // moment ago, so it is not asked twice.
+            if let answered { answer = answered } else { answer = await askHome(home, descriptor.kind, pin) }
+            switch answer {
+            case .somethingElse: throw HomeAddressProblem.notThisServer
+            case .untrustedCertificate: throw HomeAddressProblem.untrusted(await inspectCertificate(at: home))
+            case .server, .nothing: break
+            }
+        }
+        guard let current = connections.firstIndex(where: { $0.id == id }) else { throw HomeAddressProblem.noSuchServer }
+        descriptor = connections[current].descriptor
+        descriptor.homeURL = home
+        descriptor.homePinnedCertificateSHA256 = home == nil ? nil : pin
+        let was = connections[current]
+        connections[current] = Connection(
+            descriptor: descriptor, status: was.status, capabilities: was.capabilities, libraries: was.libraries
+        )
+        saveDescriptors(connections.map(\.descriptor))
+        guard let server = servers[id] else {
+            routes[id] = nil
+            return false
+        }
+        // It has just been asked, so it is not asked again: on it if the
+        // server answered there, on the main address if not or if it has gone.
+        let active = home.flatMap { answer == .server ? $0 : nil } ?? descriptor.baseURL
+        _ = adopt(ServerRoute(descriptor, active: active), by: server, as: descriptor, announce: true)
+        return server.route.isAtHome
+    }
+
     /// One connection attempt at a time for each server: see `connect(at:)`.
     @ObservationIgnored private var connecting: [UUID: Task<Void, Never>] = [:]
     @ObservationIgnored private let credentials: CredentialStoring
@@ -108,6 +335,7 @@ public final class ServerStore {
         }
         discardOrphanedCredentials()
         publishCertificatePins()
+        publishRequestHeaders()
     }
 
     /// Called with a server's id when the listener removes it.
@@ -117,6 +345,17 @@ public final class ServerStore {
     /// closure stored on this store that captures the download manager, a
     /// different object: no cycle.
     @ObservationIgnored public var onServerRemoved: (@MainActor (UUID) -> Void)?
+
+    /// Called with a server's id when its address or its account was changed
+    /// on its own page, and it kept its identity (`test(…replacing:)`, 1.4).
+    ///
+    /// The downloads, places and queues filed under the id stay where they
+    /// are, which is the point. Two things do not survive the move:
+    /// a part-fetched download's resume record, which is a request signed
+    /// for the address it has left, and the library pages cached from it.
+    /// `AppServices` drops both. Stored on this store and capturing other
+    /// objects, as `onServerRemoved` is: no cycle.
+    @ObservationIgnored public var onServerEdited: (@MainActor (UUID) -> Void)?
 
     /// Hands the live servers to `SigningServers`, so a cover URL is signed by
     /// the server it is on at the moment it is fetched, and by no other.
@@ -136,6 +375,96 @@ public final class ServerStore {
     /// other actors, and none of them should have to know this type exists.
     private func publishCertificatePins() {
         PinnedHosts.shared.update(PinnedHosts.pins(for: connections.map(\.descriptor)))
+    }
+
+    // MARK: - Request headers (1.4, F12)
+
+    @ObservationIgnored private var hasPublishedHeaders = false
+
+    /// The headers every saved server was given, by its main address, for
+    /// `RequestHeaders`. **A store that has none and never had says
+    /// nothing**: the registry is the process's, and a second store (there
+    /// is one in the app; a test makes hundreds) would empty it.
+    private func publishRequestHeaders(_ descriptors: [ServerDescriptor]? = nil) {
+        let all = (descriptors ?? connections.map(\.descriptor)).map { descriptor in
+            (base: descriptor.baseURL, headers: (try? credentials.requestHeaders(for: descriptor.id)) ?? [])
+        }
+        guard hasPublishedHeaders || all.contains(where: { !$0.headers.isEmpty }) else { return }
+        hasPublishedHeaders = true
+        RequestHeaders.shared.replaceAll(all)
+    }
+
+    /// Whether a saved server is signed in to with an API key: its page
+    /// opens on the key, and a refusal speaks of a key (`ServerCredential.isAPIKey`).
+    public func signsInByAPIKey(_ id: UUID) -> Bool {
+        ((try? credentials.credential(for: id)) ?? nil)?.isAPIKey ?? false
+    }
+
+    /// What a server's row says, on iPhone and on Android: Core's sentence,
+    /// with what the store knows about how the listener signed in.
+    public func summary(of connection: Connection?) -> String {
+        ServerConnectionSummary.text(
+            for: connection, signedInByKey: connection.map { signsInByAPIKey($0.id) } ?? false
+        )
+    }
+
+    /// What a saved server is sent, for its page. The values are secrets:
+    /// for a field that hides them, never for a log.
+    public func requestHeaders(for id: UUID) -> [RequestHeader] {
+        (try? credentials.requestHeaders(for: id)) ?? []
+    }
+
+    public enum RequestHeadersOutcome: Equatable, Sendable {
+        /// Kept, and the server answered at its main address with them.
+        case answered
+        /// Kept, and something that is not the server answered: a gateway's
+        /// page, most likely, so a name or a value is wrong.
+        case notTheServer
+        /// Kept, and the main address did not answer from this network: at
+        /// home behind an address that only works outside, or offline.
+        case notTried
+        case removed
+        case failed
+    }
+
+    /// Changes a saved server's headers with no sign-in asked again.
+    ///
+    /// **Kept whatever the address says**, and what it said is reported: the
+    /// main address often cannot be reached from the listener's own network
+    /// (which is what the address at home is for), and refusing to keep a
+    /// token there would make this a setting that can only be changed in a
+    /// car park.
+    @discardableResult
+    public func setRequestHeaders(_ headers: [RequestHeader], for id: UUID) async -> RequestHeadersOutcome {
+        guard let connection = connections.first(where: { $0.id == id }) else { return .failed }
+        let descriptor = connection.descriptor
+        do {
+            try credentials.saveRequestHeaders(headers, for: id)
+        } catch {
+            ServerLog.connection.error("Request headers were not kept: \(LogSafe.describe(error), privacy: .public)")
+            return .failed
+        }
+        hasPublishedHeaders = true
+        publishRequestHeaders()
+        ServerLog.connection.info(
+            "\(descriptor.kind.rawValue, privacy: .public) is sent \(headers.count, privacy: .public) request headers"
+        )
+        let answer = await askMain(descriptor.baseURL, descriptor.kind, descriptor.pinnedCertificateSHA256)
+        // What was refused for want of them may answer now, and the reverse.
+        await reconnect(id: id)
+        if headers.isEmpty { return .removed }
+        switch answer {
+        case .server: return .answered
+        case .somethingElse: return .notTheServer
+        case .nothing, .untrustedCertificate: return .notTried
+        }
+    }
+
+    /// How the main address is asked whether the server is there. A
+    /// property so a test can answer for it.
+    @ObservationIgnored
+    var askMain: @Sendable (URL, ServerKind, String?) async -> AddressProbe.Answer = { address, kind, pin in
+        await AddressProbe.ask(address, as: kind, pin: pin)
     }
 
     /// Deletes stored secrets for servers this store has no descriptor for.
@@ -400,6 +729,9 @@ public final class ServerStore {
         /// Opened by `commit`. Until then the server's renewed credentials go
         /// nowhere; after it, they go to the Keychain. See `test`.
         var committed = CommitGate()
+        /// The headers the sign-in was made with, to be kept with it. `nil`
+        /// leaves what is kept alone.
+        var requestHeaders: [RequestHeader]? = nil
     }
 
     /// Whether a server built by `test` has been committed.
@@ -473,10 +805,18 @@ public final class ServerStore {
     /// `DownloadStore.adoptOrphanedServerIdentities`, which is how a listener
     /// whose downloads were *already* orphaned gets them back.
     private func existingIdentity(kind: ServerKind, baseURL: URL, username: String) -> UUID? {
+        existing(kind: kind, baseURL: baseURL, username: username)?.id
+    }
+
+    /// The saved server this sign-in is for, if it is one already here.
+    ///
+    /// **By either of its addresses** (1.4): signing in again from the sofa
+    /// with the home address typed in is the same library as before, and a
+    /// new id would detach every download on the phone from it (§3.53).
+    private func existing(kind: ServerKind, baseURL: URL, username: String) -> ServerDescriptor? {
         connections
             .map(\.descriptor)
-            .first { $0.kind == kind && $0.baseURL == baseURL && $0.username == username }?
-            .id
+            .first { $0.kind == kind && $0.addresses.contains(baseURL) && $0.username == username }
     }
 
     /// Validates a server with a password. The ordinary case, and the only one
@@ -515,21 +855,51 @@ public final class ServerStore {
     ///   and saved queue on the device is filed under — so dropping it for
     ///   key auth would mean switching a server from password to key silently
     ///   orphaning the lot. That is §3.53, committed on purpose.
+    ///
+    /// - Parameter replacing: the saved server this is an edit of, from its
+    ///   own page (1.4). **An edit keeps the library's identity whatever was
+    ///   changed.** Matching on address and account, as a sign-in from
+    ///   nothing must, gave a server whose address was corrected a new id:
+    ///   its home address and pin were dropped at once, and its downloads,
+    ///   places and queues were detached until the next launch's re-filing
+    ///   put them back under the kind's only server anyway (§3.53). The new
+    ///   id bought one launch of two screens disagreeing, and nothing else.
+    ///   `nil`, or an id that is not a saved server of this kind, is a
+    ///   sign-in like any other.
     public func test(
         kind: ServerKind,
         baseURL: URL,
         username: String,
         credential: ServerCredential,
-        pinnedCertificateSHA256: String? = nil
+        pinnedCertificateSHA256: String? = nil,
+        requestHeaders: [RequestHeader]? = nil,
+        replacing: UUID? = nil
     ) async throws -> PendingConnection {
         let normalised = Self.normalise(baseURL)
+        // **Sent from the first request** (1.4, F12): a server behind an
+        // access gateway cannot be signed in to, or even asked whether it is
+        // there, without them. `nil` keeps what the address already has.
+        // Put back if the sign-in fails: nothing was saved, so nothing
+        // should have changed.
+        let headersBefore = RequestHeaders.shared.headers(givenFor: normalised)
+        if let requestHeaders { RequestHeaders.shared.set(requestHeaders, for: normalised) }
+        // Signing in again keeps the home address the server was given,
+        // unless it is the one just typed as the main address: that is the
+        // listener saying which is which, and a server has each address once.
+        let edited = replacing.flatMap { id in
+            connections.map(\.descriptor).first { $0.id == id && $0.kind == kind }
+        }
+        let before = edited ?? existing(kind: kind, baseURL: normalised, username: username)
+        let keepsHome = before?.homeURL != nil && before?.homeURL != normalised
         let descriptor = ServerDescriptor(
-            id: existingIdentity(kind: kind, baseURL: normalised, username: username) ?? UUID(),
+            id: before?.id ?? UUID(),
             kind: kind,
             displayName: baseURL.host() ?? kind.displayName,
             baseURL: normalised,
             username: username,
-            pinnedCertificateSHA256: pinnedCertificateSHA256
+            pinnedCertificateSHA256: pinnedCertificateSHA256,
+            homeURL: keepsHome ? before?.homeURL : nil,
+            homePinnedCertificateSHA256: keepsHome ? before?.homePinnedCertificateSHA256 : nil
         )
 
         ServerLog.connection.info(
@@ -546,13 +916,39 @@ public final class ServerStore {
             Self.saveRenewal(updated, for: descriptor.id, kind: kind, in: credentials, through: gate)
         })
         do {
+            // By whichever of its addresses answers from here: the main one
+            // may not be reachable from inside the house at all.
+            server.follow(await chooseRoute(for: descriptor).route)
             try await server.authenticate()
+            // **A key says whose it is.** An Audiobookshelf API key is typed
+            // with no username, and the username is half of what the
+            // library's identity is matched on above: a descriptor made with
+            // the wrong one gets a new id, and every download, place and
+            // saved queue is filed under the old one (§3.53). So the server
+            // is asked, and the sign-in is made again under that name. Once:
+            // the second time the names agree.
+            if case .apiKey = credential,
+               let named = await server.signedInUsername, !named.isEmpty, named != username {
+                return try await test(
+                    kind: kind,
+                    baseURL: baseURL,
+                    username: named,
+                    credential: credential,
+                    pinnedCertificateSHA256: pinnedCertificateSHA256,
+                    requestHeaders: requestHeaders,
+                    replacing: replacing
+                )
+            }
             let libraries = try await server.libraries()
             ServerLog.connection.info(
                 "\(kind.rawValue, privacy: .public) authenticated, \(libraries.count) libraries"
             )
-            return PendingConnection(descriptor: descriptor, libraries: libraries, server: server, committed: gate)
+            return PendingConnection(
+                descriptor: descriptor, libraries: libraries, server: server, committed: gate,
+                requestHeaders: requestHeaders
+            )
         } catch {
+            if requestHeaders != nil { RequestHeaders.shared.set(headersBefore, for: normalised) }
             ServerLog.connection.error(
                 "\(kind.rawValue, privacy: .public) test failed: \(LogSafe.describe(error), privacy: .public)"
             )
@@ -573,17 +969,26 @@ public final class ServerStore {
         baseURL: URL,
         username: String,
         credential: ServerCredential,
-        pinnedCertificateSHA256: String? = nil
+        pinnedCertificateSHA256: String? = nil,
+        requestHeaders: [RequestHeader]? = nil,
+        replacing: UUID? = nil
     ) async throws -> PendingConnection {
         let pending = try await test(
             kind: kind,
             baseURL: baseURL,
             username: username,
             credential: credential,
-            pinnedCertificateSHA256: pinnedCertificateSHA256
+            pinnedCertificateSHA256: pinnedCertificateSHA256,
+            requestHeaders: requestHeaders,
+            replacing: replacing
         )
         guard !Task.isCancelled else {
             pending.committed.close()
+            // Back to what is saved: `test` sent the headers it was given.
+            if requestHeaders != nil {
+                hasPublishedHeaders = true
+                publishRequestHeaders()
+            }
             throw ServerError.cancelled
         }
         try await commit(pending)
@@ -601,9 +1006,18 @@ public final class ServerStore {
         let credential = try await pending.server.persistableCredential
         await watchSignIn(of: pending.server)
         try credentials.save(credential, for: descriptor.id)
+        if let headers = pending.requestHeaders {
+            try credentials.saveRequestHeaders(headers, for: descriptor.id)
+            // `test` put them in the registry itself; from here the registry
+            // is what is saved, so taking them away is published too.
+            hasPublishedHeaders = true
+        }
         // From here a renewal is saved. After the save above, not before, so
         // the order on the Keychain is the order the credentials were issued.
         pending.committed.openGate()
+
+        // The same server, as it was saved until now: for what an edit owes.
+        let previous = connections.first { $0.id == descriptor.id }?.descriptor
 
         var descriptors = connections.map(\.descriptor)
         // Replace rather than duplicate when reconnecting the same kind.
@@ -620,6 +1034,7 @@ public final class ServerStore {
             .map(\.id)
         for id in replaced {
             uninstall(id)
+            routes[id] = nil
             try? credentials.delete(for: id)
             renewalGates.removeValue(forKey: id)?.close()
             // Its transfers and resume data hold its sign-in too, and the
@@ -633,6 +1048,7 @@ public final class ServerStore {
         // session and save that over this sign-in (audit of 1.3, F3).
         install(pending.server, for: descriptor.id)
         adopt(pending.committed, for: descriptor.id)
+        routes[descriptor.id] = descriptor.homeURL == nil ? nil : pending.server.route
         publishSigners()
 
         connections.removeAll { $0.descriptor.kind == descriptor.kind }
@@ -648,6 +1064,14 @@ public final class ServerStore {
         ServerLog.connection.info(
             "Saved \(descriptor.kind.rawValue, privacy: .public) as \(credential.redactedDescription, privacy: .public)"
         )
+
+        // The same library at another address, or under another account:
+        // what was signed for the old one, and what was cached from it, goes.
+        // A new password alone changes neither.
+        if let previous, previous.baseURL != descriptor.baseURL || previous.username != descriptor.username {
+            ServerLog.connection.info("\(descriptor.kind.rawValue, privacy: .public) was edited and keeps its identity")
+            onServerEdited?(descriptor.id)
+        }
     }
 
     /// Brings every saved server online. Called at launch.
@@ -848,6 +1272,11 @@ public final class ServerStore {
         if let index = current(), !wasConnected {
             connections[index].status = .connecting
         }
+        // First, by which address: a check is what follows a server that
+        // stopped answering, and the other address may be why.
+        if descriptor.homeURL != nil {
+            await settleRoute(of: live, id: id, announce: true)
+        }
         do {
             try await live.authenticate()
             let libraries = try await live.libraries()
@@ -904,6 +1333,11 @@ public final class ServerStore {
         // server back among the live ones.
         do {
             await watchSignIn(of: server)
+            let (route, homeWasSlow) = await chooseRoute(for: descriptor, within: Self.connectPatience)
+            server.follow(route)
+            // Whatever comes of connecting: the home address may be the only
+            // one that works from here.
+            if homeWasSlow { askAgainLater() }
             try await server.authenticate()
             let libraries = try await server.libraries()
             let capabilities = await server.capabilities
@@ -912,6 +1346,7 @@ public final class ServerStore {
                   renewalGates[id] === gate
             else { return }
             install(server, for: id)
+            routes[id] = descriptor.homeURL == nil ? nil : route
             publishSigners()
             connections[current].status = .connected(at: Date())
             connections[current].capabilities = capabilities
@@ -944,6 +1379,7 @@ public final class ServerStore {
         renewalGates.removeValue(forKey: id)?.close()
         try? credentials.delete(for: id)
         uninstall(id)
+        routes[id] = nil
         publishSigners()
         connections.removeAll { $0.id == id }
         saveDescriptors(connections.map(\.descriptor))
@@ -1035,9 +1471,32 @@ public final class ServerStore {
               // went everywhere `user:password@` used to (K7).
               let scheme = url.scheme?.lowercased(), scheme == "http" || scheme == "https",
               url.query() == nil, url.fragment() == nil,
-              !ServerOrigin.hasDotSegments(url)
+              !ServerOrigin.hasDotSegments(url),
+              hasUsablePort(url)
         else { return nil }
         return normalise(url)
+    }
+
+    /// Whether the port, if one is written, is one a server can listen on.
+    ///
+    /// **Foundation reads `:4533443` as a port and says nothing** (and reads
+    /// one too long for an integer as no port at all), so a slip of the
+    /// finger was an address that parsed. At sign-in that was only a slower
+    /// failure. In the address at home it was kept, as an address where
+    /// nothing answers "just now", for good: found by photographing the
+    /// field, 2026-12-26.
+    static func hasUsablePort(_ url: URL) -> Bool {
+        let text = url.absoluteString
+        guard let start = text.range(of: "://")?.upperBound else { return false }
+        let authority = text[start...].prefix { $0 != "/" }
+        // Past the bracket of an IPv6 literal, whose own colons are not a port's.
+        let afterHost = authority.lastIndex(of: "]").map { authority[authority.index(after: $0)...] } ?? authority[...]
+        guard let colon = afterHost.lastIndex(of: ":") else { return true }
+        let port = afterHost[afterHost.index(after: colon)...]
+        // Nothing after the colon is the scheme's own port, and is allowed.
+        guard !port.isEmpty else { return true }
+        guard port.count <= 5, port.allSatisfy(\.isASCII), let number = Int(port) else { return false }
+        return (1...65535).contains(number)
     }
 
     private static func schemedURL(_ input: String) -> URL? {
@@ -1084,5 +1543,8 @@ public final class ServerStore {
         // Every path that adds, edits or removes a server ends here, which
         // makes it the one place the pin registry cannot be forgotten.
         publishCertificatePins()
+        // By what was just saved: `commit` comes here before `connections`
+        // has the new server in it.
+        publishRequestHeaders(descriptors)
     }
 }

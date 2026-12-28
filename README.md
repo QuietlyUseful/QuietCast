@@ -2,11 +2,12 @@
 
 An iPhone player for the music, audiobooks and podcasts on servers you run
 yourself: **Navidrome** for music, **Audiobookshelf** for audiobooks and
-podcasts. With CarPlay, an Apple Watch remote, Siri, and speakers around the
-house through your own Music Assistant. No accounts, no ads, no analytics and
-no third-party code.
+podcasts. With CarPlay, an Apple Watch remote, widgets and Siri, and speakers
+around the house through your own Music Assistant. No accounts, no ads, no
+analytics and no third-party code.
 
-This is the source of QuietCast **1.3.2**, as of 2026-12-26.
+This is the source of QuietCast **1.4**, as of 2026-12-28. What changed
+in each version is in the [changelog](CHANGELOG.md).
 
 ## Why the source is here
 
@@ -17,10 +18,32 @@ written with AI. So the code is published for anyone to read, build and check.
 
 It is **source-available, not open source**: see [Licence](#licence).
 
+## How it reaches your server
+
+This is what most people come to the source to check, so here it is in one
+place. Where each claim lives in the code is in [SECURITY.md](SECURITY.md).
+
+- **Sign-in by password or by API key**, for either server. Whichever you
+  use is kept in the iPhone's Keychain, for this device only.
+- **HTTPS, and a self-signed certificate only once you approve it**, pinned
+  by its SHA-256 fingerprint for that host and port.
+- **Plain http to three places and no more:** your home network, a Tailscale
+  name (`ts.net`) and a Tailscale address (`100.64.0.0/10`). Anywhere else
+  iOS refuses it, and the app tells you which kind an address is as you type.
+- **An address at home beside the main one** (since 1.4). It is used whenever
+  your server answers there, found by asking that address a question that
+  carries no password or key. Your Wi-Fi's name is never read, so no location
+  permission is asked for.
+- **Request headers for a server behind an access gateway** such as
+  Cloudflare Access (since 1.4). They are sent to the server's main address
+  only, never to the address at home, and are dropped when a redirect leaves
+  that address.
+
 ## What is here, and what is not
 
 **Here:** all the app's code (the iPhone app, the shared `QuietCastCore`
-framework where every decision lives, the Apple Watch app), all of its tests,
+framework where every decision lives, the Apple Watch app, the widgets), all
+of its tests,
 the project generator, the localisation tools, and the documents below.
 
 **Not here, deliberately:**
@@ -40,10 +63,11 @@ the project generator, the localisation tools, and the documents below.
 | [How it was built](docs/HOW-IT-WAS-BUILT.md) | Written with an AI coding agent: how, what checked its work, and what it got wrong |
 | [Architecture](docs/ARCHITECTURE.md) | How the code is laid out, and where to look for what |
 | [Security](SECURITY.md) | How your password and your server are handled, and how to report a problem |
-| [Privacy](docs/quietcast-privacy.md) | What is stored where, and what leaves your phone (only requests to your own servers) |
+| [Privacy](docs/quietcast-privacy.md) | What is stored where, and what leaves your phone (requests to your own servers, and one stated exception: covers in Add a podcast) |
 | [Design system](docs/quietcast-design-system.md) | The visual language, with code |
 | [CarPlay](docs/quietcast-carplay.md) | What the car shows, and why the app is shaped around it |
 | [CLAUDE.md](CLAUDE.md) | The AI agent's standing instructions, as it reads them |
+| [Changelog](CHANGELOG.md) | What each version added, in the words used on the App Store |
 
 ## Building it yourself
 
@@ -71,6 +95,18 @@ xcodebuild test -project QuietCast.xcodeproj -scheme QuietCast \
   only need the generator if you are curious how it is made.
 - No server? The public demos work: `demo.navidrome.org` and `audiobooks.dev`,
   both with `demo` / `demo`.
+
+## Languages
+
+English (UK and US), Dutch, French, German, Italian, Portuguese (Brazil),
+Spanish and Turkish.
+
+## Found a problem, or want something?
+
+Open an issue. Say which version you are on (Settings, at the foot of the
+page), which server and its version, and what you did. Please leave your
+server's address out. Anything that could put someone's server or password at
+risk goes through [SECURITY.md](SECURITY.md) instead, privately.
 
 ## Licence
 

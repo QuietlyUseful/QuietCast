@@ -105,10 +105,32 @@ struct SpeakerStoreTests {
         #expect(store.available.last?.nowPlaying == "Song")
     }
 
+    /// The Servers list said "Connected", in green, whenever an address was
+    /// saved: with Music Assistant switched off it went on saying so.
+    @Test("The Servers list says what Music Assistant last answered, not that one is saved")
+    func summary() async {
+        #expect(store(Assistant(), connected: false).connectionSummary.tone == .neutral)
+
+        let answering = store(Assistant())
+        await answering.refresh()
+        #expect(answering.connectionSummary.tone == .success)
+
+        let refused = store(Assistant(["players/all": (401, "")]))
+        await refused.refresh()
+        #expect(refused.problem != nil)
+        #expect(refused.connectionSummary.tone == .failure)
+
+        let broken = store(Assistant(["players/all": (500, "")]))
+        await broken.refresh()
+        #expect(broken.problem != nil)
+        #expect(broken.connectionSummary.tone == .failure)
+        #expect(broken.connectionSummary.text != answering.connectionSummary.text)
+    }
+
     @Test("Connecting keeps the address and token only when they work")
     func connects() async throws {
         let store = store(Assistant(), connected: false)
-        await #expect(throws: SpeakerError.tokenRefused) { try await store.connect(to: "192.168.1.10", token: "bad") }
+        await #expect(throws: SpeakerError.typedTokenRefused) { try await store.connect(to: "192.168.1.10", token: "bad") }
         #expect(!store.isConnected)
         try await store.connect(to: " 192.168.1.10 ", token: " good\n")
         #expect(store.address?.absoluteString == "http://192.168.1.10:8095")
@@ -124,6 +146,200 @@ struct SpeakerStoreTests {
         #expect(SpeakerStore.candidates(for: "ma.example.com").map(\.absoluteString) == ["https://ma.example.com"], "never in the clear to the internet")
         #expect(SpeakerStore.candidates(for: "https://ma.example.com/").map(\.absoluteString) == ["https://ma.example.com"])
         #expect(SpeakerStore.candidates(for: "").isEmpty)
+    }
+
+    // MARK: - One connection, kept (1.4, FI5)
+
+    private final class FakeTransport: HTTPTransport, @unchecked Sendable {
+        private let lock = NSLock()
+        private var failures: Int
+        private(set) var sent = 0
+        init(failing failures: Int = 0) { self.failures = failures }
+        func data(for request: URLRequest, limit: Int) async throws -> (Data, URLResponse) {
+            let fails = lock.withLock { () -> Bool in
+                sent += 1
+                if failures > 0 { failures -= 1; return true }
+                return false
+            }
+            if fails { throw URLError(.networkConnectionLost) }
+            let response = HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!
+            return (Data("null".utf8), response)
+        }
+        func forgetCookies(named names: Set<String>) {}
+        func invalidate() {}
+    }
+
+    private final class Clock: @unchecked Sendable {
+        private let lock = NSLock()
+        private var time = ContinuousClock.now
+        var now: ContinuousClock.Instant { lock.withLock { time } }
+        func advance(by duration: Duration) { lock.withLock { time = time.advanced(by: duration) } }
+    }
+
+    /// A transport was made and thrown away for every command: two every
+    /// three seconds with a speaker's controls open.
+    @Test("One transport serves the commands of an open sheet, and nothing of one sign-in is carried into the next")
+    func transportIsKept() {
+        let clock = Clock()
+        let kept = SpeakerTransport.Kept(make: { _ in FakeTransport() }, now: { clock.now })
+        let api = URL(string: "http://192.168.1.10:8095/api")!
+
+        let first = kept.transport(for: api, token: "good")
+        for _ in 0..<20 {
+            clock.advance(by: .seconds(3))
+            #expect(kept.transport(for: api, token: "good") === first)
+        }
+        #expect(kept.made == 1, "a minute of polling is one transport")
+
+        // Left idle for longer than a server keeps a connection it is sure
+        // of: a new one, not a command down one the far end may have closed.
+        clock.advance(by: SpeakerTransport.Kept.idle + .seconds(1))
+        let afterIdle = kept.transport(for: api, token: "good")
+        #expect(afterIdle !== first)
+
+        // A sign-in (no token yet), the token it gives, and another address.
+        let login = kept.transport(for: URL(string: "http://192.168.1.10:8095/auth/login")!, token: "")
+        #expect(login !== afterIdle)
+        #expect(kept.transport(for: api, token: "new") !== login)
+        let before = kept.made
+        #expect(kept.transport(for: URL(string: "http://192.168.1.11:8095/api")!, token: "new") !== first)
+        #expect(kept.made == before + 1)
+    }
+
+    @Test("A command that fails drops the connection it failed on")
+    func aFailureDropsTheTransport() async throws {
+        let clock = Clock()
+        let made = Mutex<[FakeTransport]>([])
+        let kept = SpeakerTransport.Kept(
+            make: { _ in
+                // Only the first one ever made is broken.
+                let transport = FakeTransport(failing: made.withLock { $0.isEmpty } ? 1 : 0)
+                made.withLock { $0.append(transport) }
+                return transport
+            },
+            now: { clock.now }
+        )
+        let api = URL(string: "http://192.168.1.10:8095/api")!
+
+        await #expect(throws: URLError.self) { try await SpeakerTransport.send(api, "good", Data(), through: kept) }
+        let answer = try await SpeakerTransport.send(api, "good", Data(), through: kept)
+        #expect(answer.0 == 200)
+        #expect(kept.made == 2, "the next command is given a connection of its own")
+        _ = try await SpeakerTransport.send(api, "good", Data(), through: kept)
+        #expect(kept.made == 2, "and that one is kept")
+    }
+
+    private final class CountingCredentials: CredentialStoring, @unchecked Sendable {
+        private let inner: InMemoryCredentialStore
+        init(_ inner: InMemoryCredentialStore) { self.inner = inner }
+        private let lock = NSLock()
+        private(set) var reads = 0
+        func credential(for serverID: UUID) throws -> ServerCredential? {
+            lock.withLock { reads += 1 }
+            return try inner.credential(for: serverID)
+        }
+        func save(_ credential: ServerCredential, for serverID: UUID) throws { try inner.save(credential, for: serverID) }
+        func delete(for serverID: UUID) throws { try inner.delete(for: serverID) }
+        func storedServerIDs() throws -> Set<UUID> { try inner.storedServerIDs() }
+        func requestHeaders(for serverID: UUID) throws -> [RequestHeader] { try inner.requestHeaders(for: serverID) }
+        func saveRequestHeaders(_ headers: [RequestHeader], for serverID: UUID) throws {
+            try inner.saveRequestHeaders(headers, for: serverID)
+        }
+    }
+
+    /// The Keychain was read on the main actor for every command.
+    @Test("The token is read once, and again only after it has been refused or replaced")
+    func tokenIsReadOnce() async throws {
+        let assistant = Assistant()
+        let credentials = CountingCredentials(InMemoryCredentialStore(seed: [SpeakerStore.tokenID: .bearerToken("good")]))
+        let defaults = TestDefaults.named("quietcast.tests.\(UUID().uuidString)")
+        defaults.set("http://192.168.1.10:8095", forKey: SpeakerStore.addressKey)
+        let store = SpeakerStore(defaults: defaults, credentials: credentials, send: assistant.send)
+
+        for _ in 0..<5 { await store.refresh() }
+        #expect(assistant.all("players/all").count == 5)
+        #expect(credentials.reads == 1)
+
+        // Refused: what is held is what was refused, so it is read again.
+        assistant.answer("players/all", #"{"error_code":20,"details":"Authentication is required."}"#, status: 401)
+        await store.refresh()
+        #expect(store.problem == .tokenRefused)
+        assistant.answer("players/all", "[]")
+        await store.refresh()
+        #expect(credentials.reads == 2)
+
+        // Connected again with another token: that one is used, not the old.
+        try await store.connect(to: "192.168.1.10", token: "good")
+        await store.refresh()
+        #expect(store.problem == nil)
+    }
+
+    /// What `send` does when the connection fails under it.
+    private final class Flaky: Sendable {
+        let failures = Mutex<[String: Int]>([:])
+        let sent = Mutex<[String]>([])
+        func fail(_ command: String, times: Int) { failures.withLock { $0[command] = times } }
+        func count(_ command: String) -> Int { sent.withLock { $0.filter { $0 == command }.count } }
+        func send(through assistant: Assistant) -> SpeakerStore.Send {
+            { [self] url, token, body in
+                let json = try JSONSerialization.jsonObject(with: body) as? [String: Any]
+                let command = json?["command"] as? String ?? ""
+                sent.withLock { $0.append(command) }
+                let fails = failures.withLock { left -> Bool in
+                    guard let remaining = left[command], remaining > 0 else { return false }
+                    left[command] = remaining - 1
+                    return true
+                }
+                if fails { throw URLError(.networkConnectionLost) }
+                return try await assistant.send(url, token, body)
+            }
+        }
+    }
+
+    private func store(_ assistant: Assistant, through flaky: Flaky) -> SpeakerStore {
+        let defaults = TestDefaults.named("quietcast.tests.\(UUID().uuidString)")
+        defaults.set("http://192.168.1.10:8095", forKey: SpeakerStore.addressKey)
+        return SpeakerStore(
+            defaults: defaults,
+            credentials: InMemoryCredentialStore(seed: [SpeakerStore.tokenID: .bearerToken("good")]),
+            send: flaky.send(through: assistant)
+        )
+    }
+
+    @Test("A question that fails on its connection is asked once more; one that fails twice is a failure")
+    func aQuestionIsAskedAgain() async {
+        let assistant = Assistant(), flaky = Flaky()
+        let store = store(assistant, through: flaky)
+
+        flaky.fail("players/all", times: 1)
+        await store.refresh()
+        #expect(store.problem == nil)
+        #expect(store.available.map(\.name) == ["Bedroom", "Kitchen"])
+        #expect(flaky.count("players/all") == 2)
+
+        flaky.fail("players/all", times: 2)
+        await store.refresh()
+        #expect(store.problem == .unreachable)
+        #expect(flaky.count("players/all") == 4, "twice, not for ever")
+    }
+
+    /// A command that failed on its connection may still have been heard.
+    /// Sent again, a speaker starts beside the phone.
+    @Test("A command that starts a speaker is sent once, whatever becomes of it")
+    func playingIsNeverSentTwice() async throws {
+        let assistant = Assistant(), flaky = Flaky()
+        let store = store(assistant, through: flaky)
+        let (controller, directory) = try await playing(.audiobook, at: 12)
+        defer { controller.stop(); try? FileManager.default.removeItem(at: directory) }
+
+        flaky.fail("player_queues/play_media", times: 1)
+        await #expect(throws: SpeakerError.self) { try await store.play(on: bedroom, from: controller) }
+        #expect(flaky.count("player_queues/play_media") == 1)
+        #expect(controller.isPlaying, "and the phone carries on: nothing was handed over")
+        #expect(!SpeakerStore.repeatable.contains("player_queues/play_media"))
+        for acting in ["player_queues/stop", "player_queues/skip", "player_queues/seek", "player_queues/set_playback_speed", "auth/logout", "auth/token/create"] {
+            #expect(!SpeakerStore.repeatable.contains(acting), "\(acting)")
+        }
     }
 
     @Test("A web page is not Music Assistant")

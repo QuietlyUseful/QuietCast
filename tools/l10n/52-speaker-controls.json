@@ -1,6 +1,5 @@
 {
   "Changing a speaker's volume": {
-    "ar": "تغيير مستوى صوت مكبر صوت",
     "de": "Die Lautstärke eines Lautsprechers ändern",
     "es": "Cambiar el volumen de un altavoz",
     "fr": "Changer le volume d’une enceinte",
@@ -10,7 +9,6 @@
     "tr": "Bir hoparlörün ses düzeyini değiştirme"
   },
   "Shows the speaker's controls": {
-    "ar": "يعرض عناصر التحكم في مكبر الصوت",
     "de": "Zeigt die Bedienelemente des Lautsprechers",
     "es": "Muestra los controles del altavoz",
     "fr": "Affiche les commandes de l’enceinte",
@@ -20,7 +18,6 @@
     "tr": "Hoparlörün denetimlerini gösterir"
   },
   "Speaker controls": {
-    "ar": "عناصر التحكم في مكبر الصوت",
     "de": "Lautsprechersteuerung",
     "es": "Controles del altavoz",
     "fr": "Commandes de l’enceinte",
@@ -30,7 +27,6 @@
     "tr": "Hoparlör denetimleri"
   },
   "Volume": {
-    "ar": "مستوى الصوت",
     "de": "Lautstärke",
     "es": "Volumen",
     "fr": "Volume",
@@ -40,7 +36,6 @@
     "tr": "Ses düzeyi"
   },
   "While a speaker is playing what you handed to it, tap its name in the bar at the bottom of the screen. You can pause, skip, change the speaker's volume, bring it back to this iPhone or stop it. A speaker whose volume Music Assistant cannot set shows no volume slider.": {
-    "ar": "أثناء تشغيل مكبر الصوت لما أرسلته إليه، اضغط على اسمه في الشريط أسفل الشاشة. يمكنك الإيقاف المؤقت، والتخطي، وتغيير مستوى صوت مكبر الصوت، وإعادة التشغيل إلى هذا iPhone أو إيقافه. مكبر الصوت الذي لا يستطيع Music Assistant ضبط مستوى صوته لا يُظهر شريط مستوى الصوت.",
     "de": "Während ein Lautsprecher abspielt, was du ihm übergeben hast, tippe unten auf dem Bildschirm in der Leiste auf seinen Namen. Du kannst pausieren, springen, die Lautstärke des Lautsprechers ändern, die Wiedergabe auf dieses iPhone zurückholen oder sie stoppen. Bei einem Lautsprecher, dessen Lautstärke Music Assistant nicht einstellen kann, gibt es keinen Lautstärkeregler.",
     "es": "Mientras un altavoz reproduce lo que le has pasado, toca su nombre en la barra de la parte inferior de la pantalla. Puedes pausar, saltar, cambiar el volumen del altavoz, traer la reproducción de vuelta a este iPhone o detenerla. Un altavoz cuyo volumen Music Assistant no puede ajustar no muestra el control de volumen.",
     "fr": "Pendant qu’une enceinte lit ce que vous lui avez confié, touchez son nom dans la barre en bas de l’écran. Vous pouvez mettre en pause, passer, changer le volume de l’enceinte, reprendre l’écoute sur cet iPhone ou l’arrêter. Une enceinte dont Music Assistant ne peut pas régler le volume n’affiche pas de curseur de volume.",

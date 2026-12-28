@@ -1,6 +1,5 @@
 {
   "Added to %@": {
-    "ar": "أُضيف إلى %@",
     "de": "Zu %@ hinzugefügt",
     "es": "Añadido a %@",
     "fr": "Ajouté à %@",
@@ -10,7 +9,6 @@
     "tr": "%@ listesine eklendi"
   },
   "Added to queue": {
-    "ar": "أُضيف إلى قائمة الانتظار",
     "de": "Zur Warteschlange hinzugefügt",
     "es": "Añadido a la cola",
     "fr": "Ajouté à la file d’attente",
@@ -20,7 +18,6 @@
     "tr": "Sıraya eklendi"
   },
   "Already downloaded": {
-    "ar": "تم تنزيله مسبقًا",
     "de": "Bereits geladen",
     "es": "Ya descargado",
     "fr": "Déjà téléchargé",
@@ -30,7 +27,6 @@
     "tr": "Zaten indirildi"
   },
   "Couldn't add to %@": {
-    "ar": "تعذّرت الإضافة إلى %@",
     "de": "Konnte nicht zu %@ hinzugefügt werden",
     "es": "No se pudo añadir a %@",
     "fr": "Impossible d’ajouter à %@",
@@ -40,7 +36,6 @@
     "tr": "%@ listesine eklenemedi"
   },
   "Couldn't create %@": {
-    "ar": "تعذّر إنشاء %@",
     "de": "%@ konnte nicht erstellt werden",
     "es": "No se pudo crear %@",
     "fr": "Impossible de créer %@",
@@ -50,7 +45,6 @@
     "tr": "%@ oluşturulamadı"
   },
   "Couldn't load bookmarks": {
-    "ar": "تعذّر تحميل العلامات",
     "de": "Lesezeichen konnten nicht geladen werden",
     "es": "No se pudieron cargar los marcadores",
     "fr": "Impossible de charger les signets",
@@ -60,7 +54,6 @@
     "tr": "Yer imleri yüklenemedi"
   },
   "Couldn't remove %@": {
-    "ar": "تعذّرت إزالة %@",
     "de": "%@ konnte nicht entfernt werden",
     "es": "No se pudo quitar %@",
     "fr": "Impossible de retirer %@",
@@ -70,7 +63,6 @@
     "tr": "%@ kaldırılamadı"
   },
   "Couldn't remove the bookmark": {
-    "ar": "تعذّرت إزالة العلامة",
     "de": "Lesezeichen konnte nicht entfernt werden",
     "es": "No se pudo quitar el marcador",
     "fr": "Impossible de supprimer le signet",
@@ -80,7 +72,6 @@
     "tr": "Yer imi kaldırılamadı"
   },
   "Couldn't save the bookmark": {
-    "ar": "تعذّر حفظ العلامة",
     "de": "Lesezeichen konnte nicht gesichert werden",
     "es": "No se pudo guardar el marcador",
     "fr": "Impossible d’enregistrer le signet",
@@ -91,7 +82,6 @@
   },
   "Couldn't update favourites": {
     "en-US": "Couldn't update favorites",
-    "ar": "تعذّر تحديث المفضلة",
     "de": "Favoriten konnten nicht aktualisiert werden",
     "es": "No se pudieron actualizar los favoritos",
     "fr": "Impossible de mettre à jour les favoris",
@@ -101,7 +91,6 @@
     "tr": "Favoriler güncellenemedi"
   },
   "Download removed": {
-    "ar": "أُزيل التنزيل",
     "de": "Download entfernt",
     "es": "Descarga eliminada",
     "fr": "Téléchargement supprimé",
@@ -111,7 +100,6 @@
     "tr": "İndirme kaldırıldı"
   },
   "Marked as played": {
-    "ar": "عُلّم كمسموع",
     "de": "Als gehört markiert",
     "es": "Marcado como escuchado",
     "fr": "Marqué comme écouté",
@@ -121,7 +109,6 @@
     "tr": "Dinlendi olarak işaretlendi"
   },
   "Marked as unplayed": {
-    "ar": "عُلّم كغير مسموع",
     "de": "Als ungehört markiert",
     "es": "Marcado como no escuchado",
     "fr": "Marqué comme non écouté",
@@ -131,7 +118,6 @@
     "tr": "Dinlenmedi olarak işaretlendi"
   },
   "No bookmarks yet": {
-    "ar": "لا علامات بعد",
     "de": "Noch keine Lesezeichen",
     "es": "Aún no hay marcadores",
     "fr": "Aucun signet pour l’instant",
@@ -141,7 +127,6 @@
     "tr": "Henüz yer imi yok"
   },
   "Playing next": {
-    "ar": "سيُشغَّل تاليًا",
     "de": "Wird als Nächstes gespielt",
     "es": "Sonará a continuación",
     "fr": "Lecture à suivre",
@@ -151,7 +136,6 @@
     "tr": "Sıradaki olarak çalınacak"
   },
   "Tap Bookmark in the player to mark where you are.": {
-    "ar": "اضغط على «علامة» في المشغّل لتحديد موضعك.",
     "de": "Tippe im Player auf „Lesezeichen“, um deine Stelle zu markieren.",
     "es": "Toca Marcador en el reproductor para marcar dónde estás.",
     "fr": "Touchez Signet dans le lecteur pour marquer où vous en êtes.",
@@ -161,7 +145,6 @@
     "tr": "Bulunduğunuz yeri işaretlemek için oynatıcıda Yer İmi’ne dokunun."
   },
   "Your server didn't answer.": {
-    "ar": "لم يستجب خادمك.",
     "de": "Dein Server hat nicht geantwortet.",
     "es": "Tu servidor no respondió.",
     "fr": "Votre serveur n’a pas répondu.",

@@ -246,8 +246,13 @@ struct CollectionDetailView: View {
                 }
             }
 
+            // In the colour of what this is: a book's Play was the app's blue
+            // under a violet author and beside a violet player, the one thing
+            // on its page coloured by the tab and not the kind (design-system
+            // §2). The same tint for music, whose colour the app's is.
             if isBookLoaded {
                 bookActions
+                    .tint(accent.colour)
             } else if CollectionLayout.offersPlay(children) {
                 // Core decides: a page of tracks, or an artist's albums,
                 // which Spotify leads with Play and Shuffle and this page
@@ -257,6 +262,7 @@ struct CollectionDetailView: View {
                 // meaning "fetch their entire catalogue". Both are one tap
                 // away on the book itself.
                 actions
+                    .tint(accent.colour)
             }
         }
         .padding(.horizontal, 20)
@@ -378,10 +384,10 @@ struct CollectionDetailView: View {
                         Image(systemName: "arrow.down.circle")
                     }
                 }
-                .font(.system(size: 17, weight: .medium))
-                .frame(width: 52, height: 46)
+                .headerCircle(accent)
             }
-            .buttonStyle(.glass)
+            .buttonStyle(.quietPress)
+            .headerCircleGlass()
             .accessibilityLabel(downloadAccessibilityLabel(for: state))
         }
     }
@@ -436,27 +442,26 @@ struct CollectionDetailView: View {
             Button {
                 playAll(shuffled: false)
             } label: {
-                // Icon only, not `Label("Play", systemImage: "play.fill")`.
-                // The `Label` was rendering as its title alone with no glyph
-                // beside it at all — `.glassProminent` collapsing it to
-                // title-only under some condition this button style
-                // triggers and `.glass` on the icon-only buttons beside it
-                // does not. Sidestepping the mystery beats chasing it: a
-                // bare `Image` cannot lose an icon it never had a title to
-                // collapse onto, and it reads the way the row's other three
-                // buttons already do.
-                Image(systemName: "play.fill")
-                    .font(.system(size: 17, weight: .semibold))
+                // The word as well as the glyph, and the rest of the row
+                // (1.4). It was a glyph alone, a little wider than the three
+                // beside it and at a large text size the narrowest of the
+                // four: the page's one main action was the hardest to pick
+                // out. `.labelStyle(.titleAndIcon)` is what keeps the glyph
+                // under `.glassProminent`, as on a book's page.
+                Label("Play", systemImage: "play.fill")
+                    .labelStyle(.titleAndIcon)
+                    .font(QuietTypography.itemTitle)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
                     .frame(maxWidth: .infinity, minHeight: 46)
             }
             .buttonStyle(.glassProminent)
-            .accessibilityLabel("Play")
 
             // Music of two tracks or more: `CollectionLayout.offersShuffle`.
             //
-            // Icon-only now, at the same fixed 52pt as Download and the
-            // overflow menu — not a second flexible-width label sharing the
-            // row with Play. Two equal-width flexible buttons sounds
+            // Icon-only, a circle of the same fixed size as Download and the
+            // overflow menu (`headerCircle`) — not a second flexible-width
+            // label sharing the row with Play. Two equal-width flexible buttons sounds
             // symmetric but is not: splitting the row's remaining space
             // evenly gave "Shuffle" the tightest allowance of anything in
             // the row, and a `lineLimit`/`minimumScaleFactor` pair could only
@@ -468,10 +473,10 @@ struct CollectionDetailView: View {
                     playAll(shuffled: true)
                 } label: {
                     Image(systemName: "shuffle")
-                        .font(.system(size: 17, weight: .medium))
-                        .frame(width: 52, height: 46)
+                        .headerCircle(accent)
                 }
-                .buttonStyle(.glass)
+                .buttonStyle(.quietPress)
+                .headerCircleGlass()
                 .accessibilityLabel("Shuffle")
             }
 
@@ -495,12 +500,15 @@ struct CollectionDetailView: View {
                             .frame(width: 22, height: 22)
                     } else {
                         Image(systemName: downloadSymbol)
-                            .font(.system(size: 17, weight: .medium))
                     }
                 }
-                .frame(width: 52, height: 46)
+                // All of it downloaded is a state, drawn in the kind's
+                // colour like the mark on each row under it. Disabled, it
+                // was dimmed, which read as something having gone wrong.
+                .headerCircle(accent)
             }
-            .buttonStyle(.glass)
+            .buttonStyle(.quietPress)
+            .headerCircleGlass()
             .disabled(!collectionDownload.isEnabled)
             .accessibilityLabel(collectionDownload.accessibilityLabel)
             }
@@ -577,10 +585,10 @@ struct CollectionDetailView: View {
             }
         } label: {
             Image(systemName: "ellipsis")
-                .font(.system(size: 17, weight: .medium))
-                .frame(width: 52, height: 46)
+                .headerCircle(accent)
         }
-        .buttonStyle(.glass)
+        .buttonStyle(.plain)
+        .headerCircleGlass()
         .accessibilityLabel(collectionHeader.moreActionsLabel)
     }
 
@@ -1082,6 +1090,7 @@ struct CollectionDetailView: View {
             totalCount = page.totalCount
             error = nil
             correctStaleCountUpstream(loaded: page, on: server)
+            await adoptCover(from: page, on: server)
         } catch let serverError as ServerError {
             // A stale-but-present track list beats an error over an album
             // that is sitting right there on the device.
@@ -1090,6 +1099,29 @@ struct CollectionDetailView: View {
             if !hadOfflineContent { self.error = .network(detail: error.localizedDescription) }
         }
         isLoading = false
+    }
+
+    /// Draws the playlist's cover as the server has it now, where the page
+    /// says it has changed since this page's entry was fetched
+    /// (`BrowsePage.parentArtwork`), and drops the cached list that still
+    /// holds the old one so the grid behind this page is right too.
+    private func adoptCover(from page: BrowsePage, on server: any MediaServer) async {
+        guard let newer = page.newerArtwork(than: parent), case let .remote(id) = newer else { return }
+        guard let url = try? await server.artworkURL(for: id, size: 420), url != artworkURL else { return }
+        artworkURL = url
+        await LibraryCache().remove(
+            forKey: LibraryCache.key(serverID: server.id, target: .playlists)
+        )
+    }
+
+    /// After a change to the playlist that this page did not load again for:
+    /// a song moved or taken out changes the cover the server makes from
+    /// them. One request, and only the cover is touched, so a second change
+    /// made meanwhile is not put back by an older answer.
+    private func refreshCover() async {
+        guard parent.role == .playlist, let server = server(), let target = target() else { return }
+        guard let page = try? await server.browse(BrowseRequest(target: target, offset: 0, limit: 1)) else { return }
+        await adoptCover(from: page, on: server)
     }
 
     /// Drops the cached playlist *list* when opening this playlist proved its
@@ -1368,7 +1400,10 @@ struct CollectionDetailView: View {
         children = order
         Task {
             let outcome = await AppServices.shared.reorder(parent, to: order)
-            guard !outcome.added else { return }
+            guard !outcome.added else {
+                await refreshCover()
+                return
+            }
             router.showToast(translated: outcome.message, isFailure: true)
             await load()
         }
@@ -1393,6 +1428,7 @@ struct CollectionDetailView: View {
             }
             children.remove(at: index)
             totalCount = totalCount.map { max($0 - 1, 0) }
+            await refreshCover()
         }
     }
 
@@ -1505,6 +1541,50 @@ struct TrackRow: View {
     /// with no marker gave no way to tell where you were in it.
     var isCurrent: Bool = false
 
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    /// What the file is, what has happened to it, and how long it is.
+    @ViewBuilder
+    private var marks: some View {
+        // Before the offline and played marks rather than after: this
+        // describes the file itself, they describe what has happened to it.
+        QuietQualityBadge(quality: entry.quality, accent: accent)
+
+        if progress?.isFinished == true {
+            Image(systemName: "checkmark.circle.fill")
+                .font(.caption)
+                .foregroundStyle(QuietColours.success)
+                .accessibilityLabel("Played")
+        }
+
+        // Offline state in place: available, arriving, or failed. Without
+        // it there is no way to tell what will still work on a plane.
+        switch download {
+        case .completed:
+            Image(systemName: "arrow.down.circle.fill")
+                .font(.caption)
+                .foregroundStyle(accent.colour)
+                .accessibilityLabel("Downloaded")
+        case .queued, .downloading:
+            ProgressView()
+                .controlSize(.mini)
+                .accessibilityLabel("Downloading")
+        case .partial, .failed:
+            Image(systemName: "exclamationmark.circle.fill")
+                .font(.caption)
+                .foregroundStyle(QuietColours.warning)
+                .accessibilityLabel("Download incomplete")
+        case nil:
+            EmptyView()
+        }
+
+        if let duration = entry.duration {
+            Text(Timecode.short(duration))
+                .font(QuietTypography.timecode)
+                .foregroundStyle(QuietColours.textSecondary)
+        }
+    }
+
     var body: some View {
         HStack(spacing: 12) {
             if isCurrent {
@@ -1538,46 +1618,18 @@ struct TrackRow: View {
                         .foregroundStyle(QuietColours.textSecondary)
                         .lineLimit(1)
                 }
+                if typeSize.isAccessibilitySize {
+                    HStack(spacing: 10) { marks }
+                }
             }
+            .frame(maxWidth: typeSize.isAccessibilitySize ? .infinity : nil, alignment: .leading)
 
-            Spacer(minLength: 8)
-
-            // Before the offline and played marks rather than after: this
-            // describes the file itself, they describe what has happened to it.
-            QuietQualityBadge(quality: entry.quality, accent: accent)
-
-            if progress?.isFinished == true {
-                Image(systemName: "checkmark.circle.fill")
-                    .font(.caption)
-                    .foregroundStyle(QuietColours.success)
-                    .accessibilityLabel("Played")
-            }
-
-            // Offline state in place: available, arriving, or failed. Without
-            // it there is no way to tell what will still work on a plane.
-            switch download {
-            case .completed:
-                Image(systemName: "arrow.down.circle.fill")
-                    .font(.caption)
-                    .foregroundStyle(accent.colour)
-                    .accessibilityLabel("Downloaded")
-            case .queued, .downloading:
-                ProgressView()
-                    .controlSize(.mini)
-                    .accessibilityLabel("Downloading")
-            case .partial, .failed:
-                Image(systemName: "exclamationmark.circle.fill")
-                    .font(.caption)
-                    .foregroundStyle(QuietColours.warning)
-                    .accessibilityLabel("Download incomplete")
-            case nil:
-                EmptyView()
-            }
-
-            if let duration = entry.duration {
-                Text(Timecode.short(duration))
-                    .font(QuietTypography.timecode)
-                    .foregroundStyle(QuietColours.textSecondary)
+            // Beside the words, or under them where the type is large: see
+            // `MediaRow`, where the same row of marks left "SYNESTHESIA" a
+            // column it had to be hyphenated into.
+            if !typeSize.isAccessibilitySize {
+                Spacer(minLength: 8)
+                marks
             }
         }
         .padding(.horizontal, 20)
@@ -1680,5 +1732,34 @@ private struct CollectionTile: View {
             }
         }
         .accessibilityElement(children: .combine)
+    }
+}
+
+// MARK: - Header controls
+
+private extension View {
+    /// A secondary control of a page's header: a glass circle of one fixed
+    /// size, in the kind's colour, beside a Play that takes the rest of the
+    /// row.
+    ///
+    /// Fixed by hand and not left to `.buttonStyle(.glass)`: that style
+    /// pads its label by an amount that grows with the text size, so the
+    /// three of these were 76 points wide each and 89 at an accessibility
+    /// size, and Play, which had what they left, was the smallest button in
+    /// the row where it mattered most (the large tour, 2026-12-28). A
+    /// symbol in a control of fixed size is a fixed size too.
+    func headerCircle(_ accent: QuietAccent) -> some View {
+        self
+            .font(.system(size: 18, weight: .medium))
+            .foregroundStyle(accent.colour)
+            .frame(width: QuietMetrics.headerControl, height: QuietMetrics.headerControl)
+            .contentShape(Circle())
+    }
+
+    /// The glass of a header circle, put on the control and never inside
+    /// its label: a menu draws glass of its own round a label that has
+    /// some (seen on the player's More, 2026-12-28).
+    func headerCircleGlass() -> some View {
+        quietGlassControl(in: Circle())
     }
 }

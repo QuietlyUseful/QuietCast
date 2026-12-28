@@ -6,6 +6,7 @@ import Foundation
 public extension AudioSessionControlling {
     @MainActor func observeEvents(_ handle: @escaping @MainActor (AudioSessionEvent) -> Void) -> AnyObject? { nil }
     var phoneSetsVolume: Bool { true }
+    var outputName: String? { nil }
 }
 
 /// What `PlaybackController()` is built over on Android: the bridge's engine

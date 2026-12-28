@@ -1,6 +1,5 @@
 {
   "Genres": {
-    "ar": "الأنواع",
     "de": "Genres",
     "es": "Géneros",
     "fr": "Genres",
@@ -10,7 +9,6 @@
     "tr": "Türler"
   },
   "Genre": {
-    "ar": "نوع",
     "de": "Genre",
     "es": "Género",
     "fr": "Genre",
@@ -20,7 +18,6 @@
     "tr": "Tür"
   },
   "None of your music is tagged with a genre.": {
-    "ar": "لا توجد في موسيقاك ملفات موسومة بنوع.",
     "de": "Keine deiner Musikdateien ist mit einem Genre getaggt.",
     "es": "Ninguna de tus canciones tiene un género en sus etiquetas.",
     "fr": "Aucun de vos morceaux n’a de genre dans ses étiquettes.",
@@ -30,7 +27,6 @@
     "tr": "Müziklerinizin hiçbiri bir türle etiketlenmemiş."
   },
   "Similar artists": {
-    "ar": "فنانون مشابهون",
     "de": "Ähnliche Interpreten",
     "es": "Artistas similares",
     "fr": "Artistes similaires",

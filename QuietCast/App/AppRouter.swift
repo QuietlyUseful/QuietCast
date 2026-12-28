@@ -47,6 +47,14 @@ final class AppRouter {
     var pendingLibraryEntry: MediaEntry?
 
     private(set) var toast: String?
+    /// Where the top of the mini player is on screen while it sits above the
+    /// tab bar, or `nil` when it does not (nothing playing, or drawn inside
+    /// the minimised bar). The mini player says; the toast keeps clear of it.
+    ///
+    /// A tab's safe area ends at the tab bar and takes no account of the
+    /// accessory above it: the first toast drawn inside a tab sat exactly
+    /// behind the mini player's glass (2026-12-27).
+    var miniPlayerTop: CGFloat?
     /// Whether the toast on screen reports something that did not work. The
     /// toast used to draw a tick for everything, so a failure would have been
     /// announced beside a checkmark.

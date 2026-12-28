@@ -45,6 +45,9 @@ public final class AppServices {
     #endif
 
     public let servers: ServerStore
+    #if canImport(Network)
+    private var networkWatch: NetworkWatch?
+    #endif
     public let player: PlaybackController
     public let progress: ProgressCoordinator
     public let downloads: DownloadManager
@@ -219,10 +222,23 @@ public final class AppServices {
         wireServerRemoval()
         wireRemotePlay()
         wireServerReturn()
+        #if canImport(Network)
+        // Here, not in a view: a process a car launched with no window has
+        // servers with two addresses as well, and on the road it should not
+        // wait on the home one (`ServerStore.localNetworkInReach`).
+        networkWatch = NetworkWatch(servers: servers)
+        networkWatch?.start()
+        #endif
         // Earlier builds wrote signed URLs, request headers and
         // Audiobookshelf's refresh token into the system's shared URL cache and
         // cookie jar. Nothing uses either now; this empties them (§3.73).
-        LegacyHTTPState.purge()
+        //
+        // **Off the main thread** (1.4, FI4): it was file deletes and a
+        // cookie file rewritten before the first frame of every launch. The
+        // one thing that could read either store waits for this to finish
+        // (`LegacyHTTPState.ensurePurged`, `PinnedStream.playerItem`), so
+        // the order does not rest on which task runs first.
+        Task.detached(priority: .userInitiated) { LegacyHTTPState.ensurePurged() }
     }
 
     /// Runs a piece of work that has to finish with the app off the screen.
@@ -312,6 +328,12 @@ public final class AppServices {
     /// scene to notice that a server connected. The closure is stored on
     /// `servers` and captures `self` weakly: no cycle.
     private func wireServerReturn() {
+        // A server that has moved between its home address and its main one
+        // takes what is playing with it (`PlaybackController.serverMoved`).
+        // Stored on `servers`, capturing `self` weakly, as below.
+        servers.onServerMoved = { [weak self] _, _, route, oldStillAnswers in
+            self?.player.serverMoved(oldStillAnswers: oldStillAnswers) { route.rebased($0) }
+        }
         servers.onServerConnected = { [weak self] server in
             guard let self, self.player.isWaitingForServer() else { return }
             Task {
@@ -335,6 +357,20 @@ public final class AppServices {
     private func wireServerRemoval() {
         servers.onServerRemoved = { [downloads] id in
             Task { await downloads.discardResumeData(forServer: id) }
+        }
+        // A server edited on its own page keeps its id (1.4). In order: what
+        // was signed for the address it has left is stopped and forgotten;
+        // the pages cached from there go; then the stores are handed the
+        // server as it is now, which is also what lets its downloads start
+        // again (`DownloadManager.attach`, then `resume`). `self` weakly, as
+        // for `onServerMoved`: the closure is stored on `servers`.
+        servers.onServerEdited = { [weak self] id in
+            Task {
+                guard let self else { return }
+                await self.downloads.discardResumeData(forServer: id)
+                await LibraryCache().removeAll(forServer: id)
+                await self.serversDidChange()
+            }
         }
     }
 
@@ -569,7 +605,7 @@ public final class AppServices {
         // the next flush is due (see `PlaybackController.onPaused`).
         player.onPaused = { [weak self, progress] id in
             guard id.kind.resumesPosition else { return }
-            self?.runInBackground("Send a paused position") { await progress.flush() }
+            self?.runInBackground("Send a paused position") { await progress.flushBeforeSuspension() }
         }
         // Shuffle and repeat are part of the saved queue, so a change to
         // either is saved at once, rather than at the next position report.
@@ -585,7 +621,7 @@ public final class AppServices {
             // next flush is due, and the server kept a place short of the end
             // until the app was next opened (§3.100).
             if id.kind.resumesPosition {
-                self?.runInBackground("Send a finished position") { await progress.flush() }
+                self?.runInBackground("Send a finished position") { await progress.flushBeforeSuspension() }
             }
             Task {
                 guard let server = servers.server(providing: id.kind),
@@ -754,6 +790,7 @@ public final class AppServices {
         // reached only the RSS engine and the lock screen, which is why turning
         // the skip interval up did nothing to the buttons on screen.
         player.listening = listening
+        player.speedMemory = SpeedMemory()
         // Captures the player, not `self`, and is stored on `listening`, which
         // the player does not own: no cycle.
         listening.onSkipIntervalsChanged = { [player] in

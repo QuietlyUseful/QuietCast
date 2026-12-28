@@ -9,6 +9,8 @@ import Foundation
 /// unfinished path fails loudly instead of looking like an empty library.
 actor NavidromeServer: MediaServer {
     nonisolated let descriptor: ServerDescriptor
+    nonisolated var route: ServerRoute { http.route }
+    nonisolated func follow(_ route: ServerRoute) { http.follow(route) }
 
     private let http: ServerHTTPClient
     private let credential: ServerCredential
@@ -295,7 +297,12 @@ actor NavidromeServer: MediaServer {
     /// exhaustive is at most four small re-fetches within two minutes.
     private func invalidateUnpagedCache() {
         unpagedCache.removeAll()
+        playlistCovers.removeAll()
     }
+
+    /// Each playlist's cover token as `getPlaylist` last gave it, for as long
+    /// as its songs are held. A change to a playlist changes the token.
+    private var playlistCovers: [String: String] = [:]
 
     private func browseArtists(_ request: BrowseRequest) async throws -> BrowsePage {
         // `getArtists` returns the whole index in one response — the protocol has
@@ -470,11 +477,15 @@ actor NavidromeServer: MediaServer {
                 "rest/getPlaylist.view",
                 query: [URLQueryItem(name: "id", value: id)]
             )
+            // Kept beside the songs it came with, and as long: see
+            // `BrowsePage.parentArtwork`.
+            self.playlistCovers[id] = response.playlist.coverArt
             return response.playlist.entry.enumerated().map { position, song in
                 self.entry(for: song, ordinalOverride: position + 1)
             }
         }
         return page(entries, request: request, alreadyPaged: false)
+            .with(parentArtwork: playlistCovers[id].map { artworkID(for: $0) })
     }
 
     /// Favourites: the starred songs as one playable list first (opened as
@@ -849,7 +860,7 @@ actor NavidromeServer: MediaServer {
     /// Every Subsonic parameter is replaced rather than appended to, so a URL
     /// an older build signed and saved comes out with one set, the current one.
     func signedRequest(for url: URL) async -> URLRequest? {
-        guard ServerOrigin.contains(url, base: descriptor.baseURL),
+        guard let url = http.route.rebased(url),
               var components = URLComponents(url: url, resolvingAgainstBaseURL: false),
               let auth = try? SubsonicAuth.queryItems(for: authMode)
         else { return nil }

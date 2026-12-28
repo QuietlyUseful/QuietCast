@@ -24,7 +24,12 @@ public final class ProgressCoordinator {
     @ObservationIgnored private var capabilitiesByKind: [MediaKind: ServerCapabilities] = [:]
     /// The item currently playing, which remote values must not disturb.
     @ObservationIgnored private var activeItem: MediaID?
+    /// The timer waiting to flush. **Only ever the wait**: the send it leads
+    /// to runs in a task of its own (`sending`), so replacing the timer cannot
+    /// cancel a request that is already on its way.
     @ObservationIgnored private var flushTask: Task<Void, Never>?
+    /// The send in flight, with any asked for since queued behind it.
+    @ObservationIgnored private var sending: Task<Bool, Never>?
     /// When the scheduled flush is due, so a later one does not replace it.
     @ObservationIgnored private var flushDeadline: Date?
     /// How long the last failed push waited before being retried, or `nil` once
@@ -477,7 +482,60 @@ public final class ProgressCoordinator {
 
     /// Drains the outbox. Safe to call at any time; a failure leaves entries
     /// queued for the next attempt.
-    public func flush() async {
+    ///
+    /// **One send at a time, in the order asked for, and none of them
+    /// cancelled by its caller.** Two faults read off a phone after a day in a
+    /// car (2026-12-27, §3.113):
+    ///
+    /// - The timer in `scheduleFlush` called this directly, and the next
+    ///   position, ten seconds after the last, replaced the timer by
+    ///   cancelling it. `flushDeadline` is cleared as a send starts, so the
+    ///   replacement always went ahead, and what it cancelled was the request.
+    ///   A send therefore had five seconds. On a weak signal that is less than
+    ///   one QUIC handshake, and each cancellation threw the half-made
+    ///   connection away: 82 saves cancelled in a day, with spells of eleven
+    ///   minutes in which nothing reached the server.
+    /// - Sends from different callers overlapped, and a server keeps whichever
+    ///   arrives last: a slow older place could land on a newer one.
+    ///
+    /// So the send runs in a task of its own, which nothing holds a handle to
+    /// cancel, behind whatever was already sending.
+    ///
+    /// - Returns: `false` when something a server should have was not sent.
+    @discardableResult
+    public func flush() async -> Bool {
+        let previous = sending
+        let task = Task { [weak self] () -> Bool in
+            _ = await previous?.value
+            return await self?.send() ?? true
+        }
+        sending = task
+        let sent = await task.value
+        if sending == task { sending = nil }
+        return sent
+    }
+
+    /// How long `flushBeforeSuspension` waits before its second try.
+    public nonisolated static let secondTryDelay: Duration = .seconds(2)
+
+    /// Sends what is owed when the app is about to be suspended: a pause or a
+    /// finish with no window.
+    ///
+    /// **Once more if the first try fails**, because nothing else will come
+    /// back for it: the retry `send` schedules is a timer, and a suspended app
+    /// runs no timers. The phone's last place of a drive was refused as the
+    /// car disconnected and the network changed under the request
+    /// ("connection lost"), and two hours later the server was still 2 minutes
+    /// 36 seconds behind it. A second request two seconds on goes by the new
+    /// network.
+    public func flushBeforeSuspension(secondTryAfter delay: Duration = secondTryDelay) async {
+        if await flush() { return }
+        try? await Task.sleep(for: delay)
+        guard !Task.isCancelled else { return }
+        await flush()
+    }
+
+    private func send() async -> Bool {
         // Cleared first, so a position recorded while this request is in flight
         // arms a new timer rather than assuming the one it is riding on will
         // still pick it up.
@@ -486,7 +544,7 @@ public final class ProgressCoordinator {
         await lastRecord?.value
 
         let owed = await store.pending()
-        guard !owed.isEmpty else { return }
+        guard !owed.isEmpty else { return true }
 
         var pushed: [LocalProgress] = []
         var failed = false
@@ -524,6 +582,7 @@ public final class ProgressCoordinator {
         } else {
             flushBackoff = nil
         }
+        return !failed
     }
 
     /// How long to wait before retrying a push that failed.

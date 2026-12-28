@@ -1,7 +1,6 @@
 {
   "%lld minutes": {
     "en": {"one": "%lld minute", "other": "%lld minutes"},
-    "ar": {"zero": "بلا دقائق", "one": "دقيقة واحدة", "two": "دقيقتان", "few": "%lld دقائق", "many": "%lld دقيقة", "other": "%lld دقيقة"},
     "de": {"one": "%lld Minute", "other": "%lld Minuten"},
     "es": {"one": "%lld minuto", "other": "%lld minutos"},
     "fr": {"one": "%lld minute", "other": "%lld minutes"},

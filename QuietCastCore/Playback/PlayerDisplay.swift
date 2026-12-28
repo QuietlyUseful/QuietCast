@@ -63,6 +63,26 @@ public enum PlayerDisplay {
     /// Where the audio comes from, kept small: the server's address once put
     /// a listener's home server in every screenshot they shared (decided with
     /// the developer, 2026-09-26: one tap away, not on show).
+    /// How far through a book, short enough to sit between the scrubber's
+    /// two times (1.4): "30% · 5h 10m left".
+    ///
+    /// The line it replaces ("30% through · 5:10:22 left") was a row of its
+    /// own under a scrubber that already counts in seconds. This is the
+    /// same two facts at the grain a book is thought of in, made from words
+    /// the catalogue already has (`formattedRemaining`, the download's
+    /// percentage), so no language waits on it.
+    public static func bookProgressShort(progress: Double, itemTime: TimeInterval, duration: TimeInterval) -> String {
+        let percent = CoreStrings.text("\(Int(saturating: progress * 100))%")
+        return "\(percent) · \(max(0, duration - itemTime).formattedRemaining)"
+    }
+
+    /// Whether the book line has anything to add to the scrubber: only when
+    /// the scrubber spans a chapter. Over a whole item the two said the same
+    /// thing twice, "100% through · 0:00:00 left" under "-0:00" (H5).
+    public static func showsBookProgress(window: ScrubWindow?) -> Bool {
+        window?.chapter != nil
+    }
+
     public static func source(isDownloaded: Bool) -> String {
         isDownloaded ? CoreStrings.text("Downloaded") : CoreStrings.text("Streaming")
     }

@@ -1412,6 +1412,10 @@ public final class DownloadManager: NSObject {
             // the moment the task is created rather than baked into a session
             // built at launch. See `BackgroundTransferEngine`.
             request.allowsCellularAccess = allowsCellular
+            // And the listener's headers for the address (1.4, F12): a
+            // background session's task is the request it was made with, so
+            // they travel with it through a suspension and a resume.
+            request = RequestHeaders.shared.applied(to: request)
             let task = engine.prepare(request, label: Self.taskDescription(for: id, part: index))
             track(task, as: (id, index))
             task.begin()

@@ -1,0 +1,65 @@
+{
+ "Music quality": {
+  "de": "Musikqualität",
+  "es": "Calidad de la música",
+  "fr": "Qualité de la musique",
+  "it": "Qualità della musica",
+  "nl": "Muziekkwaliteit",
+  "pt-BR": "Qualidade da música",
+  "tr": "Müzik kalitesi"
+ },
+ "What everything starts at. Change the speed while a book or an episode is playing and it is kept for that book, or for that show.": {
+  "de": "Womit alles startet. Änderst du das Tempo, während ein Buch oder eine Folge läuft, wird es für dieses Buch oder diese Sendung behalten.",
+  "es": "La velocidad con la que empieza todo. Si la cambias mientras suena un libro o un episodio, se conserva para ese libro o para ese programa.",
+  "fr": "La vitesse à laquelle tout démarre. Changez-la pendant la lecture d’un livre ou d’un épisode et elle est conservée pour ce livre, ou pour cette émission.",
+  "it": "La velocità con cui parte tutto. Se la cambi mentre è in riproduzione un libro o un episodio, viene mantenuta per quel libro o per quel programma.",
+  "nl": "Waarmee alles start. Verander de snelheid terwijl een boek of aflevering speelt en die blijft bewaard voor dat boek of dat programma.",
+  "pt-BR": "A velocidade com que tudo começa. Se você mudar a velocidade enquanto um livro ou episódio toca, ela é mantida para aquele livro ou aquele programa.",
+  "tr": "Her şeyin başlayacağı hız. Bir kitap ya da bölüm çalarken hızı değiştirirseniz o kitap ya da o program için saklanır."
+ },
+ "Server addresses are stored on this device. Your password, sign-in token or API key is stored in the device Keychain, and so are any request headers you add for a server. They are available only after you have unlocked this iPhone and are never copied off it. Request headers are sent only to that server's main address.": {
+  "de": "Serveradressen werden auf diesem Gerät gespeichert. Dein Passwort, Anmelde-Token oder API-Schlüssel liegt im Schlüsselbund des Geräts, ebenso alle Anfrage-Header, die du für einen Server hinzufügst. Sie sind erst verfügbar, nachdem du dieses iPhone entsperrt hast, und werden nie davon kopiert. Anfrage-Header werden nur an die Hauptadresse dieses Servers gesendet.",
+  "es": "Las direcciones de servidor se guardan en este dispositivo. Tu contraseña, token de sesión o clave de API se guarda en el llavero del dispositivo, igual que las cabeceras de petición que añadas para un servidor. Solo están disponibles después de desbloquear este iPhone y nunca se copian fuera de él. Las cabeceras de petición se envían solo a la dirección principal de ese servidor.",
+  "fr": "Les adresses de serveur sont stockées sur cet appareil. Votre mot de passe, jeton de connexion ou clé d’API est stocké dans le trousseau de l’appareil, de même que les en-têtes de requête que vous ajoutez pour un serveur. Ils ne sont disponibles qu’après déverrouillage de cet iPhone et n’en sont jamais copiés. Les en-têtes de requête ne sont envoyés qu’à l’adresse principale de ce serveur.",
+  "it": "Gli indirizzi dei server sono archiviati su questo dispositivo. La tua password, il token di accesso o la chiave API è nel portachiavi del dispositivo, come le intestazioni di richiesta che aggiungi per un server. Sono disponibili solo dopo che hai sbloccato questo iPhone e non vengono mai copiati altrove. Le intestazioni di richiesta sono inviate solo all’indirizzo principale di quel server.",
+  "nl": "Serveradressen worden op dit apparaat bewaard. Je wachtwoord, aanmeldtoken of API-sleutel staat in de sleutelhanger van het apparaat, net als de verzoekheaders die je voor een server toevoegt. Ze zijn pas beschikbaar nadat je deze iPhone hebt ontgrendeld en worden er nooit vanaf gekopieerd. Verzoekheaders worden alleen naar het hoofdadres van die server gestuurd.",
+  "pt-BR": "Os endereços de servidor ficam guardados neste dispositivo. Sua senha, token de login ou chave de API fica nas Chaves do dispositivo, assim como os cabeçalhos de requisição que você adicionar para um servidor. Eles só ficam disponíveis depois que você desbloqueia este iPhone e nunca são copiados para fora dele. Os cabeçalhos de requisição são enviados apenas ao endereço principal daquele servidor.",
+  "tr": "Sunucu adresleri bu aygıtta saklanır. Parolanız, oturum belirteciniz ya da API anahtarınız aygıtın Anahtar Zinciri’nde saklanır; bir sunucu için eklediğiniz istek başlıkları da öyle. Yalnızca bu iPhone’un kilidini açtıktan sonra kullanılabilirler ve asla dışarı kopyalanmazlar. İstek başlıkları yalnızca o sunucunun ana adresine gönderilir."
+ },
+ "Show API key": {
+  "de": "API-Schlüssel anzeigen",
+  "es": "Mostrar la clave de API",
+  "fr": "Afficher la clé d’API",
+  "it": "Mostra la chiave API",
+  "nl": "Toon API-sleutel",
+  "pt-BR": "Mostrar a chave de API",
+  "tr": "API anahtarını göster"
+ },
+ "Hide API key": {
+  "de": "API-Schlüssel ausblenden",
+  "es": "Ocultar la clave de API",
+  "fr": "Masquer la clé d’API",
+  "it": "Nascondi la chiave API",
+  "nl": "Verberg API-sleutel",
+  "pt-BR": "Ocultar a chave de API",
+  "tr": "API anahtarını gizle"
+ },
+ "Show password": {
+  "de": "Passwort anzeigen",
+  "es": "Mostrar la contraseña",
+  "fr": "Afficher le mot de passe",
+  "it": "Mostra la password",
+  "nl": "Toon wachtwoord",
+  "pt-BR": "Mostrar a senha",
+  "tr": "Parolayı göster"
+ },
+ "Hide password": {
+  "de": "Passwort ausblenden",
+  "es": "Ocultar la contraseña",
+  "fr": "Masquer le mot de passe",
+  "it": "Nascondi la password",
+  "nl": "Verberg wachtwoord",
+  "pt-BR": "Ocultar a senha",
+  "tr": "Parolayı gizle"
+ }
+}

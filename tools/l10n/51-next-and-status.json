@@ -1,6 +1,5 @@
 {
   "Connection": {
-    "ar": "الاتصال",
     "de": "Verbindung",
     "es": "Conexión",
     "fr": "Connexion",
@@ -10,7 +9,6 @@
     "tr": "Bağlantı"
   },
   "Keep what's next downloaded": {
-    "ar": "أبقِ التالي منزّلًا",
     "de": "Nächstes immer laden",
     "es": "Mantener descargado lo siguiente",
     "fr": "Garder la suite téléchargée",
@@ -20,7 +18,6 @@
     "tr": "Sıradakini indirilmiş tut"
   },
   "Last synced": {
-    "ar": "آخر مزامنة",
     "de": "Zuletzt synchronisiert",
     "es": "Última sincronización",
     "fr": "Dernière synchronisation",
@@ -30,7 +27,6 @@
     "tr": "Son eşzamanlama"
   },
   "New podcast episodes as they come out, and the book or show you are part way through with what follows it, downloaded before you leave the house.": {
-    "ar": "حلقات البودكاست الجديدة فور صدورها، والكتاب أو البرنامج الذي تستمع إليه مع ما يليه، منزّلة قبل أن تغادر المنزل.",
     "de": "Neue Podcast-Folgen, sobald sie erscheinen, und das Buch oder die Sendung, die du gerade hörst, samt dem, was folgt: geladen, bevor du aus dem Haus gehst.",
     "es": "Los episodios nuevos en cuanto salen, y el libro o programa que tienes a medias con lo que le sigue, descargados antes de que salgas de casa.",
     "fr": "Les nouveaux épisodes dès leur sortie, et le livre ou l’émission en cours avec ce qui suit, téléchargés avant que vous ne partiez de chez vous.",
@@ -40,7 +36,6 @@
     "tr": "Yeni podcast bölümleri çıktıkça, yarıda kaldığınız kitap ya da program ve devamı, siz evden çıkmadan indirilir."
   },
   "Not answering": {
-    "ar": "لا يستجيب",
     "de": "Antwortet nicht",
     "es": "No responde",
     "fr": "Ne répond pas",
@@ -50,7 +45,6 @@
     "tr": "Yanıt vermiyor"
   },
   "Not checked yet": {
-    "ar": "لم يُفحص بعد",
     "de": "Noch nicht geprüft",
     "es": "Sin comprobar",
     "fr": "Pas encore vérifié",
@@ -60,7 +54,6 @@
     "tr": "Henüz denetlenmedi"
   },
   "Not yet": {
-    "ar": "ليس بعد",
     "de": "Noch nicht",
     "es": "Todavía no",
     "fr": "Pas encore",
@@ -70,7 +63,6 @@
     "tr": "Henüz değil"
   },
   "Places waiting to be sent": {
-    "ar": "مواضع بانتظار الإرسال",
     "de": "Noch zu sendende Positionen",
     "es": "Posiciones por enviar",
     "fr": "Positions à envoyer",
@@ -80,7 +72,6 @@
     "tr": "Gönderilmeyi bekleyen konumlar"
   },
   "Status": {
-    "ar": "الحالة",
     "de": "Status",
     "es": "Estado",
     "fr": "État",
@@ -90,7 +81,6 @@
     "tr": "Durum"
   },
   "Version": {
-    "ar": "الإصدار",
     "de": "Version",
     "es": "Versión",
     "fr": "Version",
@@ -100,7 +90,6 @@
     "tr": "Sürüm"
   },
   "What's next, already there": {
-    "ar": "التالي جاهز لديك",
     "de": "Was als Nächstes kommt, ist schon da",
     "es": "Lo siguiente, ya listo",
     "fr": "La suite, déjà là",
@@ -110,7 +99,6 @@
     "tr": "Sıradaki şimdiden hazır"
   },
   "The book and the episode you are part way through, the next two episodes of that show, and the next book in the series as you near the end. Anything you remove is not downloaded again.": {
-    "ar": "الكتاب والحلقة اللذان تستمع إليهما، والحلقتان التاليتان من ذلك البرنامج، والكتاب التالي في السلسلة عندما تقترب من النهاية. ما تزيله لا يُنزَّل مرة أخرى.",
     "de": "Das Buch und die Folge, die du gerade hörst, die nächsten zwei Folgen dieser Sendung und das nächste Buch der Reihe, wenn du dich dem Ende näherst. Was du entfernst, wird nicht erneut geladen.",
     "es": "El libro y el episodio que tienes a medias, los dos episodios siguientes de ese programa y el próximo libro de la serie cuando te acercas al final. Lo que elimines no se vuelve a descargar.",
     "fr": "Le livre et l’épisode en cours, les deux épisodes suivants de l’émission et le prochain livre de la série quand vous approchez de la fin. Ce que vous supprimez n’est pas téléchargé à nouveau.",
@@ -120,7 +108,6 @@
     "tr": "Yarıda kaldığınız kitap ve bölüm, o programın sonraki iki bölümü ve sona yaklaştığınızda serinin sonraki kitabı. Kaldırdığınız hiçbir şey yeniden indirilmez."
   },
   "Just now": {
-    "ar": "الآن",
     "de": "Gerade eben",
     "es": "Ahora mismo",
     "fr": "À l’instant",

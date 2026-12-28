@@ -259,7 +259,10 @@ public final class PhoneWatchConnectivityCoordinator: NSObject {
         return nil
     }
 
-    private static func fetchAndDownsize(_ url: URL) async -> Data? {
+    /// **On no actor's thread** (1.4, FI3). As a static of a main-actor
+    /// class this was the main actor's: the decode, the redraw at 180
+    /// points and the JPEG encode, for each new item with a Watch paired.
+    @concurrent nonisolated private static func fetchAndDownsize(_ url: URL) async -> Data? {
         // Pinned, not `.shared`. See `PinnedHosts`. And through `data(from:)`,
         // which signs the cover for this request: the URL itself is unsigned.
         guard let (data, _) = try? await PinnedURLSession.data(from: url) else { return nil }

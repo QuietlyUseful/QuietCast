@@ -46,11 +46,14 @@ struct NowPlayingArtworkTests {
         }
     }
 
-    private func settle() async {
+    private func settle(_ presenter: NowPlayingPresenter) async {
         // The resolver is called from inside the artwork task, which is
         // unstructured by design so the rest of the Now Playing payload does not
-        // wait on a network round trip.
-        try? await Task.sleep(for: .milliseconds(120))
+        // wait on a network round trip. Waited for itself, not for 120ms:
+        // the decode is off the main actor since 1.4, and a fixed wait that
+        // was long enough for one hop is a flaky test with two.
+        await presenter.artworkSettled()
+        await Task.yield()
     }
 
     /// The phone's player shows the chapter: 22:46 of a 33-minute one. The
@@ -102,7 +105,7 @@ struct NowPlayingArtworkTests {
             duration: 113,
             rate: 1
         )
-        await settle()
+        await settle(presenter)
 
         // The first thing asked for is the item's own cover token. A second ask
         // follows — this resolver answers `nil`, which is a reference that cannot
@@ -129,7 +132,7 @@ struct NowPlayingArtworkTests {
             duration: 113,
             rate: 1
         )
-        await settle()
+        await settle(presenter)
 
         #expect(recorder.asked.isEmpty)
         presenter.clear()
@@ -145,7 +148,7 @@ struct NowPlayingArtworkTests {
         }
 
         presenter.update(item: item(artwork: .none), itemTime: 100, duration: 113, rate: 1)
-        await settle()
+        await settle(presenter)
 
         #expect(recorder.asked.isEmpty)
         presenter.clear()
@@ -198,7 +201,7 @@ struct NowPlayingArtworkTests {
 
         let coverID = MediaID(serverID: server, kind: .music, remoteID: "pl-gone")
         presenter.update(item: item(artwork: .remote(coverID)), itemTime: 0, duration: 113, rate: 1)
-        await settle()
+        await settle(presenter)
 
         // Asked for the dead playlist cover first, then for the track itself.
         #expect(recorder.asked.count == 2)
@@ -225,7 +228,7 @@ struct NowPlayingArtworkTests {
             item: item(artwork: .url(URL(string: "https://music.example.test/cover.png")!)),
             itemTime: 0, duration: 113, rate: 1
         )
-        await settle()
+        await settle(presenter)
         let before = try #require(
             MPNowPlayingInfoCenter.default().nowPlayingInfo?[MPMediaItemPropertyArtwork] as? MPMediaItemArtwork
         )
@@ -272,6 +275,38 @@ struct NowPlayingArtworkTests {
         presenter.clear()
     }
 
+    /// A cover was matched to what is playing by its title. Two tracks of an
+    /// album can share one ("Intro", "Interlude"), and the first one's cover,
+    /// arriving late, was put on the second.
+    @Test("A cover that arrives after the next track has started is not put on it, even under the same title")
+    func aLateCoverIsNotAnotherTracksCover() async throws {
+        let presenter = NowPlayingPresenter()
+        presenter.clear()
+        let png = try Self.pngData()
+        presenter.fetchArtworkData = { _ in
+            try await Task.sleep(for: .milliseconds(300))
+            return png
+        }
+        let first = item(artwork: .url(URL(string: "https://music.example.test/one.png")!))
+        let second = PlaybackItem(
+            id: MediaID(serverID: server, kind: .music, remoteID: "tr-2"),
+            title: first.title,
+            subtitle: first.subtitle,
+            artwork: .none,
+            duration: 113,
+            timeline: .single(duration: 113, source: .local(URL(fileURLWithPath: "/dev/null")))
+        )
+
+        presenter.update(item: first, itemTime: 0, duration: 113, rate: 1)
+        presenter.update(item: second, itemTime: 0, duration: 113, rate: 1)
+        await settle(presenter)
+
+        let info = try #require(MPNowPlayingInfoCenter.default().nowPlayingInfo)
+        #expect(info[MPNowPlayingInfoPropertyExternalContentIdentifier] as? String == second.id.description)
+        #expect(info[MPMediaItemPropertyArtwork] == nil, "the first track's cover was put on the second")
+        presenter.clear()
+    }
+
     /// **Without an identity of its own, every write was a new item.** The
     /// system gave each dictionary a random content item id, so a play, a
     /// pause or a cover arriving replaced the item anyone was reading. In the
@@ -294,7 +329,7 @@ struct NowPlayingArtworkTests {
 
         presenter.update(item: book, itemTime: 40, duration: 113, rate: 0)
         #expect(published() == book.id.description, "paused")
-        await settle()
+        await settle(presenter)
         #expect(MPNowPlayingInfoCenter.default().nowPlayingInfo?[MPMediaItemPropertyArtwork] != nil)
         #expect(published() == book.id.description, "the cover arriving")
         presenter.update(item: book, itemTime: 40, duration: 113, rate: 1)
@@ -345,7 +380,7 @@ struct NowPlayingArtworkTests {
 
         let coverID = MediaID(serverID: server, kind: .music, remoteID: "cover-99")
         presenter.update(item: item(artwork: .remote(coverID)), itemTime: 0, duration: 113, rate: 1)
-        await settle()
+        await settle(presenter)
 
         #expect(recorder.asked == [.remote(coverID)])
         presenter.clear()
@@ -368,7 +403,7 @@ struct NowPlayingArtworkTests {
 
         let coverID = MediaID(serverID: server, kind: .music, remoteID: "cover-99")
         presenter.update(item: item(artwork: .remote(coverID)), itemTime: 0, duration: 113, rate: 1)
-        await settle()
+        await settle(presenter)
 
         #expect(recorder.asked == [.remote(coverID)])
         presenter.clear()
@@ -387,13 +422,13 @@ struct NowPlayingArtworkTests {
         let coverID = MediaID(serverID: server, kind: .music, remoteID: "pl-gone")
         let playing = item(artwork: .remote(coverID))
         presenter.update(item: playing, itemTime: 0, duration: 113, rate: 1)
-        await settle()
+        await settle(presenter)
         #expect(recorder.asked.count == 2)
 
         // The same item again: because nothing was ever attached, the id is not
         // stamped and the next update asks again rather than giving up for good.
         presenter.update(item: playing, itemTime: 10, duration: 113, rate: 1)
-        await settle()
+        await settle(presenter)
         #expect(recorder.asked.count == 4)
         presenter.clear()
     }
@@ -412,7 +447,7 @@ struct NowPlayingArtworkTests {
         // identical request, one round trip later, failing identically.
         let trackID = MediaID(serverID: server, kind: .music, remoteID: "tr-1")
         presenter.update(item: item(artwork: .remote(trackID)), itemTime: 0, duration: 113, rate: 1)
-        await settle()
+        await settle(presenter)
 
         #expect(recorder.asked == [.remote(trackID)])
         presenter.clear()
@@ -450,7 +485,7 @@ struct NowPlayingArtworkTests {
             duration: 113,
             rate: 1
         )
-        await settle()
+        await settle(presenter)
 
         // As above: the question reaching the resolver at all is what this
         // guards, not how many times it is asked.

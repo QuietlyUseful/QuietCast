@@ -94,8 +94,57 @@ public actor ArtworkStore {
     /// Fetches waiting for a slot, oldest first.
     private var fetchWaiters: [CheckedContinuation<Void, Never>] = []
 
+    /// Covers asked for since launch: each cache key, and which picture it
+    /// is whatever size it was asked for at. What `forget(like:)` finds a
+    /// cover's other sizes by; a file's name is a hash and says nothing.
+    private var seen: [String: String] = [:]
+
+    /// Posted when covers are forgotten, with their cache keys under
+    /// `forgottenKeys`, so whatever holds a decoded copy can drop it too.
+    public static let didForgetCovers = Notification.Name("QuietCast.ArtworkStore.didForgetCovers")
+    public static let forgottenKeys = "keys"
+
+    /// A cover's URL with its credentials and its size taken out: the same
+    /// for the 300 pixel tile and the 420 pixel header of one picture.
+    public static func coverIdentity(of url: URL) -> String {
+        let redacted = CredentialRedaction.redacting(url)
+        guard var parts = URLComponents(url: redacted, resolvingAgainstBaseURL: false) else {
+            return redacted.absoluteString
+        }
+        let sizes: Set<String> = ["size", "width", "height"]
+        let kept = (parts.queryItems ?? []).filter { !sizes.contains($0.name) }
+        parts.queryItems = kept.isEmpty ? nil : kept
+        return parts.string ?? redacted.absoluteString
+    }
+
+    /// Forgets the picture behind `url`, at every size it has been asked for
+    /// since launch, so the next reader fetches it again.
+    ///
+    /// **For a cover whose picture changes under one name.** Navidrome makes
+    /// a playlist's cover from its songs and, measured on 0.66 on
+    /// 2026-12-27, goes on calling it `pl-<id>` after songs are added: the
+    /// name a new, empty playlist's blank disc was fetched and kept under.
+    /// Keyed by URL, this cache drew the blank disc for good.
+    @discardableResult
+    public func forget(like url: URL) -> Set<String> {
+        guard !url.isFileURL else { return [] }
+        let identity = Self.coverIdentity(of: url)
+        var keys: Set<String> = [Self.cacheKey(for: url)]
+        for (key, known) in seen where known == identity { keys.insert(key) }
+        for key in keys {
+            try? FileManager.default.removeItem(at: diskURL(forKey: key))
+        }
+        NotificationCenter.default.post(
+            name: Self.didForgetCovers,
+            object: self,
+            userInfo: [Self.forgottenKeys: keys]
+        )
+        return keys
+    }
+
     public func data(for url: URL) async throws -> Data {
         let key = Self.cacheKey(for: url)
+        if !url.isFileURL, seen[key] == nil { seen[key] = Self.coverIdentity(of: url) }
 
         let fetch = join(key: key, url: url)
         let fetchID = fetch.id

@@ -143,6 +143,12 @@ public final class PlaybackController {
     /// audio goes to CarPlay, which sets its own. See `phoneSetsVolume(outputs:)`.
     public private(set) var phoneSetsVolume = true
 
+    /// What the audio is coming out of, when it is not the phone's own
+    /// speaker (`AudioSessionControlling.outputName`). Kept here and changed
+    /// on a route change, so the Output sheet reads a value and no view asks
+    /// the audio session anything.
+    public private(set) var outputName: String?
+
     public var currentChapter: Chapter? {
         item?.chapter(at: itemTime)
     }
@@ -225,6 +231,9 @@ public final class PlaybackController {
     /// its own numbers, which is what let Settings → Listening Controls drift
     /// out of agreement with the buttons on screen.
     @ObservationIgnored public var listening: ListeningSettings?
+    /// The speed chosen for each book and show. `nil` in a test that has no
+    /// use for it, and then every item starts at the default, as before 1.4.
+    @ObservationIgnored public var speedMemory: SpeedMemory?
 
     /// Points the lock screen, CarPlay and headphone skip controls at the
     /// listener's intervals, the same ones the in-app buttons use.
@@ -603,10 +612,11 @@ public final class PlaybackController {
         renewedPart = nil
         self.item = item
         duration = item.resolvedDuration
-        // The item's own override wins; otherwise the listener's default, which
-        // used to be ignored entirely — every item started at 1× however the
-        // setting was left.
-        speed = item.defaultSpeed ?? listening?.defaultSpeed ?? .x1
+        // The item's own override wins; then what the listener last chose
+        // for this book or this show (1.4, `SpeedMemory`); otherwise their
+        // default, which used to be ignored entirely — every item started at
+        // 1× however the setting was left.
+        speed = item.defaultSpeed ?? speedMemory?.speed(for: item.id) ?? listening?.defaultSpeed ?? .x1
 
         var cursor = TimelineCursor(timeline: item.timeline)
         cursor.seek(toItemTime: start)
@@ -2121,6 +2131,12 @@ public final class PlaybackController {
 
     public func setSpeed(_ speed: PlaybackSpeed) {
         self.speed = speed
+        // Every caller is the listener choosing: the speed sheet, the mini
+        // player, the car's button and the lock screen's. Remembered for the
+        // book or the show it was chosen for (`SpeedMemory`).
+        if let item {
+            speedMemory?.remember(speed, for: item.id, usual: listening?.defaultSpeed ?? .x1)
+        }
         if isPlaying { engine.rate = Float(speed.rawValue) }
         updateNowPlaying()
     }
@@ -2187,6 +2203,48 @@ public final class PlaybackController {
         PlaybackLog.engine.info(
             "Switched playing item to \(after?.isLocal == true ? "downloaded" : "streamed", privacy: .public) audio"
         )
+    }
+
+    /// A server has moved to another of its addresses: what is being played
+    /// from it carries on from there, at the same place.
+    ///
+    /// **A stream names the address it was resolved at**, and the player
+    /// holds it: a listener who walks out of the house mid-chapter has a
+    /// player buffering from an address that will not answer again until
+    /// they come home, and nothing posts a failure for that (§3.99). Nothing
+    /// is asked of the server here: its sign-in is in the stream's query and
+    /// is the same by either door, so the address alone is exchanged and the
+    /// part loaded again where it was.
+    ///
+    /// What is queued behind was resolved at the old address too, and is
+    /// prepared again.
+    ///
+    /// **Unless the address it left still answers** (`oldStillAnswers`: the
+    /// listener came home, and the address for outside works from inside
+    /// too). Loading a part again is a moment of silence, and a stream that
+    /// is playing has done nothing to deserve one: it is left to finish, and
+    /// only what comes after it is moved. A stream that is paused or waiting
+    /// is moved either way, since nobody hears that.
+    ///
+    /// - Parameter move: a stream's address at the server's new one, or `nil`
+    ///   for a stream that is not that server's (`ServerRoute.rebased`).
+    public func serverMoved(oldStillAnswers: Bool = false, _ move: (URL) -> URL?) {
+        guard let cursor else { return }
+        let undisturbed = oldStillAnswers && isPlaying && !isStalled ? cursor.partIndex : nil
+        let moved = cursor.timeline.rebased(keepingPart: undisturbed, move)
+        guard moved != cursor.timeline else { return }
+        // Buffering from the address that has gone is still playing, as far
+        // as the listener is concerned: they did not pause it.
+        let wasWaiting = status == .loading && isStalled
+        PlaybackLog.engine.info("The server is at another address; carrying on from it")
+        refusalWatch?.cancel()
+        adoptSources(from: moved)
+        if wasWaiting, status == .loading {
+            engine.rate = Float(speed.rawValue)
+            status = .playing
+            updateNowPlaying()
+        }
+        if queue.peekNext != nil { schedulePrepareNext() }
     }
 
     // MARK: - Chapters
@@ -2597,7 +2655,10 @@ public final class PlaybackController {
             case let .routeChanged(deviceLost):
                 readOutputRoute()
                 // No car on the route any more: the next one starts afresh.
-                if session.phoneSetsVolume { lastCarUse = nil }
+                // From what was just read: asking the session again was a
+                // second trip to the audio server on the main thread for
+                // the answer already in hand (FI3).
+                if phoneSetsVolume { lastCarUse = nil }
                 if deviceLost { handleRouteLost() }
             case .mediaServicesReset:
                 handleMediaServicesReset()
@@ -2609,6 +2670,8 @@ public final class PlaybackController {
     private func readOutputRoute() {
         let sets = session.phoneSetsVolume
         if sets != phoneSetsVolume { phoneSetsVolume = sets }
+        let name = session.outputName
+        if name != outputName { outputName = name }
     }
 
     /// The output disappeared under us. Pausing (rather than leaving `status`
@@ -3187,7 +3250,11 @@ public final class PlaybackController {
         self.item = item
         onActiveItemChanged?(item.id)
         duration = item.resolvedDuration
-        speed = item.defaultSpeed ?? speed
+        // Rolled into without a gap: the next book or show starts at the
+        // speed chosen for it, and anything else carries on as this was.
+        let before = speed
+        speed = item.defaultSpeed ?? speedMemory?.speed(for: item.id) ?? speed
+        if speed != before { engine.rate = Float(speed.rawValue) }
         cursor = TimelineCursor(timeline: item.timeline)
         itemTime = 0
         status = .playing

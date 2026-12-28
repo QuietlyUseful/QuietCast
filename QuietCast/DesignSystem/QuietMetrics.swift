@@ -53,6 +53,11 @@ enum QuietMetrics {
         static let shelf: CGFloat = 26
     }
 
+    /// A round secondary control in a page's header (Shuffle, Download,
+    /// More): as tall as the prominent Play beside it, whose label is 46
+    /// points and which the system pads by seven above and below.
+    static let headerControl: CGFloat = 60
+
     /// Artwork edge lengths, so a shelf cover and a grid tile are deliberately
     /// related rather than coincidentally close.
     enum Artwork {
@@ -71,6 +76,25 @@ enum QuietMetrics {
         /// A cover in a compact list row, such as the queue.
         static let queueRow: CGFloat = 40
         static let shelf: CGFloat = 138
+
+        /// A shelf card that grows with the text under it, as a row's
+        /// thumbnail does (`thumbnail(for:)`): at an accessibility size a
+        /// 138 point card held seven letters of a title.
+        @MainActor
+        static func shelf(for typeSize: DynamicTypeSize) -> CGFloat {
+            typeSize.isAccessibilitySize ? 200 : shelf
+        }
+
+        /// A card of Home's Continue listening: what the listener opened
+        /// the app for, so larger than a card of the shelves under it. Two
+        /// and the edge of a third on a 6.3 inch phone, so the shelf still
+        /// says it scrolls.
+        static let resume: CGFloat = 164
+
+        @MainActor
+        static func resume(for typeSize: DynamicTypeSize) -> CGFloat {
+            typeSize.isAccessibilitySize ? 232 : resume
+        }
         /// Album grid tiles. Two columns on a phone, not three.
         ///
         /// At 402pt with the screen inset, three columns gave ~110pt tiles and
@@ -86,7 +110,14 @@ enum QuietMetrics {
         static let gridRowSpacing: CGFloat = 18
         static let header: CGFloat = 190
         /// The now-playing cover, at its largest.
-        static let player: CGFloat = 284
+        ///
+        /// 320 since the quiet player (1.4): with the volume row and a row
+        /// of controls gone there is the room under it, and on a 6.3 inch
+        /// phone the cover has 354 points of width to sit in. It was 284,
+        /// set when eight bands had to fit beneath it. A ceiling only: the
+        /// cover still takes what the bands leave (`QuietCoverStack`), and
+        /// is smaller wherever they leave less.
+        static let player: CGFloat = 320
         /// …and at its smallest, on a short screen or at an accessibility text
         /// size. A floor exists at all because without one the cover had no
         /// claim on any space and silently became nothing.

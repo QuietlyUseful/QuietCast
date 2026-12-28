@@ -10,6 +10,10 @@ import Foundation
 /// not a local list only this app knows about.
 public enum PlaylistAdding {
     /// What adding came to, in words to say: an added track closes the sheet.
+    /// How long after a change a playlist's cover is forgotten a second
+    /// time: see `AppServices.renewCover`.
+    static let coverSettles: Duration = .seconds(2)
+
     public struct Outcome: Equatable, Sendable {
         public let message: String
         public let added: Bool
@@ -108,6 +112,7 @@ extension AppServices {
         do {
             try await server.addToPlaylist(playlist.id, trackIDs: try await trackIDs(of: entry, on: server))
             forgetPlaylistPages(playlist, on: server.id)
+            renewCover(of: playlist, on: server)
             return .init(message: CoreStrings.text("Added to \(playlist.title)"), added: true)
         } catch {
             return .init(message: CoreStrings.text("Couldn't add to \(playlist.title)"), added: false)
@@ -124,6 +129,7 @@ extension AppServices {
             let playlist = try await server.createPlaylist(name: name)
             try await server.addToPlaylist(playlist.id, trackIDs: try await trackIDs(of: entry, on: server))
             forgetPlaylistPages(playlist, on: server.id)
+            renewCover(of: playlist, on: server)
             return .init(message: CoreStrings.text("Added to \(name)"), added: true)
         } catch {
             return .init(message: CoreStrings.text("Couldn't create \(name)"), added: false)
@@ -180,6 +186,7 @@ extension AppServices {
         do {
             try await server.replacePlaylist(playlist.id, with: tracks.map(\.id))
             forgetPlaylistPages(playlist, on: server.id)
+            renewCover(of: playlist, on: server)
             return .init(message: CoreStrings.text("Reordered \(playlist.title)"), added: true)
         } catch {
             return .init(message: CoreStrings.text("Couldn't reorder \(playlist.title)"), added: false)
@@ -196,6 +203,7 @@ extension AppServices {
         do {
             try await server.removeFromPlaylist(playlist.id, songIndex: index)
             forgetPlaylistPages(playlist, on: server.id)
+            renewCover(of: playlist, on: server)
             return .init(message: CoreStrings.text("Removed \(track.title)"), added: true)
         } catch {
             return .init(message: CoreStrings.text("Couldn't remove \(track.title)"), added: false)
@@ -215,6 +223,26 @@ extension AppServices {
             return .init(message: CoreStrings.text("Created \(name)"), added: true, playlist: playlist)
         } catch {
             return .init(message: CoreStrings.text("Couldn't create \(name)"), added: false)
+        }
+    }
+
+    /// Has the playlist's cover fetched again, wherever it is drawn: its
+    /// songs changed, and the server makes the cover from them.
+    ///
+    /// **Twice, a moment apart.** Navidrome 0.66 answered the first request
+    /// after a change with the picture from before it and the next with the
+    /// new one, under the same name both times (the public demo server,
+    /// 2026-12-27: blank disc, blank disc, the album's cover). Forgotten
+    /// once, the cache would keep the old picture it had just been handed
+    /// again. Nothing waits on it.
+    private func renewCover(of playlist: MediaEntry, on server: any MediaServer) {
+        guard case let .remote(id) = playlist.artwork else { return }
+        let covers = ArtworkStore.shared
+        Task {
+            guard let url = try? await server.artworkURL(for: id, size: 420) else { return }
+            await covers.forget(like: url)
+            try? await Task.sleep(for: PlaylistAdding.coverSettles)
+            await covers.forget(like: url)
         }
     }
 

@@ -71,7 +71,12 @@ struct MarqueeSnapshotTests {
         var best = (offset: CGFloat(0), difference: Double(1))
         var probe = -distance - 30
         while probe <= -distance + 30 {
-            let difference = try Self.differingPixelFraction(start, Self.render(offset: probe))
+            // Drawn as the app draws the end of a cycle: the distance it
+            // travels is the cycle it tells the edge fade about, so the
+            // leading edge is whole again where the loop closes. Without
+            // that the first letter was faded at the end and whole at the
+            // start, and this test said so (2026-12-27).
+            let difference = try Self.differingPixelFraction(start, Self.render(offset: probe, cycle: -probe))
             if difference < best.difference { best = (probe, difference) }
             probe += 0.5
         }
@@ -170,16 +175,39 @@ struct MarqueeSnapshotTests {
         #expect(FileManager.default.fileExists(atPath: directory.path))
     }
 
+    /// The rule, as numbers. That the fade is drawn from the phase on each
+    /// frame and not blended towards the end of the scroll is a thing only
+    /// the app's own picture shows (`EdgeFade`): a render at a chosen offset
+    /// is not animated, so it passed while the edge on the phone was square.
+    @Test("A title is whole at rest and where the loop closes, and fades at the edge in between")
+    func leadingFadeFollowsThePhase() {
+        let width = QuietMarquee.MarqueeTrack.fadeWidth
+        let cycle: CGFloat = 300
+        let fade = { (offset: CGFloat) in QuietMarquee.MarqueeTrack.leadingFade(offset: offset, cycle: cycle) }
+
+        #expect(fade(0) == 0)
+        #expect(fade(-width / 2) == 0.5)
+        #expect(fade(-width) == 1)
+        #expect(fade(-cycle / 2) == 1)
+        // The second copy's first letter is arriving where the first began.
+        #expect(fade(-cycle + width / 2) == 0.5)
+        #expect(fade(-cycle) == 0)
+        // Never outside none-to-all, whatever a late animation hands it.
+        #expect(fade(40) == 0)
+        #expect(QuietMarquee.MarqueeTrack.leadingFade(offset: -1_000) == 1)
+    }
+
     // MARK: - Rendering
 
-    private static func render(text: String = title, offset: CGFloat) throws -> UIImage {
+    private static func render(text: String = title, offset: CGFloat, cycle: CGFloat? = nil) throws -> UIImage {
         let track = QuietMarquee.MarqueeTrack(
             text: text,
             font: font,
             colour: .white,
             spacing: spacing,
             offset: offset,
-            maxWidth: width
+            maxWidth: width,
+            cycle: cycle
         )
         .frame(width: width, height: height, alignment: .leading)
         .background(Color.black)

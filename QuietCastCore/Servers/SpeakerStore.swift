@@ -26,6 +26,9 @@ public enum SpeakerError: Error, Equatable, Sendable {
     /// iOS will not send a token in the clear to this address.
     case needsHTTPS(host: String)
     case tokenRefused
+    /// A token just typed on Music Assistant's own page was refused: nothing
+    /// is saved, so there is nothing to "connect again" and nowhere to go.
+    case typedTokenRefused
     case signInRefused
     case notMusicAssistant
     case unreachable
@@ -46,6 +49,8 @@ public enum SpeakerError: Error, Equatable, Sendable {
             PlaintextPolicy.refusalText(host: host)
         case .tokenRefused:
             CoreStrings.text("Music Assistant didn't accept the sign-in. Connect it again in Settings → Servers.")
+        case .typedTokenRefused:
+            CoreStrings.text("Music Assistant didn't accept that access token. Check that all of it was copied, and that it has not been removed in Music Assistant.")
         case .signInRefused:
             CoreStrings.text("That username or password wasn't accepted. If you sign in to Music Assistant with Home Assistant, use an access token instead.")
         case .notMusicAssistant:
@@ -162,12 +167,33 @@ public final class SpeakerStore {
     @ObservationIgnored private var volumeEdits = 0
 
     public var isConnected: Bool { address != nil }
+
+    /// What the Servers list says of Music Assistant, and in which colour.
+    ///
+    /// **`isConnected` means an address is saved, not that anything answers
+    /// there.** The row read "Connected", in green, from that alone: with
+    /// Music Assistant switched off, or the phone away from home, it went on
+    /// saying so beside a Navidrome row that said the truth (2026-12-27).
+    /// The last refresh's failure is known (`problem`), so the row says it.
+    public var connectionSummary: (text: String, tone: ServerConnectionSummary.Tone) {
+        guard isConnected else { return (CoreStrings.text("Not connected"), .neutral) }
+        switch problem {
+        case nil: return (CoreStrings.text("Connected"), .success)
+        case .tokenRefused, .signInRefused: return (CoreStrings.text("Sign in again"), .failure)
+        default: return (CoreStrings.text("Not answering"), .failure)
+        }
+    }
     public var available: [Speaker] { speakers.filter(\.isAvailable) }
     public var offline: [Speaker] { speakers.filter { !$0.isAvailable } }
 
     @ObservationIgnored private let defaults: any KeyValueStore
     @ObservationIgnored private let credentials: any CredentialStoring
     @ObservationIgnored private let send: Send
+    /// The token, once it has been read. **It was read from the Keychain for
+    /// every command, on the main actor**: twice every three seconds with a
+    /// speaker's controls open (1.4, FI5). Forgotten wherever the saved one
+    /// changes or goes, and when Music Assistant refuses it.
+    @ObservationIgnored private var heldToken: String?
     @ObservationIgnored var commandLimit: Duration = .seconds(10)
     /// Starting a speaker is slower than asking about one: it wakes up, joins
     /// its group and buffers before the command returns.
@@ -200,6 +226,7 @@ public final class SpeakerStore {
     /// emptied when an app is deleted.
     public func discardOrphanedToken() {
         guard address == nil else { return }
+        heldToken = nil
         try? credentials.delete(for: Self.tokenID)
     }
 
@@ -249,13 +276,24 @@ public final class SpeakerStore {
                 case let .token(typed):
                     token = typed.trimmingCharacters(in: .whitespacesAndNewlines)
                     isOurs = false
-                    guard !token.isEmpty else { throw SpeakerError.tokenRefused }
+                    guard !token.isEmpty else { throw SpeakerError.typedTokenRefused }
                 case let .password(username, password):
                     token = try await self.token(at: url, username: username, password: password)
                     isOurs = true
                 }
-                let found = try await Self.players(from: command("players/all", at: url, token: token))
+                let found: [Speaker]
+                do {
+                    found = try await Self.players(from: command("players/all", at: url, token: token))
+                } catch SpeakerError.tokenRefused {
+                    // Said for the page it is on. "Connect it again in
+                    // Settings → Servers" is for a saved token that stopped
+                    // working, read from somewhere else in the app; here the
+                    // listener is in Settings → Servers, connecting it.
+                    if case .token = signIn { throw SpeakerError.typedTokenRefused }
+                    throw SpeakerError.tokenRefused
+                }
                 try credentials.save(.bearerToken(token), for: Self.tokenID)
+                heldToken = token
                 defaults.set(isOurs, forKey: Self.ownsTokenKey)
                 defaults.set(url.absoluteString, forKey: Self.addressKey)
                 address = url
@@ -305,6 +343,7 @@ public final class SpeakerStore {
         defaults.removeObject(forKey: Self.ownsTokenKey)
         handover = nil
         handedOverQueue = nil
+        heldToken = nil
         try? credentials.delete(for: Self.tokenID)
         defaults.removeObject(forKey: Self.addressKey)
         defaults.removeObject(forKey: Self.lastSpeakerKey)
@@ -650,9 +689,34 @@ public final class SpeakerStore {
 
     private func command(_ name: String, _ arguments: [String: any Sendable] = [:], limit: Duration? = nil) async throws -> Data {
         guard let address else { throw SpeakerError.unreachable }
-        guard case let .bearerToken(token)? = try? credentials.credential(for: Self.tokenID) else { throw SpeakerError.tokenRefused }
-        return try await command(name, arguments, at: address, token: token, limit: limit)
+        guard let token = savedToken() else { throw SpeakerError.tokenRefused }
+        do {
+            return try await command(name, arguments, at: address, token: token, limit: limit)
+        } catch SpeakerError.tokenRefused {
+            // Read again next time: what is held is what was refused.
+            heldToken = nil
+            throw SpeakerError.tokenRefused
+        }
     }
+
+    private func savedToken() -> String? {
+        if let heldToken { return heldToken }
+        guard case let .bearerToken(token)? = try? credentials.credential(for: Self.tokenID) else { return nil }
+        heldToken = token
+        return token
+    }
+
+    /// Commands that ask, or that set a value outright: sent twice, they do
+    /// what they do sent once.
+    ///
+    /// **Everything else is sent once, whatever happens to it.** A command
+    /// that failed on a connection may still have been heard, and one that
+    /// starts a speaker, stops it, skips or seeks, sent again, is a speaker
+    /// playing beside the phone, or thirty seconds skipped twice.
+    static let repeatable: Set<String> = [
+        "players/all", "players/get", "player_queues/get", "providers", "music/item_by_uri",
+        "players/cmd/volume_set", "players/cmd/group_volume"
+    ]
 
     private func command(
         _ name: String,
@@ -664,8 +728,20 @@ public final class SpeakerStore {
         let body = try JSONSerialization.data(withJSONObject: ["message_id": "1", "command": name, "args": arguments])
         let send = send
         let url = address.appending(path: "api")
+        // Once more for a command that can be repeated, when the first
+        // failed outright: the connection is kept between commands now
+        // (`SpeakerTransport.Kept`), and one the far end has closed fails
+        // where a new one would not. A failure drops it, so the second goes
+        // on a connection of its own. Inside the one time limit, not a
+        // second one.
+        let attempts = Self.repeatable.contains(name) ? 2 : 1
         let answer = await AppServices.answer(within: limit ?? commandLimit) { () -> Result<(Int, Data), any Error> in
-            do { return .success(try await send(url, token, body)) } catch { return .failure(error) }
+            var failure: any Error = SpeakerError.unreachable
+            for _ in 0..<attempts {
+                do { return .success(try await send(url, token, body)) } catch { failure = error }
+                if Task.isCancelled { break }
+            }
+            return .failure(failure)
         }
         switch answer {
         case nil:
@@ -743,16 +819,103 @@ public final class SpeakerStore {
 /// The transport is the same: no cache, no cookies kept, no redirect elsewhere.
 enum SpeakerTransport {
     static let live: SpeakerStore.Send = { url, token, body in
-        let descriptor = ServerDescriptor(kind: .audiobookshelf, displayName: "Music Assistant", baseURL: url, username: "")
-        let transport = PlatformHTTP.makeTransport(.server(descriptor))
-        defer { transport.invalidate() }
+        try await send(url, token, body, through: kept)
+    }
+
+    static let kept = Kept()
+
+    static func send(_ url: URL, _ token: String, _ body: Data, through kept: Kept) async throws -> (Int, Data) {
+        let transport = kept.transport(for: url, token: token)
         var request = URLRequest(url: url)
         request.httpMethod = "POST"
         request.httpBody = body
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         if !token.isEmpty { request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization") }
         request.setValue(ServerHTTPClient.userAgent, forHTTPHeaderField: "User-Agent")
-        let (data, response) = try await transport.data(for: request, limit: 8 * 1024 * 1024)
-        return ((response as? HTTPURLResponse)?.statusCode ?? 0, data)
+        do {
+            let (data, response) = try await transport.data(for: request, limit: 8 * 1024 * 1024)
+            return ((response as? HTTPURLResponse)?.statusCode ?? 0, data)
+        } catch {
+            // Whatever went wrong, went wrong on this connection: the next
+            // command is given one of its own.
+            kept.forget(transport)
+            throw error
+        }
+    }
+
+    static func make(for url: URL) -> any HTTPTransport {
+        let descriptor = ServerDescriptor(kind: .audiobookshelf, displayName: "Music Assistant", baseURL: url, username: "")
+        return HTTPTransports.make(.server(descriptor))
+    }
+
+    /// One transport, kept between commands (1.4, FI5).
+    ///
+    /// **A transport was made and thrown away for every command**: a new
+    /// session, a new connection and, over HTTPS, a new handshake, twice
+    /// every three seconds while a speaker's controls were open. One is
+    /// kept while it is in use and for a short while after, for one address
+    /// and one token: a sign-in, a new token or another address is given a
+    /// new one, so nothing of one sign-in is carried into the next.
+    ///
+    /// The one it replaces is let go, not invalidated. Invalidating cancels
+    /// what is in flight, and the sign-out sent as the listener disconnects
+    /// is sent in a task of its own; a transport invalidates itself when the
+    /// last request holding it has finished.
+    final class Kept: @unchecked Sendable {
+        /// Long enough for a sheet that asks every three seconds to stay on
+        /// one connection, and shorter than a server or a proxy in front of
+        /// it keeps an idle one open (Music Assistant's own: 75 seconds), so
+        /// a command is not sent down a connection the far end is closing.
+        static let idle: Duration = .seconds(8)
+
+        private struct Held {
+            let origin: String
+            let token: String
+            let transport: any HTTPTransport
+            var used: ContinuousClock.Instant
+        }
+
+        private let make: @Sendable (URL) -> any HTTPTransport
+        private let now: @Sendable () -> ContinuousClock.Instant
+        private let lock = NSLock()
+        private var held: Held?
+        private var count = 0
+
+        init(
+            make: @escaping @Sendable (URL) -> any HTTPTransport = SpeakerTransport.make(for:),
+            now: @escaping @Sendable () -> ContinuousClock.Instant = { ContinuousClock.now }
+        ) {
+            self.make = make
+            self.now = now
+        }
+
+        /// How many transports have been made: what a test counts.
+        var made: Int {
+            lock.lock()
+            defer { lock.unlock() }
+            return count
+        }
+
+        func transport(for url: URL, token: String) -> any HTTPTransport {
+            lock.lock()
+            defer { lock.unlock() }
+            let origin = "\(url.scheme ?? "")://\(url.host() ?? ""):\(url.port ?? -1)"
+            let time = now()
+            if var kept = held, kept.origin == origin, kept.token == token, time - kept.used < Self.idle {
+                kept.used = time
+                held = kept
+                return kept.transport
+            }
+            let transport = make(url)
+            count += 1
+            held = Held(origin: origin, token: token, transport: transport, used: time)
+            return transport
+        }
+
+        func forget(_ transport: any HTTPTransport) {
+            lock.lock()
+            defer { lock.unlock() }
+            if held?.transport === transport { held = nil }
+        }
     }
 }

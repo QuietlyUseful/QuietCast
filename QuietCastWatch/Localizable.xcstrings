@@ -3,12 +3,6 @@
   "strings": {
     "Nothing playing": {
       "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "لا شيء قيد التشغيل"
-          }
-        },
         "de": {
           "stringUnit": {
             "state": "translated",
@@ -61,12 +55,6 @@
     },
     "Open QuietCast on your iPhone": {
       "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "افتح QuietCast على iPhone"
-          }
-        },
         "de": {
           "stringUnit": {
             "state": "translated",
@@ -119,12 +107,6 @@
     },
     "Pause": {
       "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "إيقاف مؤقت"
-          }
-        },
         "de": {
           "stringUnit": {
             "state": "translated",
@@ -171,12 +153,6 @@
     },
     "Play": {
       "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "تشغيل"
-          }
-        },
         "de": {
           "stringUnit": {
             "state": "translated",
@@ -223,48 +199,6 @@
     },
     "Skip back %lld seconds": {
       "localizations": {
-        "ar": {
-          "variations": {
-            "plural": {
-              "few": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "رجوع %lld ثوانٍ"
-                }
-              },
-              "many": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "رجوع %lld ثانية"
-                }
-              },
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "رجوع ثانية واحدة"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "رجوع %lld ثانية"
-                }
-              },
-              "two": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "رجوع ثانيتين"
-                }
-              },
-              "zero": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "رجوع %lld ثانية"
-                }
-              }
-            }
-          }
-        },
         "de": {
           "variations": {
             "plural": {
@@ -413,48 +347,6 @@
     },
     "Skip forward %lld seconds": {
       "localizations": {
-        "ar": {
-          "variations": {
-            "plural": {
-              "few": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "تقديم %lld ثوانٍ"
-                }
-              },
-              "many": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "تقديم %lld ثانية"
-                }
-              },
-              "one": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "تقديم ثانية واحدة"
-                }
-              },
-              "other": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "تقديم %lld ثانية"
-                }
-              },
-              "two": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "تقديم ثانيتين"
-                }
-              },
-              "zero": {
-                "stringUnit": {
-                  "state": "translated",
-                  "value": "تقديم %lld ثانية"
-                }
-              }
-            }
-          }
-        },
         "de": {
           "variations": {
             "plural": {
@@ -603,12 +495,6 @@
     },
     "iPhone not reachable": {
       "localizations": {
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "تعذر الوصول إلى iPhone"
-          }
-        },
         "de": {
           "stringUnit": {
             "state": "translated",
